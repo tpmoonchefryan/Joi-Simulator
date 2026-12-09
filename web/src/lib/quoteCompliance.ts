@@ -74,6 +74,14 @@ export function parseHmsToSec(hms?: string): number {
   return 0;
 }
 
+export function formatSecToHms(sec: number): string {
+  const safe = Number.isFinite(sec) ? Math.max(0, Math.floor(sec)) : 0;
+  const h = Math.floor(safe / 3600);
+  const m = Math.floor((safe % 3600) / 60);
+  const s = safe % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
 export function getBilibiliJumpInfo(quote: ComplianceQuoteInput | null | undefined): BilibiliJumpResult {
   if (!quote) {
     return { allowed: false, reason: 'missing_source' };
@@ -90,11 +98,16 @@ export function getBilibiliJumpInfo(quote: ComplianceQuoteInput | null | undefin
   }
 
   const partNumber = parsePartNumber(quote.part);
-  const startSec =
-    typeof quote.clip_start_sec === 'number' && Number.isFinite(quote.clip_start_sec)
-      ? Math.max(0, Math.floor(quote.clip_start_sec))
-      : parseHmsToSec(quote.hms);
-  const hms = quote.hms && quote.hms.trim() ? quote.hms.trim() : `${startSec}s`;
+  const hasValidStartSec =
+    typeof quote.clip_start_sec === 'number' && Number.isFinite(quote.clip_start_sec);
+  const startSec = hasValidStartSec
+    ? Math.max(0, Math.floor(quote.clip_start_sec!))
+    : parseHmsToSec(quote.hms);
+  const hms = hasValidStartSec
+    ? formatSecToHms(startSec)
+    : quote.hms && quote.hms.trim()
+      ? quote.hms.trim()
+      : formatSecToHms(startSec);
   const url = `https://www.bilibili.com/video/${bvid}?p=${partNumber}&t=${startSec}`;
   const manualHint = `BV号 ${bvid} · 分P p${partNumber} · 时间点 ${hms} (t=${startSec}s)`;
 

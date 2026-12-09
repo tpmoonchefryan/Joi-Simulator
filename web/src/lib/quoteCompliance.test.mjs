@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getBilibiliJumpInfo, buildQuoteErrorReport } from './quoteCompliance.ts';
+import { formatSecToHms, getBilibiliJumpInfo, buildQuoteErrorReport } from './quoteCompliance.ts';
 
 test('getBilibiliJumpInfo allows jump ONLY for streamer_self_statement with allow_bilibili_jump=true', () => {
   const quote = {
@@ -11,7 +11,7 @@ test('getBilibiliJumpInfo allows jump ONLY for streamer_self_statement with allo
     part: 'p2',
     episode_date: '2024-12-09',
     clip_start_sec: 1300.62,
-    hms: '00:21:23',
+    hms: '00:21:40',
     askbox_state: 'streamer_self_statement',
     allow_bilibili_jump: true,
   };
@@ -23,8 +23,9 @@ test('getBilibiliJumpInfo allows jump ONLY for streamer_self_statement with allo
     assert.equal(res.bvid, 'BV1WsqTY8Efu');
     assert.equal(res.partNumber, 2);
     assert.equal(res.startSec, 1300);
+    assert.equal(res.hms, '00:21:40');
     assert.match(res.manualHint, /BV1WsqTY8Efu/);
-    assert.match(res.manualHint, /00:21:23/);
+    assert.match(res.manualHint, /00:21:40 \(t=1300s\)/);
   }
 });
 
@@ -125,4 +126,60 @@ test('buildQuoteErrorReport attaches bvid+timestamp ONLY when jump is allowed', 
   assert.equal('timestamp_hms' in protectedReport, false);
   assert.equal('clip_start_sec' in protectedReport, false);
   assert.equal('bilibili_url' in protectedReport, false);
+});
+
+test('formatSecToHms formats floored non-negative seconds as HH:MM:SS', () => {
+  assert.equal(formatSecToHms(0), '00:00:00');
+  assert.equal(formatSecToHms(3383.23), '00:56:23');
+  assert.equal(formatSecToHms(7524.86), '02:05:24');
+  assert.equal(formatSecToHms(-5), '00:00:00');
+});
+
+test('getBilibiliJumpInfo and buildQuoteErrorReport derive hms from clip_start_sec even when input hms drifted', () => {
+  const driftedQuote = {
+    quote_id: 'q_c02',
+    verbatim_quote: '测试原话',
+    quote_tier: 'verbatim',
+    bvid: 'BV1WsqTY8Efu',
+    part: 'p1',
+    clip_start_sec: 3383.23,
+    hms: '00:55:53',
+    askbox_state: 'streamer_self_statement',
+    allow_bilibili_jump: true,
+  };
+
+  const jump = getBilibiliJumpInfo(driftedQuote);
+  assert.equal(jump.allowed, true);
+  if (jump.allowed) {
+    assert.equal(jump.startSec, 3383);
+    assert.equal(jump.hms, '00:56:23');
+    assert.match(jump.manualHint, /00:56:23 \(t=3383s\)/);
+    assert.equal(jump.manualHint.includes('00:55:53'), false);
+  }
+
+  const report = buildQuoteErrorReport({
+    quote: driftedQuote,
+    packVersion: 'v3.0',
+    displayedText: '测试原话',
+    reportedAt: '2026-12-09T07:20:00.000Z',
+  });
+  assert.equal(report.timestamp_hms, '00:56:23');
+  assert.equal(report.clip_start_sec, 3383);
+});
+
+test('getBilibiliJumpInfo falls back cleanly to hms when clip_start_sec is missing', () => {
+  const jump = getBilibiliJumpInfo({
+    quote_id: 'q_fallback',
+    bvid: 'BV1FallbackTest',
+    part: 'p1',
+    hms: '00:05:12',
+    askbox_state: 'streamer_self_statement',
+    allow_bilibili_jump: true,
+  });
+  assert.equal(jump.allowed, true);
+  if (jump.allowed) {
+    assert.equal(jump.startSec, 312);
+    assert.equal(jump.hms, '00:05:12');
+    assert.match(jump.manualHint, /00:05:12 \(t=312s\)/);
+  }
 });

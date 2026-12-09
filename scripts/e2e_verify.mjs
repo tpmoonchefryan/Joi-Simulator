@@ -53,37 +53,122 @@ const MIME_TYPES = {
   '.map': 'application/json; charset=utf-8',
 };
 
-function resolveChromiumExecutable() {
+export function resolveChromiumExecutable(opts = {}) {
+  const {
+    env = process.env,
+    platform = process.platform,
+    homeDir = os.homedir(),
+    existsSync = fs.existsSync,
+    readdirSync = fs.readdirSync,
+  } = opts;
+
   const fromEnv =
-    process.env.PLAYWRIGHT_CHROMIUM_PATH || process.env.PLAYWRIGHT_EXECUTABLE_PATH;
-  if (fromEnv && fs.existsSync(fromEnv)) {
+    env.PLAYWRIGHT_CHROMIUM_PATH || env.PLAYWRIGHT_EXECUTABLE_PATH;
+  if (fromEnv && existsSync(fromEnv)) {
     return fromEnv;
   }
 
-  const cacheDir = path.join(os.homedir(), '.cache', 'ms-playwright');
-  if (!fs.existsSync(cacheDir)) {
-    throw new Error('Playwright browser cache not found; set PLAYWRIGHT_CHROMIUM_PATH.');
+  const defaultCacheDir =
+    platform === 'darwin'
+      ? path.join(homeDir, 'Library', 'Caches', 'ms-playwright')
+      : path.join(homeDir, '.cache', 'ms-playwright');
+
+  const cacheDirs = Array.from(
+    new Set([env.PLAYWRIGHT_BROWSERS_PATH, defaultCacheDir].filter(Boolean))
+  );
+
+  for (const cacheDir of cacheDirs) {
+    if (!existsSync(cacheDir)) continue;
+    let entries = [];
+    try {
+      entries = readdirSync(cacheDir, { withFileTypes: true }).filter((d) =>
+        typeof d.isDirectory === 'function' ? d.isDirectory() : true
+      );
+    } catch {
+      continue;
+    }
+
+    const candidates = [];
+    for (const ent of entries) {
+      if (ent.name.startsWith('chromium_headless_shell-')) {
+        if (platform === 'darwin') {
+          candidates.push(
+            path.join(cacheDir, ent.name, 'chrome-headless-shell-mac-arm64', 'chrome-headless-shell'),
+            path.join(cacheDir, ent.name, 'chrome-headless-shell-mac-x64', 'chrome-headless-shell'),
+            path.join(cacheDir, ent.name, 'chrome-mac', 'headless_shell')
+          );
+        } else {
+          candidates.push(
+            path.join(cacheDir, ent.name, 'chrome-headless-shell-linux64', 'chrome-headless-shell')
+          );
+        }
+      }
+      if (ent.name.startsWith('chromium-')) {
+        if (platform === 'darwin') {
+          candidates.push(
+            path.join(
+              cacheDir,
+              ent.name,
+              'chrome-mac-arm64',
+              'Google Chrome for Testing.app',
+              'Contents',
+              'MacOS',
+              'Google Chrome for Testing'
+            ),
+            path.join(
+              cacheDir,
+              ent.name,
+              'chrome-mac-x64',
+              'Google Chrome for Testing.app',
+              'Contents',
+              'MacOS',
+              'Google Chrome for Testing'
+            ),
+            path.join(
+              cacheDir,
+              ent.name,
+              'chrome-mac',
+              'Chromium.app',
+              'Contents',
+              'MacOS',
+              'Chromium'
+            )
+          );
+        } else {
+          candidates.push(path.join(cacheDir, ent.name, 'chrome-linux64', 'chrome'));
+        }
+      }
+    }
+
+    candidates.sort().reverse();
+    for (const binPath of candidates) {
+      if (existsSync(binPath)) {
+        return binPath;
+      }
+    }
   }
 
-  const entries = fs.readdirSync(cacheDir, { withFileTypes: true }).filter((d) => d.isDirectory());
-  const candidates = [];
-  for (const ent of entries) {
-    if (ent.name.startsWith('chromium_headless_shell-')) {
-      candidates.push(
-        path.join(cacheDir, ent.name, 'chrome-headless-shell-linux64', 'chrome-headless-shell')
-      );
-    }
-    if (ent.name.startsWith('chromium-')) {
-      candidates.push(path.join(cacheDir, ent.name, 'chrome-linux64', 'chrome'));
-    }
-  }
-  candidates.sort().reverse();
-  for (const binPath of candidates) {
-    if (fs.existsSync(binPath)) {
+  const systemCandidates =
+    platform === 'darwin'
+      ? [
+          '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+          path.join(homeDir, 'Applications', 'Google Chrome.app', 'Contents', 'MacOS', 'Google Chrome'),
+          '/Applications/Chromium.app/Contents/MacOS/Chromium',
+          path.join(homeDir, 'Applications', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'),
+          '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+          '/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary',
+        ]
+      : ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome'];
+
+  for (const binPath of systemCandidates) {
+    if (existsSync(binPath)) {
       return binPath;
     }
   }
-  throw new Error('No preinstalled Chromium executable found under ms-playwright cache.');
+
+  throw new Error(
+    'No Chromium/Chrome executable found in Playwright cache or standard system paths; set PLAYWRIGHT_CHROMIUM_PATH.'
+  );
 }
 
 function startStaticServer(rootDir) {
@@ -819,7 +904,9 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

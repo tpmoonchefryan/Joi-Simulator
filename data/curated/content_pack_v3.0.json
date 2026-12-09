@@ -129,7 +129,7 @@
       "bvid": "BV1WsqTY8Efu",
       "part": "p1",
       "episode_date": "2024-12-09",
-      "hms": "00:21:23",
+      "hms": "00:21:40",
       "allow_bilibili_jump": true,
       "danmaku_sample": [
         "黑听直播还能学习得下去吗",
@@ -162,7 +162,7 @@
       "bvid": "BV1BkNzeLEus",
       "part": "p1",
       "episode_date": "2025-02-11",
-      "hms": "00:55:53",
+      "hms": "00:56:23",
       "allow_bilibili_jump": true,
       "danmaku_sample": [
         "米家全家桶还玩剑3，这什么肝帝",
@@ -261,7 +261,7 @@
       "bvid": "BV199yQzAEM9",
       "part": "p1",
       "episode_date": "2026-11-23",
-      "hms": "02:05:04",
+      "hms": "02:05:24",
       "allow_bilibili_jump": true,
       "danmaku_sample": [
         "我爹抱我了",
@@ -298,7 +298,7 @@
       "bvid": "BV16LU1BSEpn",
       "part": "p1",
       "episode_date": "2025-11-24",
-      "hms": "02:30:54",
+      "hms": "02:31:19",
       "allow_bilibili_jump": true,
       "danmaku_sample": [
         "xlll其实很爽吧！",
@@ -507,7 +507,7 @@
       "bvid": "BV1HShz6cEDA",
       "part": "p1",
       "episode_date": "2026-09-21",
-      "hms": "00:35:22",
+      "hms": "00:35:47",
       "allow_bilibili_jump": true,
       "danmaku_sample": [
         "别墅奥尔良",
@@ -574,7 +574,7 @@
       "bvid": "BV1T2sP6REpw",
       "part": "p1",
       "episode_date": "2026-11-16",
-      "hms": "00:19:52",
+      "hms": "00:20:19",
       "allow_bilibili_jump": true,
       "danmaku_sample": [
         "神了",
@@ -609,7 +609,7 @@
       "bvid": "BV14gwWe3ERW",
       "part": "p1",
       "episode_date": "2025-01-20",
-      "hms": "00:52:02",
+      "hms": "00:52:19",
       "allow_bilibili_jump": true,
       "danmaku_sample": [
         "可是群里没人回也会有的sabixi的说",
@@ -681,7 +681,7 @@
       "bvid": "BV1JdryYBEgi",
       "part": "p1",
       "episode_date": "2025-01-06",
-      "hms": "00:08:56",
+      "hms": "00:09:11",
       "allow_bilibili_jump": true,
       "danmaku_sample": [
         "现在阿B的反而不怎么戴了",
@@ -925,7 +925,7 @@
       "bvid": "BV16G1RzQEwa",
       "part": "p1",
       "episode_date": "2026-11-30",
-      "hms": "02:18:10",
+      "hms": "02:18:25",
       "allow_bilibili_jump": true,
       "danmaku_sample": [
         "感觉主播住鱼缸里和我说话",
@@ -1001,7 +1001,7 @@
       "bvid": "BV1EPpP6iE6o",
       "part": "p1",
       "episode_date": "2026-10-06",
-      "hms": "00:28:09",
+      "hms": "00:28:34",
       "allow_bilibili_jump": true,
       "danmaku_sample": [
         "轴芯发什么了",
@@ -1039,7 +1039,7 @@
       "bvid": "BV199yQzAEM9",
       "part": "p1",
       "episode_date": "2026-11-23",
-      "hms": "00:05:37",
+      "hms": "00:05:55",
       "allow_bilibili_jump": true,
       "danmaku_sample": [
         "哇我饱和度好高",
@@ -1326,10 +1326,10 @@
       "id": "qu_03",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_003",
-      "prompt": "聊起冬天泡澡取暖的离奇经历，轴伊说：",
+      "prompt": "聊起冬天居家取暖的离奇经历，轴伊说：",
       "episode_date": "2024-12-16",
       "bvid": "BV1JxkVYQEoy",
-      "hms": "01:31:23",
+      "hms": "01:31:37",
       "options": [
         {
           "is_verbatim": false,
@@ -1384,10 +1384,10 @@
       "id": "qu_05",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_005",
-      "prompt": "聊到大家习惯黑听电台直播，轴伊反问：",
+      "prompt": "聊到大家习惯黑听深夜电台，轴伊反问：",
       "episode_date": "2025-01-20",
       "bvid": "BV14gwWe3ERW",
-      "hms": "01:29:55",
+      "hms": "01:30:19",
       "options": [
         {
           "is_verbatim": false,
@@ -1413,22 +1413,22 @@
       "id": "qu_06",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_006",
-      "prompt": "模拟早早下班的社畜日常，轴伊开口说：",
+      "prompt": "模拟和朋友约着碰面的日常，轴伊笑说：",
       "episode_date": "2025-01-06",
       "bvid": "BV1JdryYBEgi",
-      "hms": "02:21:15",
+      "hms": "02:21:40",
       "options": [
         {
           "is_verbatim": false,
           "quote_tier": "original",
           "source_tag": "二创/AI 仿写",
-          "text": "我五点下课，想一起逛夜市吗？"
+          "text": "我五点收工，想一起吃宵夜吗？"
         },
         {
           "is_verbatim": false,
           "quote_tier": "original",
           "source_tag": "二创/AI 仿写",
-          "text": "我八点起床，想一起吃早茶吗？"
+          "text": "我六点散场，想一起喝奶茶吗？"
         },
         {
           "is_verbatim": true,
@@ -1445,7 +1445,7 @@
       "prompt": "刚开播分享家里的突发趣事，轴伊说到：",
       "episode_date": "2025-02-03",
       "bvid": "BV1G5Pde1EpW",
-      "hms": "01:30:48",
+      "hms": "01:31:13",
       "options": [
         {
           "is_verbatim": true,
@@ -1529,7 +1529,7 @@
       "id": "qu_10",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_010",
-      "prompt": "调试电脑播片和发图流程时，轴伊得意地说：",
+      "prompt": "研究深夜整活和自娱自乐法，轴伊得意说：",
       "episode_date": "2025-03-31",
       "bvid": "BV1ayZHYvEEc",
       "hms": "00:08:50",
@@ -1587,10 +1587,10 @@
       "id": "qu_12",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_012",
-      "prompt": "聊到幕后配音花絮时，轴伊忍不住吐槽道：",
+      "prompt": "聊到游戏里那些离谱台词，轴伊忍不住笑：",
       "episode_date": "2025-03-03",
       "bvid": "BV1bD96YzECu",
-      "hms": "00:46:34",
+      "hms": "00:46:58",
       "options": [
         {
           "is_verbatim": false,
@@ -1645,7 +1645,7 @@
       "id": "qu_14",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_014",
-      "prompt": "本想约大家联机打桌面游戏，轴伊突然发现：",
+      "prompt": "兴冲冲准备开启今晚安排，轴伊突然发现：",
       "episode_date": "2025-04-14",
       "bvid": "BV1fQojYhEJg",
       "hms": "00:51:49",
@@ -1677,7 +1677,7 @@
       "prompt": "调侃观众身份进阶路线时，轴伊脱口而出：",
       "episode_date": "2025-04-07",
       "bvid": "BV1jgd7YxEEQ",
-      "hms": "01:27:13",
+      "hms": "01:27:27",
       "options": [
         {
           "is_verbatim": false,
@@ -1706,7 +1706,7 @@
       "prompt": "假装威胁观众别忘记约定时，轴伊狠狠地说：",
       "episode_date": "2025-05-12",
       "bvid": "BV11G79zREXb",
-      "hms": "00:14:58",
+      "hms": "00:15:23",
       "options": [
         {
           "is_verbatim": true,
@@ -1735,7 +1735,7 @@
       "prompt": "感冒那场看日历犯迷糊时，轴伊惊讶地问：",
       "episode_date": "2025-05-05",
       "bvid": "BV1MDV6zmEUn",
-      "hms": "02:26:16",
+      "hms": "02:26:34",
       "options": [
         {
           "is_verbatim": false,
@@ -1764,7 +1764,7 @@
       "prompt": "直播间出Bug时，轴伊喊道：",
       "episode_date": "2025-05-19",
       "bvid": "BV1vbEdz1EwZ",
-      "hms": "01:22:57",
+      "hms": "01:23:25",
       "options": [
         {
           "is_verbatim": false,
@@ -1790,7 +1790,7 @@
       "id": "qu_19",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_019",
-      "prompt": "被问会不会听自己电台助眠，轴伊坦白说：",
+      "prompt": "被问回看自己过往留档的感受，轴伊坦白：",
       "episode_date": "2025-06-09",
       "bvid": "BV1WsTqzjEBC",
       "hms": "02:11:23",
@@ -1819,7 +1819,7 @@
       "id": "qu_20",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_020",
-      "prompt": "夸赞录播组和观众时，轴伊感叹：",
+      "prompt": "夸赞热心观众们时，轴伊感叹：",
       "episode_date": "2025-06-23",
       "bvid": "BV1KNKezzExv",
       "hms": "00:34:11",
@@ -1848,7 +1848,7 @@
       "id": "qu_21",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_021",
-      "prompt": "审视直播成分后，轴伊发问：",
+      "prompt": "审视近期频道成分，轴伊发问：",
       "episode_date": "2025-06-02",
       "bvid": "BV1k77QzCEn2",
       "hms": "02:13:54",
@@ -1938,7 +1938,7 @@
       "prompt": "科普电台栏目起源的时候，轴伊正经说道：",
       "episode_date": "2025-07-07",
       "bvid": "BV1dU31ziEmt",
-      "hms": "00:07:18",
+      "hms": "00:07:44",
       "options": [
         {
           "is_verbatim": false,
@@ -2112,7 +2112,7 @@
       "prompt": "盘点水果喜恶时，轴伊理直气壮地宣布：",
       "episode_date": "2025-09-01",
       "bvid": "BV1UaaszJE29",
-      "hms": "01:00:57",
+      "hms": "01:01:26",
       "options": [
         {
           "is_verbatim": false,
@@ -2167,7 +2167,7 @@
       "id": "qu_32",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_032",
-      "prompt": "坦白自己刷直播购物冲动消费，轴伊说：",
+      "prompt": "坦白自己最近冲动买零食，轴伊说道：",
       "episode_date": "2025-10-20",
       "bvid": "BV15RW2zvELW",
       "hms": "00:42:17",
@@ -2518,7 +2518,7 @@
       "prompt": "看到离谱商单脑洞，轴伊调侃：",
       "episode_date": "2026-02-02",
       "bvid": "BV1xaFuzpEaM",
-      "hms": "00:50:32",
+      "hms": "00:50:52",
       "options": [
         {
           "is_verbatim": false,
@@ -2660,10 +2660,10 @@
       "id": "qu_49",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_049",
-      "prompt": "聊起当年住宿舍开麦，轴伊坦言道：",
+      "prompt": "聊起早年身旁有人时开麦，轴伊说：",
       "episode_date": "2026-04-06",
       "bvid": "BV1uXDFByEkV",
-      "hms": "00:42:55",
+      "hms": "00:43:10",
       "options": [
         {
           "is_verbatim": true,
@@ -2776,7 +2776,7 @@
       "id": "qu_53",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_053",
-      "prompt": "深夜点开外卖软件逛着，轴伊嘴馋道：",
+      "prompt": "深夜刷手机找吃的逛着，轴伊嘴馋道：",
       "episode_date": "2026-05-11",
       "bvid": "BV1R15A6uEEn",
       "hms": "00:58:11",
@@ -2837,7 +2837,7 @@
       "prompt": "被弹幕追问内心小想法，轴伊反问道：",
       "episode_date": "2026-06-08",
       "bvid": "BV1coEg6SEyt",
-      "hms": "00:11:50",
+      "hms": "00:12:12",
       "options": [
         {
           "is_verbatim": true,
@@ -2863,7 +2863,7 @@
       "id": "qu_56",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_056",
-      "prompt": "强迫症发作盯着背景图，轴伊疑惑问：",
+      "prompt": "强迫症发作检查开播配置，轴伊问道：",
       "episode_date": "2026-06-22",
       "bvid": "BV17G7T6FEEq",
       "hms": "00:26:43",
@@ -2892,10 +2892,10 @@
       "id": "qu_57",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_057",
-      "prompt": "自我辩解开播前换封面的举动，轴伊笑称：",
+      "prompt": "拿今晚的时间点给自己圆场，轴伊笑称：",
       "episode_date": "2026-06-01",
       "bvid": "BV1cpVf6zERX",
-      "hms": "00:11:30",
+      "hms": "00:11:54",
       "options": [
         {
           "is_verbatim": false,
@@ -2921,7 +2921,7 @@
       "id": "qu_58",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_058",
-      "prompt": "懒得静音直接去拿外卖，轴伊理直气壮：",
+      "prompt": "被弹幕提醒注意形象，轴伊理直气壮：",
       "episode_date": "2026-07-27",
       "bvid": "BV1Sh3P6oEPi",
       "hms": "01:02:41",
@@ -2979,7 +2979,7 @@
       "id": "qu_60",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_060",
-      "prompt": "顶着鼻炎开播时，轴伊抱怨：",
+      "prompt": "状态欠佳硬撑开播，轴伊抱怨：",
       "episode_date": "2026-07-21",
       "bvid": "BV1SHKY6ZEAZ",
       "hms": "00:09:53",
@@ -3011,7 +3011,7 @@
       "prompt": "临下播宣告极速作息计划，轴伊宣布道：",
       "episode_date": "2026-08-10",
       "bvid": "BV1Cfua6sENW",
-      "hms": "00:46:28",
+      "hms": "00:46:50",
       "options": [
         {
           "is_verbatim": true,
@@ -3069,7 +3069,7 @@
       "prompt": "捍卫午睡重要性时，轴伊说：",
       "episode_date": "2026-08-17",
       "bvid": "BV1uSbv6dENf",
-      "hms": "00:08:57",
+      "hms": "00:09:20",
       "options": [
         {
           "is_verbatim": false,
@@ -3095,7 +3095,7 @@
       "id": "qu_64",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_064",
-      "prompt": "劝慰熬夜听播的打工人时，轴伊温柔说：",
+      "prompt": "深夜安慰辛苦的打工人时，轴伊温柔说：",
       "episode_date": "2026-09-07",
       "bvid": "BV11tbT6MEw3",
       "hms": "00:22:20",
@@ -3153,10 +3153,10 @@
       "id": "qu_66",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_066",
-      "prompt": "看到弹幕请示讲冷笑话，轴伊嘴上拒绝：",
+      "prompt": "看到弹幕起哄提要求，轴伊嘴上拒绝：",
       "episode_date": "2026-09-21",
       "bvid": "BV1HShz6cEDA",
-      "hms": "01:08:02",
+      "hms": "01:08:30",
       "options": [
         {
           "is_verbatim": false,
@@ -3185,7 +3185,7 @@
       "prompt": "突然兴起展示直播后台工具，轴伊说道：",
       "episode_date": "2026-10-13",
       "bvid": "BV1nWpz66EZP",
-      "hms": "02:01:50",
+      "hms": "02:02:11",
       "options": [
         {
           "is_verbatim": true,
@@ -3214,7 +3214,7 @@
       "prompt": "自我吐槽反射弧长度时，轴伊灵魂拷问：",
       "episode_date": "2026-10-26",
       "bvid": "BV1jxno65EDq",
-      "hms": "00:42:56",
+      "hms": "00:43:22",
       "options": [
         {
           "is_verbatim": false,
@@ -3298,7 +3298,7 @@
       "id": "qu_71",
       "kind": "verbatim_quiz",
       "true_quote_id": "q_071",
-      "prompt": "聊到早睡早起健康作息，轴伊断然拒绝：",
+      "prompt": "聊起规律作息时间表，轴伊断然拒绝：",
       "episode_date": "2026-11-23",
       "bvid": "BV199yQzAEM9",
       "hms": "01:35:37",
@@ -3319,7 +3319,7 @@
           "is_verbatim": false,
           "quote_tier": "original",
           "source_tag": "二创/AI 仿写",
-          "text": "如果让我戒奶茶，我会觉得我的周末没意义了。"
+          "text": "如果让我十点熄灯，我会觉得夜晚白白浪费了。"
         }
       ]
     },
