@@ -1,5 +1,5 @@
-const CACHE_NAME = 'joi-radio-zzz-v0.3.2';
-const PRECACHE_URLS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE_NAME = 'joi-radio-zzz-v0.4.0-toy';
+const PRECACHE_URLS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

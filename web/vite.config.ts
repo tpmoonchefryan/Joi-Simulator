@@ -7,7 +7,7 @@ const repoRoot = path.resolve(webDir, '..');
 
 export default defineConfig({
   root: webDir,
-  base: './',
+  base: '/',
   publicDir: path.resolve(webDir, 'public'),
   build: {
     outDir: path.resolve(webDir, 'dist'),
