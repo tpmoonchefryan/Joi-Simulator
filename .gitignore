@@ -1,7 +1,44 @@
+# Dependencies & build outputs / caches
 node_modules/
-web/dist/
 dist/
+web/dist/
+build/
+.vite/
+.cache/
+.turbo/
+.parcel-cache/
+*.tsbuildinfo
+
+# Local test artifacts, coverage & Playwright outputs
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+*.lcov
+*.junit.xml
+
+# Environment, logs & local runtime state
 .env*
+*.log
+npm-debug.log*
+.ether/
+.einzbern/
+.scratch/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+*.tmp
+*.bak
+.vscode/
+.idea/
+
+# Private corpus, nicknames & media blacklist (3-layer isolation)
 data/transcripts/
 data/danmaku/
 data/askbox/
@@ -12,4 +49,3 @@ sim/snapshots/
 *.mp3
 *.wav
 *.mp4
-*.log
