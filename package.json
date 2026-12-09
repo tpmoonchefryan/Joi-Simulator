@@ -10,7 +10,8 @@
     "preview": "vite preview --config web/vite.config.ts",
     "typecheck": "tsc -p web/tsconfig.json --noEmit",
     "test:engine": "node --test sim/engine.test.mjs",
-    "test:web": "node --test web/src/lib/quoteCompliance.test.mjs",
+    "test:toy": "node --test web/src/toy/toyEngine.test.mjs",
+    "test:web": "node --test web/src/lib/quoteCompliance.test.mjs web/src/toy/toyEngine.test.mjs",
     "test:e2e": "node scripts/e2e_verify.mjs",
     "check:hygiene": "node scripts/check_public_hygiene.mjs",
     "addendum": "node scripts/run_v032_addendum.mjs"
