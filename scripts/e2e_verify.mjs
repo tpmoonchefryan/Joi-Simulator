@@ -184,15 +184,20 @@ function startStaticServer(rootDir) {
           res.end('Forbidden');
           return;
         }
-        if (!fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
+        const ext = path.extname(fullPath).toLowerCase();
+        const servePath =
+          (!fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) && !ext
+            ? path.join(rootDir, 'index.html')
+            : fullPath;
+        if (!fs.existsSync(servePath) || fs.statSync(servePath).isDirectory()) {
           res.writeHead(404);
           res.end('Not found');
           return;
         }
-        const ext = path.extname(fullPath).toLowerCase();
-        const mime = MIME_TYPES[ext] || 'application/octet-stream';
+        const serveExt = path.extname(servePath).toLowerCase();
+        const mime = MIME_TYPES[serveExt] || 'application/octet-stream';
         res.writeHead(200, { 'Content-Type': mime });
-        fs.createReadStream(fullPath).pipe(res);
+        fs.createReadStream(servePath).pipe(res);
       } catch (err) {
         res.writeHead(500);
         res.end(String(err));
@@ -232,7 +237,7 @@ function attachNetworkAndErrorWatchers(page, state) {
       if (parsed.hostname !== '127.0.0.1') {
         state.externalRequests.push(url);
       }
-      if (/\.(png|jpe?g|webp|gif)(\?|$)/i.test(parsed.pathname)) {
+      if (/\.(png|jpe?g|webp|gif|mp3|wav|m4a|ogg)(\?|$)/i.test(parsed.pathname)) {
         state.bitmapRequests.push(url);
       }
     }
@@ -391,12 +396,195 @@ function runNodeReferenceW1(seed) {
   };
 }
 
+async function runToyV4Verification(browser, baseUrl, watcherState) {
+  const viewports = [
+    { name: 'mobile390x844', width: 390, height: 844 },
+    { name: 'mobile375x667', width: 375, height: 667 },
+  ];
+  const forbiddenDevTerms = [
+    'moodBefore',
+    'smoothThreadBonus',
+    'comboMult',
+    'roomMood',
+    'baseRaw',
+    'Card1',
+    'Card2',
+    'Policy',
+    'RNG',
+  ];
+
+  const assertZeroScrollAndBounds = async (page, vp, label, checkHandCards = true) => {
+    const metrics = await page.evaluate((mustCheckHand) => {
+      const docEl = document.documentElement;
+      const shell = document.querySelector('.toy-shell');
+      const shellRect = shell ? shell.getBoundingClientRect() : null;
+      const cta = document.querySelector('[data-toy-cta]');
+      const ctaRect = cta ? cta.getBoundingClientRect() : null;
+      const handRects = mustCheckHand
+        ? Array.from(document.querySelectorAll('[data-toy-hand]')).map((el) => {
+            const r = el.getBoundingClientRect();
+            return { id: el.getAttribute('data-toy-hand'), bottom: r.bottom, right: r.right, height: r.height };
+          })
+        : [];
+      return {
+        docScrollW: docEl.scrollWidth,
+        docClientW: docEl.clientWidth,
+        docScrollH: docEl.scrollHeight,
+        docClientH: docEl.clientHeight,
+        shellScrollH: shell ? shell.scrollHeight : 0,
+        shellClientH: shell ? shell.clientHeight : 0,
+        shellRectBottom: shellRect ? shellRect.bottom : 0,
+        ctaBottom: ctaRect ? ctaRect.bottom : 0,
+        handRects,
+        innerText: document.getElementById('app')?.innerText || '',
+      };
+    }, checkHandCards);
+
+    assert.ok(
+      metrics.docScrollW <= vp.width,
+      `${label}: horizontal overflow (${metrics.docScrollW} > ${vp.width})`
+    );
+    assert.ok(
+      metrics.docScrollH <= vp.height,
+      `${label}: vertical document overflow (${metrics.docScrollH} > ${vp.height})`
+    );
+    assert.ok(
+      metrics.shellScrollH <= metrics.shellClientH + 1,
+      `${label}: .toy-shell internal vertical overflow (${metrics.shellScrollH} > ${metrics.shellClientH})`
+    );
+    assert.ok(
+      metrics.ctaBottom <= vp.height + 1,
+      `${label}: bottom CTA clipped (${metrics.ctaBottom} > ${vp.height})`
+    );
+    if (checkHandCards) {
+      assert.equal(metrics.handRects.length, 4, `${label}: expected 4 hand cards`);
+      for (const hr of metrics.handRects) {
+        assert.ok(hr.bottom <= vp.height + 1, `${label}: hand card ${hr.id} clipped bottom=${hr.bottom}`);
+      }
+    }
+    for (const term of forbiddenDevTerms) {
+      assert.equal(
+        metrics.innerText.includes(term),
+        false,
+        `${label}: forbidden dev term "${term}" appeared in visible UI`
+      );
+    }
+  };
+
+  // Verify `/` lands on `/toy`
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    attachNetworkAndErrorWatchers(page, watcherState);
+    await page.goto(baseUrl, { waitUntil: 'networkidle' });
+    assert.ok(new URL(page.url()).pathname.startsWith('/toy'), `Expected / to resolve to /toy, got ${page.url()}`);
+    await ctx.close();
+  }
+
+  const results = {};
+  for (const vp of viewports) {
+    for (const modeRoute of ['/toy/a', '/toy/b']) {
+      const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+      const page = await ctx.newPage();
+      attachNetworkAndErrorWatchers(page, watcherState);
+
+      await page.goto(`${baseUrl}${modeRoute}`, { waitUntil: 'networkidle' });
+      const labelBase = `${vp.name}${modeRoute}`;
+      await assertZeroScrollAndBounds(page, vp, `${labelBase}:stage`, true);
+
+      // Verify Bottom Sheet + O6 jump link + manual hint + O6 error report
+      await page.click('[data-toy-action="open-detail"][data-card-id="story_01"]');
+      const sheetCheck = await page.evaluate(() => {
+        const sheet = document.querySelector('[data-toy-detail-sheet]');
+        const style = sheet ? window.getComputedStyle(sheet) : null;
+        return {
+          exists: Boolean(sheet),
+          overscrollBehaviorY: style?.overscrollBehaviorY,
+          text: sheet?.textContent || '',
+          jumpHref: sheet?.querySelector('a[href^="https://www.bilibili.com/video/"]')?.getAttribute('href') || '',
+        };
+      });
+      assert.equal(sheetCheck.exists, true, `${labelBase}: detail Bottom Sheet missing`);
+      assert.equal(sheetCheck.overscrollBehaviorY, 'contain', `${labelBase}: Bottom Sheet must isolate scroll`);
+      assert.ok(sheetCheck.text.includes('*筛选由AI完成，可能存在不准确的情况'), `${labelBase}: AI disclaimer missing`);
+      assert.ok(sheetCheck.jumpHref.includes('BV1TvqAB2EMm') && sheetCheck.jumpHref.includes('t=4739'), `${labelBase}: Bilibili jump URL invalid`);
+
+      await page.click('[data-toy-action="open-error-report"]');
+      const errJsonText = await page.textContent('[data-toy-error-sheet] .toy-pre-json');
+      const errPayload = JSON.parse(errJsonText || '{}');
+      assert.equal(errPayload.report_type, 'quote_error_report');
+      assert.equal(errPayload.quote_id, 'q_c13');
+      assert.equal(errPayload.timestamp_hms, '01:18:59');
+      assert.equal(errPayload.clip_start_sec, 4739);
+      await page.click('[data-toy-action="close-error-report"]');
+      await page.click('[data-toy-action="close-detail"]');
+
+      // Verify Supply Screen: 0 pre-selection + zero vertical scroll + 4+3 atomic swap
+      await page.click('[data-toy-action="open-supply"]');
+      await assertZeroScrollAndBounds(page, vp, `${labelBase}:supply`, true);
+      const preSelectedPool = await page.locator('[data-toy-pool].is-selected').count();
+      assert.equal(preSelectedPool, 0, `${labelBase}: supply pool must start with 0 pre-selected cards`);
+
+      // Swap story_03 in for story_04
+      await page.click('[data-toy-pool="story_03"]');
+      await page.click('[data-toy-hand="story_04"]');
+      const hasStory03InHand = await page.locator('[data-toy-hand="story_03"]').count();
+      assert.equal(hasStory03InHand, 1, `${labelBase}: atomic swap did not place story_03 in hand`);
+      await assertZeroScrollAndBounds(page, vp, `${labelBase}:post-swap`, true);
+
+      // Mute toggle
+      await page.click('[data-toy-action="toggle-mute"]');
+      const muteText = await page.textContent('[data-toy-action="toggle-mute"]');
+      assert.equal(muteText?.trim(), '🔇');
+      await page.click('[data-toy-action="toggle-mute"]');
+
+      // Play Segment 1 -> observe 5-beat performance + 3 real danmaku + tap-to-speed-up + supply locked
+      if (modeRoute === '/toy/a') {
+        await page.click('[data-toy-hand="story_01"]');
+        await page.click('[data-toy-action="pick-host-action"][data-host-action="deadpan_save"]');
+      } else {
+        await page.click('[data-toy-hand="story_01"]');
+        await page.click('[data-toy-hand="story_02"]');
+        await page.click('[data-toy-action="swap-pair-order"]'); // exercise ⇄ swap order
+        await page.click('[data-toy-action="swap-pair-order"]');
+      }
+      await page.click('[data-toy-action="play-segment"]');
+
+      // Advance to Beat 5 via tap-to-speed-up so danmaku burst + score pop appear deterministically
+      await page.click('[data-toy-action="skip-performance"]');
+      const dmCount = await page.locator('[data-toy-danmaku-burst] .toy-dm-lane').count();
+      assert.equal(dmCount, 3, `${labelBase}: expected 3 real near-window danmaku lanes during performance`);
+      const supplyDisabled = await page.locator('[data-toy-action="open-supply"]').isDisabled();
+      assert.equal(supplyDisabled, true, `${labelBase}: supply must lock after Segment 1 starts`);
+
+      // Finish 5-beat performance -> reach between_segments -> play or goodnight to settlement
+      await page.click('[data-toy-action="skip-performance"]');
+      assert.ok((await page.locator('[data-toy-between]').count()) === 1, `${labelBase}: expected between_segments`);
+      await page.click('[data-toy-action="finish-night"]');
+      const settledText = await page.textContent('[data-toy-settled]');
+      assert.ok(settledText && settledText.includes('晚安喜欢你'), `${labelBase}: goodnight danmaku missing`);
+      await assertZeroScrollAndBounds(page, vp, `${labelBase}:settled`, false);
+
+      // 1-tap restart & 1-tap A<->B mode switch
+      await page.click('[data-toy-action="restart-night"]');
+      assert.equal(await page.locator('[data-toy-hand]').count(), 4);
+      await page.click('[data-toy-action="switch-mode"]');
+      const switchedMode = await page.getAttribute('.toy-shell', 'data-toy-mode');
+      assert.equal(switchedMode, modeRoute === '/toy/a' ? 'toy_b' : 'toy_a');
+
+      results[labelBase] = 'ok (zero scroll + atomic swap + O6 sheet + 5-beat danmaku + settled + A/B switch)';
+      await ctx.close();
+    }
+  }
+  return results;
+}
+
 async function runBrowserW1DeterminismFlow(browser, baseUrl, seed, watcherState, withReloadAtWorkbench) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   attachNetworkAndErrorWatchers(page, watcherState);
 
-  await page.goto(baseUrl, { waitUntil: 'networkidle' });
+  await page.goto(`${baseUrl}/legacy`, { waitUntil: 'networkidle' });
   await page.fill('#seed-input', seed);
   await page.click('[data-action="start-new-run"]');
 
@@ -513,7 +701,7 @@ async function main() {
 
     const seenSlots = new Set();
 
-    await page.goto(baseUrl, { waitUntil: 'networkidle' });
+    await page.goto(`${baseUrl}/legacy`, { waitUntil: 'networkidle' });
     await assertNoHorizontalOverflow(page, 390, 'Mobile Title');
     await recordVisibleAssetSlots(page, seenSlots);
 
@@ -782,7 +970,7 @@ async function main() {
       const chCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
       const chPage = await chCtx.newPage();
       attachNetworkAndErrorWatchers(chPage, watcherState);
-      await chPage.goto(baseUrl, { waitUntil: 'networkidle' });
+      await chPage.goto(`${baseUrl}/legacy`, { waitUntil: 'networkidle' });
       await chPage.fill('#seed-input', chSeed);
       await chPage.click('[data-action="start-new-run"]');
       await chPage.click('[data-action="begin-monday"]');
@@ -803,7 +991,7 @@ async function main() {
     const desktopCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const desktopPage = await desktopCtx.newPage();
     attachNetworkAndErrorWatchers(desktopPage, watcherState);
-    await desktopPage.goto(baseUrl, { waitUntil: 'networkidle' });
+    await desktopPage.goto(`${baseUrl}/legacy`, { waitUntil: 'networkidle' });
     await assertNoHorizontalOverflow(desktopPage, 1280, 'Desktop 1280x800');
     const shellRect = await desktopPage.locator('.phone-shell').boundingBox();
     assert.ok(shellRect, '.phone-shell must exist on desktop');
@@ -811,6 +999,11 @@ async function main() {
     const centerOffset = Math.abs(shellRect.x + shellRect.width / 2 - 640);
     assert.ok(centerOffset <= 2, `.phone-shell should be horizontally centered (offset=${centerOffset})`);
     await desktopCtx.close();
+
+    // -------------------------------------------------------------------------
+    // Check F: v4.0 60s Playable Toy (/toy, /toy/a, /toy/b) at 390x844 & 375x667
+    // -------------------------------------------------------------------------
+    const toyV4Results = await runToyV4Verification(browser, baseUrl, watcherState);
 
     // -------------------------------------------------------------------------
     // Assert Zero Errors / Zero External Requests / Zero Bitmaps
@@ -892,6 +1085,7 @@ async function main() {
               nicknameTotal: hygieneDist.nicknames?.total ?? null,
               nicknameChecked: hygieneDist.nicknames?.checked ?? null,
             },
+            toyV4: toyV4Results,
           },
         },
         null,

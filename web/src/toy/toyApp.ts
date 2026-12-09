@@ -1,6 +1,7 @@
 import './toyStyles.css';
 import { escapeHtml, renderAvatarSlot } from '../assets/assetRegistry.ts';
 import { buildQuoteErrorReport, getBilibiliJumpInfo } from '../lib/quoteCompliance.ts';
+import { ToyAudioSynth } from './toyAudio.ts';
 import {
   TOY_CARD_BY_ID,
   TOY_DISCLAIMER_NOTE,
@@ -25,6 +26,7 @@ import {
   previewToyAAction,
   previewToyBPair,
   swapHandWithPool,
+  type SegmentResolution,
   type ToyNightState,
 } from './toyEngine.ts';
 
@@ -46,7 +48,13 @@ interface ToyUiState {
   errorCopied: boolean;
   muted: boolean;
   toastText: string | null;
+  perf: {
+    resolution: SegmentResolution;
+    beatIndex: number; // 1..5
+  } | null;
 }
+
+const BEAT_DURATIONS_MS = [750, 850, 1200, 900, 1000] as const;
 
 function getCardBaseForMode(card: ToyStoryCard, mode: ToyMode): number {
   return mode === 'toy_a' ? card.baseA : card.baseB;
@@ -56,8 +64,11 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
   appRoot.className = 'toy-root-mode';
   const controller = new AbortController();
   const { signal } = controller;
+  const audio = new ToyAudioSynth();
 
   let game: ToyNightState = createToyState(options.initialMode);
+  let perfTimerId: number | null = null;
+
   const ui: ToyUiState = {
     screen: 'stage',
     selectedCardAId: 'story_01',
@@ -69,11 +80,58 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
     errorReportCardId: null,
     errorNote: '',
     errorCopied: false,
-    muted: false,
+    muted: audio.isMuted(),
     toastText: null,
+    perf: null,
+  };
+
+  const clearPerfTimer = () => {
+    if (perfTimerId !== null) {
+      window.clearTimeout(perfTimerId);
+      perfTimerId = null;
+    }
+  };
+
+  const playBeatAudio = (res: SegmentResolution, beatIdx: number) => {
+    if (beatIdx === 1) audio.playBeatEnter();
+    else if (beatIdx === 4) {
+      if (res.isColdWhiff && !res.shieldSaved) audio.playColdWhiff();
+      else audio.playChainCrescendo(res.comboAfter);
+    } else if (beatIdx === 5) {
+      if (res.finisherDouble) audio.playFinisherBurst();
+      else if (game.phase === 'settled') audio.playGoodnight();
+    }
+  };
+
+  const scheduleNextBeat = () => {
+    clearPerfTimer();
+    if (!ui.perf) return;
+    const curBeat = ui.perf.beatIndex;
+    const waitMs = BEAT_DURATIONS_MS[Math.min(4, Math.max(0, curBeat - 1))];
+    perfTimerId = window.setTimeout(() => {
+      if (!ui.perf) return;
+      if (ui.perf.beatIndex < 5) {
+        ui.perf = { ...ui.perf, beatIndex: ui.perf.beatIndex + 1 };
+        playBeatAudio(ui.perf.resolution, ui.perf.beatIndex);
+        render();
+        scheduleNextBeat();
+      } else {
+        ui.perf = null;
+        render();
+      }
+    }, waitMs);
+  };
+
+  const startPerformance = (res: SegmentResolution) => {
+    clearPerfTimer();
+    ui.perf = { resolution: res, beatIndex: 1 };
+    playBeatAudio(res, 1);
+    render();
+    scheduleNextBeat();
   };
 
   const resetDefaultsForMode = (mode: ToyMode) => {
+    clearPerfTimer();
     game = createToyState(mode);
     ui.screen = 'stage';
     ui.selectedCardAId = game.handIds[0] || null;
@@ -85,6 +143,7 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
     ui.errorReportCardId = null;
     ui.errorNote = '';
     ui.errorCopied = false;
+    ui.perf = null;
   };
 
   const showToast = (text: string) => {
@@ -155,33 +214,79 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
 
   const renderStageScreen = () => {
     ensureValidToyASelection();
+    const perf = ui.perf;
+    const perfBeatIdx = perf ? perf.beatIndex : 0;
+    const perfRes = perf ? perf.resolution : null;
+
+    // During Beats 1..3 hold pre-jump mood/combo/vibe, then transition live on Beat 4..5
+    const displayMood = perfRes && perfBeatIdx < 4 ? perfRes.moodBefore : game.roomMood;
+    const displayCombo = perfRes && perfBeatIdx < 4 ? perfRes.comboBefore : game.comboMult;
+    const displayVibe =
+      perfRes && perfBeatIdx < 5 ? Math.max(0, perfRes.vibeAfter - perfRes.netVibeDelta) : game.currentVibe;
+
     const avatarState =
-      game.verdict === 'god_stream'
+      !perf && game.verdict === 'god_stream'
         ? 'win'
-        : game.verdict === 'cold_end'
+        : !perf && game.verdict === 'cold_end'
           ? 'lose'
-          : game.roomMood === 'hyped'
+          : displayMood === 'hyped'
             ? 'hyped'
-            : game.roomMood === 'quiet' && game.lastResolution?.isColdWhiff
+            : displayMood === 'quiet' && game.lastResolution?.isColdWhiff
               ? 'cold'
               : 'idle';
 
-    const vibePct = Math.min(100, Math.round((game.currentVibe / 150) * 100));
-    const supplyAllowed = canOpenSupply(game);
+    const vibePct = Math.min(100, Math.round((displayVibe / 150) * 100));
+    const supplyAllowed = !perf && canOpenSupply(game);
     const segDisplay = Math.min(3, 4 - game.segmentsLeft);
 
-    const lastRes = game.lastResolution;
-    const feedTitle = lastRes
-      ? lastRes.headline
-      : '🎧 第 1 夜开播啦：先暖场，还是先去话题补给换张牌？';
-    const feedLine = lastRes
-      ? `${lastRes.reasonText}${lastRes.beats[2]?.danmaku ? ` · 「${lastRes.beats[2].danmaku[0].text}」` : ''}`
-      : '目标 100 气氛顺利下播，冲到 150 就是今晚「深夜神回」。';
+    const activeRes = perfRes || game.lastResolution;
+    const activeBeat = perfRes ? perfRes.beats[perfBeatIdx - 1] : null;
+    const visibleDanmaku =
+      perfRes && perfBeatIdx >= 3
+        ? perfRes.beats[2]?.danmaku || []
+        : !perfRes && game.lastResolution
+          ? game.lastResolution.beats[2]?.danmaku || []
+          : [];
+
+    const feedTitle = activeBeat
+      ? `第 ${activeBeat.index}/5 拍 · ${activeBeat.title}`
+      : activeRes
+        ? activeRes.headline
+        : '🎧 第 1 夜开播啦：先暖场，还是先去话题补给换张牌？';
+    const feedLine = activeBeat
+      ? activeBeat.detail
+      : activeRes
+        ? activeRes.reasonText
+        : '目标 100 气氛顺利下播，冲到 150 就是今晚「深夜神回」。';
+
+    const feedStateClass =
+      activeRes && perfBeatIdx === 5
+        ? activeRes.isColdWhiff && !activeRes.shieldSaved
+          ? 'is-beat-cold'
+          : 'is-beat-highlight'
+        : '';
 
     let decisionHtml = '';
     let ctaHtml = '';
 
-    if (game.phase === 'settled' && game.verdict) {
+    if (perf) {
+      decisionHtml = `
+        <div class="toy-decision" data-toy-performing="${perfBeatIdx}">
+          <div class="toy-decision-top">
+            <span class="toy-selected-label">🎬 正在演出第 ${perf.resolution.segNum} 段（第 ${perfBeatIdx}/5 拍）</span>
+            <span class="toy-pill">点按可加速</span>
+          </div>
+          <div class="toy-preview-hint">故事入场 → 连线动作 → 近窗真弹幕 → 状态连击 → 跳字爆点</div>
+        </div>
+      `;
+      ctaHtml = `
+        <div class="toy-cta-row is-single" data-toy-cta="true">
+          <button type="button" class="toy-btn-secondary" data-toy-action="skip-performance">
+            ${perfBeatIdx < 5 ? '⏩ 快进看本段结算' : '✓ 进入下段抉择'}
+          </button>
+        </div>
+      `;
+    } else if (game.phase === 'settled' && game.verdict) {
       const meta = VERDICT_META[game.verdict];
       const otherModeLabel = game.mode === 'toy_a' ? '切换 Toy B 编排版' : '切换 Toy A 主持版';
       decisionHtml = `
@@ -355,8 +460,8 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
     return `
       <div class="toy-hud">
         <div class="toy-hud-left">
-          <span class="toy-pill">第1夜 · ${game.isFinished ? '已收尾' : `第${segDisplay}/3段`}</span>
-          <span class="toy-pill is-combo">⚡×${game.comboMult.toFixed(1)}</span>
+          <span class="toy-pill">第1夜 · ${game.isFinished && !perf ? '已收尾' : `第${segDisplay}/3段`}</span>
+          <span class="toy-pill is-combo" data-toy-combo-pill="true">⚡×${displayCombo.toFixed(1)}</span>
         </div>
         <div class="toy-hud-actions">
           <button
@@ -377,11 +482,11 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
         </div>
       </div>
 
-      <div class="toy-stage is-mood-${game.roomMood}" data-asset-slot="bossBannerSlot">
+      <div class="toy-stage is-mood-${displayMood}" data-asset-slot="bossBannerSlot">
         <div class="toy-stage-top">
           <div class="toy-avatar-compact">
             ${renderAvatarSlot(avatarState)}
-            <span class="toy-mood-badge is-${game.roomMood}">直播间：${ROOM_MOOD_LABEL[game.roomMood]}</span>
+            <span class="toy-mood-badge is-${displayMood}">直播间：${ROOM_MOOD_LABEL[displayMood]}</span>
           </div>
           <div class="toy-buffs-row">
             ${
@@ -395,7 +500,7 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
 
         <div class="toy-vibe-wrap">
           <div class="toy-vibe-head">
-            <span>气氛进度 <span class="toy-vibe-num">${game.currentVibe}</span> / 100</span>
+            <span>气氛进度 <span class="toy-vibe-num" data-toy-vibe-num="true">${displayVibe}</span> / 100</span>
             <span class="toy-vibe-goal">150 深夜神回</span>
           </div>
           <div class="toy-progress-track">
@@ -404,16 +509,31 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
           </div>
         </div>
 
-        <div class="toy-stage-feed">
+        <div class="toy-stage-feed ${feedStateClass}" data-toy-action="skip-performance">
           <div class="toy-feed-title">${escapeHtml(feedTitle)}</div>
           <div class="toy-feed-line">${escapeHtml(feedLine)}</div>
+          ${
+            visibleDanmaku.length > 0
+              ? `<div class="toy-danmaku-layer" data-toy-danmaku-burst="true">${visibleDanmaku
+                  .map(
+                    (dm) =>
+                      `<span class="toy-dm-lane" data-dm-id="${escapeHtml(dm.danmakuSourceId)}">💬 ${escapeHtml(dm.text)}</span>`
+                  )
+                  .join('')}</div>`
+              : ''
+          }
+          ${
+            activeRes && (!perf || perfBeatIdx === 5)
+              ? `<div><span class="toy-score-pop ${activeRes.finisherDouble ? 'is-finisher' : activeRes.isColdWhiff && !activeRes.shieldSaved ? 'is-cold' : ''}" data-toy-score-pop="true">${escapeHtml(activeRes.headline)}</span></div>`
+              : ''
+          }
         </div>
       </div>
 
       ${decisionHtml}
 
       ${
-        game.phase !== 'settled'
+        perf || game.phase !== 'settled'
           ? `
             <div class="toy-hand-section">
               <div class="toy-section-label">
@@ -512,7 +632,7 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
     const jump = getBilibiliJumpInfo(card);
 
     return `
-      <div class="toy-sheet-backdrop" data-toy-action="close-detail">
+      <div class="toy-sheet-backdrop" data-toy-action="close-detail-backdrop">
         <div class="toy-sheet" role="dialog" aria-modal="true" data-toy-detail-sheet="true">
           <div class="toy-sheet-header">
             <div>
@@ -576,7 +696,7 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
     const prettyJson = JSON.stringify(payload, null, 2);
 
     return `
-      <div class="toy-sheet-backdrop" data-toy-action="close-error-report">
+      <div class="toy-sheet-backdrop" data-toy-action="close-error-backdrop">
         <div class="toy-sheet" role="dialog" aria-modal="true" data-toy-error-sheet="true">
           <div class="toy-sheet-header">
             <div class="toy-sheet-title">结构化原话报错单</div>
@@ -640,12 +760,20 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
 
       const action = actionEl.dataset.toyAction;
 
-      // If clicking the backdrop directly vs inside dialog
-      if (
-        (action === 'close-detail' || action === 'close-error-report') &&
-        actionEl.classList.contains('toy-sheet-backdrop') &&
-        rawTarget !== actionEl
-      ) {
+      // Ignore clicks inside modal sheet itself when hitting the backdrop wrapper
+      if (action === 'close-detail-backdrop') {
+        if (rawTarget === actionEl) {
+          ui.detailCardId = null;
+          render();
+        }
+        return;
+      }
+
+      if (action === 'close-error-backdrop') {
+        if (rawTarget === actionEl) {
+          ui.errorReportCardId = null;
+          render();
+        }
         return;
       }
 
@@ -699,8 +827,24 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
       }
 
       if (action === 'toggle-mute') {
-        ui.muted = !ui.muted;
+        ui.muted = audio.toggleMute();
         render();
+        return;
+      }
+
+      if (action === 'skip-performance') {
+        if (!ui.perf) return;
+        if (ui.perf.beatIndex < 5) {
+          clearPerfTimer();
+          ui.perf = { ...ui.perf, beatIndex: 5 };
+          playBeatAudio(ui.perf.resolution, 5);
+          render();
+          scheduleNextBeat();
+        } else {
+          clearPerfTimer();
+          ui.perf = null;
+          render();
+        }
         return;
       }
 
@@ -749,6 +893,7 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
           const poolCard = TOY_CARD_BY_ID[ui.selectedPoolCardId];
           const oldCard = TOY_CARD_BY_ID[handCardId];
           game = swapHandWithPool(game, ui.selectedPoolCardId, handCardId);
+          audio.playSwap();
           ui.selectedPoolCardId = null;
           if (game.mode === 'toy_a' && ui.selectedCardAId === handCardId) {
             ui.selectedCardAId = poolCard.id;
@@ -766,9 +911,10 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
       }
 
       if (action === 'stage-pick-hand') {
-        if (game.phase !== 'planning') return;
+        if (ui.perf || game.phase !== 'planning') return;
         const cardId = actionEl.dataset.cardId || null;
         if (!cardId || !canUseCard(game, cardId)) return;
+        audio.playTap();
 
         if (game.mode === 'toy_a') {
           ui.selectedCardAId = cardId;
@@ -820,7 +966,7 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
       }
 
       if (action === 'play-segment') {
-        if (game.phase !== 'planning') return;
+        if (ui.perf || game.phase !== 'planning') return;
         try {
           if (game.mode === 'toy_a') {
             if (!ui.selectedCardAId) return;
@@ -832,7 +978,11 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
             ui.slot1Id = null;
             ui.slot2Id = null;
           }
-          render();
+          if (game.lastResolution) {
+            startPerformance(game.lastResolution);
+          } else {
+            render();
+          }
         } catch (err) {
           showToast(err instanceof Error ? err.message : String(err));
         }
@@ -840,6 +990,9 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
       }
 
       if (action === 'continue-segment') {
+        clearPerfTimer();
+        ui.perf = null;
+        audio.playTap();
         game = continueNextSegment(game);
         ensureValidToyASelection();
         render();
@@ -847,12 +1000,16 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
       }
 
       if (action === 'finish-night') {
+        clearPerfTimer();
+        ui.perf = null;
         game = finishNight(game);
+        audio.playGoodnight();
         render();
         return;
       }
 
       if (action === 'restart-night') {
+        audio.playTap();
         resetDefaultsForMode(game.mode);
         render();
         return;
@@ -864,6 +1021,7 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
   render();
 
   return () => {
+    clearPerfTimer();
     controller.abort();
   };
 }
