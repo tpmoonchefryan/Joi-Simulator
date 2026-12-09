@@ -1,0 +1,15 @@
+node_modules/
+web/dist/
+dist/
+.env*
+data/transcripts/
+data/danmaku/
+data/askbox/
+data/reference/
+scripts/hotwords.json
+sim/snapshots/
+*.m4a
+*.mp3
+*.wav
+*.mp4
+*.log
