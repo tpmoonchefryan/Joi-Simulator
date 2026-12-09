@@ -1,0 +1,825 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+import { createStreamRng } from '../sim/rng.mjs';
+import {
+  SLICE_BOSS_IDS,
+  SPECIAL_EDITIONS,
+  STARTER_CARDS,
+} from '../sim/content_slice_v0.3.mjs';
+import {
+  DEFAULT_ENGINE_OPTS,
+  applySlotSwap,
+  drawDraftOptions,
+  drawShopDevices,
+  makeCardInstance,
+  selectBossAndTag,
+  simulateWeek,
+} from '../sim/engine.mjs';
+
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
+const DIST_DIR = path.join(REPO_ROOT, 'web', 'dist');
+
+function parseNicknamesFileArg() {
+  const argv = process.argv.slice(2);
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--nicknames-file' && i + 1 < argv.length) {
+      return argv[i + 1];
+    }
+    if (argv[i].startsWith('--nicknames-file=')) {
+      return argv[i].slice('--nicknames-file='.length);
+    }
+  }
+  return process.env.PLAYTEST_NICKNAMES_FILE || null;
+}
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
+};
+
+function resolveChromiumExecutable() {
+  const fromEnv =
+    process.env.PLAYWRIGHT_CHROMIUM_PATH || process.env.PLAYWRIGHT_EXECUTABLE_PATH;
+  if (fromEnv && fs.existsSync(fromEnv)) {
+    return fromEnv;
+  }
+
+  const cacheDir = path.join(os.homedir(), '.cache', 'ms-playwright');
+  if (!fs.existsSync(cacheDir)) {
+    throw new Error('Playwright browser cache not found; set PLAYWRIGHT_CHROMIUM_PATH.');
+  }
+
+  const entries = fs.readdirSync(cacheDir, { withFileTypes: true }).filter((d) => d.isDirectory());
+  const candidates = [];
+  for (const ent of entries) {
+    if (ent.name.startsWith('chromium_headless_shell-')) {
+      candidates.push(
+        path.join(cacheDir, ent.name, 'chrome-headless-shell-linux64', 'chrome-headless-shell')
+      );
+    }
+    if (ent.name.startsWith('chromium-')) {
+      candidates.push(path.join(cacheDir, ent.name, 'chrome-linux64', 'chrome'));
+    }
+  }
+  candidates.sort().reverse();
+  for (const binPath of candidates) {
+    if (fs.existsSync(binPath)) {
+      return binPath;
+    }
+  }
+  throw new Error('No preinstalled Chromium executable found under ms-playwright cache.');
+}
+
+function startStaticServer(rootDir) {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      try {
+        const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
+        let relPath = decodeURIComponent(reqUrl.pathname);
+        if (relPath === '/' || relPath === '') relPath = '/index.html';
+        const fullPath = path.resolve(rootDir, '.' + relPath);
+        if (!fullPath.startsWith(rootDir)) {
+          res.writeHead(403);
+          res.end('Forbidden');
+          return;
+        }
+        if (!fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
+          res.writeHead(404);
+          res.end('Not found');
+          return;
+        }
+        const ext = path.extname(fullPath).toLowerCase();
+        const mime = MIME_TYPES[ext] || 'application/octet-stream';
+        res.writeHead(200, { 'Content-Type': mime });
+        fs.createReadStream(fullPath).pipe(res);
+      } catch (err) {
+        res.writeHead(500);
+        res.end(String(err));
+      }
+    });
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      if (!addr || typeof addr === 'string') {
+        reject(new Error('Failed to bind static server'));
+        return;
+      }
+      resolve({
+        server,
+        baseUrl: `http://127.0.0.1:${addr.port}`,
+      });
+    });
+  });
+}
+
+function attachNetworkAndErrorWatchers(page, state) {
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      state.consoleErrors.push(msg.text());
+    }
+  });
+  page.on('pageerror', (err) => {
+    state.pageErrors.push(err.message || String(err));
+  });
+  page.on('requestfailed', (req) => {
+    state.requestFailures.push(`${req.method()} ${req.url()} (${req.failure()?.errorText || 'failed'})`);
+  });
+  page.on('request', (req) => {
+    const url = req.url();
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      const parsed = new URL(url);
+      if (parsed.hostname !== '127.0.0.1') {
+        state.externalRequests.push(url);
+      }
+      if (/\.(png|jpe?g|webp|gif)(\?|$)/i.test(parsed.pathname)) {
+        state.bitmapRequests.push(url);
+      }
+    }
+  });
+  page.on('response', (res) => {
+    if (res.status() >= 400) {
+      state.badHttpResponses.push(`${res.status()} ${res.url()}`);
+    }
+  });
+}
+
+async function readLocalSave(page) {
+  return page.evaluate(() => {
+    const raw = window.localStorage.getItem('joi_radio_zzz_save_v1');
+    return raw ? JSON.parse(raw) : null;
+  });
+}
+
+async function assertNoHorizontalOverflow(page, maxWidth, label) {
+  const metrics = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  assert.ok(
+    metrics.scrollWidth <= maxWidth,
+    `${label}: horizontal overflow detected (scrollWidth=${metrics.scrollWidth} > ${maxWidth})`
+  );
+}
+
+async function recordVisibleAssetSlots(page, seenSlots) {
+  const boxes = await page.evaluate(() => {
+    const els = Array.from(document.querySelectorAll('[data-asset-slot]'));
+    return els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return {
+        slot: el.getAttribute('data-asset-slot'),
+        width: r.width,
+        height: r.height,
+      };
+    });
+  });
+  for (const item of boxes) {
+    if (item.slot && item.width > 0 && item.height > 0) {
+      seenSlots.add(item.slot);
+    }
+  }
+}
+
+function runNodeReferenceW1(seed) {
+  const { bossId, bossTagId } = selectBossAndTag(seed, SLICE_BOSS_IDS, false);
+  const setupRng = createStreamRng(seed, 'setup', 'editions');
+  const availEds = SPECIAL_EDITIONS.slice();
+  const weekEditions = [null, null, null, null, null];
+  for (let w = 2; w <= 3; w++) {
+    const idx = setupRng.int(0, availEds.length - 1);
+    weekEditions[w] = availEds.splice(idx, 1)[0].id;
+  }
+
+  let slots = STARTER_CARDS.map((c) => makeCardInstance(c.id));
+  const seg1Offer = drawDraftOptions({
+    draftRng: createStreamRng(seed, 'draft', 'w1_seg1'),
+    week: 1,
+    count: 3,
+    ownedCards: slots,
+    deviceId: null,
+    specialEditionId: null,
+    isOvertime: false,
+  });
+  slots = applySlotSwap(slots, 0, seg1Offer[0], { slotInheritLv1: true }).nextSlots;
+
+  const seg2Offer = drawDraftOptions({
+    draftRng: createStreamRng(seed, 'draft', 'w1_seg2'),
+    week: 1,
+    count: 3,
+    ownedCards: slots,
+    deviceId: null,
+    specialEditionId: null,
+    isOvertime: false,
+  });
+  // Seg 2 skipped (+3 heat)
+
+  const seg3Offer = drawDraftOptions({
+    draftRng: createStreamRng(seed, 'draft', 'w1_seg3'),
+    week: 1,
+    count: 3,
+    ownedCards: slots,
+    deviceId: null,
+    specialEditionId: null,
+    isOvertime: false,
+  });
+  slots = applySlotSwap(slots, 2, seg3Offer[1], { slotInheritLv1: true }).nextSlots;
+
+  const overtimeOffer = drawDraftOptions({
+    draftRng: createStreamRng(seed, 'draft', 'w1_ot'),
+    week: 1,
+    count: 2,
+    ownedCards: slots,
+    deviceId: null,
+    specialEditionId: null,
+    isOvertime: true,
+    overtimeCardLevel: 0,
+  });
+  // Overtime ontime (+8 heat)
+
+  const shopDevices = drawShopDevices({
+    draftRng: createStreamRng(seed, 'draft', 'w1_shop'),
+    currentDeviceId: null,
+    count: 2,
+  });
+
+  // Workbench: upgrade slot 0 (-12 heat), buy device 0 (-10 heat), move slot 0 -> slot 1
+  slots = slots.slice();
+  slots[0] = { ...slots[0], upgrade_level: slots[0].upgrade_level + 1 };
+  const deviceId = shopDevices[0].id;
+  [slots[0], slots[1]] = [slots[1], slots[0]];
+
+  const weekResult = simulateWeek({
+    runSeed: seed,
+    week: 1,
+    slots,
+    deviceId,
+    specialEditionId: null,
+    bossId: null,
+    bossTagId: null,
+    weekTarget: 180,
+    hp: 100,
+    isFinalWeek: false,
+    options: { ...DEFAULT_ENGINE_OPTS, recordEvents: true },
+  });
+
+  return {
+    bossId,
+    bossTagId,
+    weekEditions,
+    seg1Ids: seg1Offer.map((c) => c.id),
+    seg2Ids: seg2Offer.map((c) => c.id),
+    seg3Ids: seg3Offer.map((c) => c.id),
+    overtimeIds: overtimeOffer.map((c) => c.id),
+    shopDeviceIds: shopDevices.map((d) => d.id),
+    week1: {
+      progress: weekResult.progress,
+      target: weekResult.target,
+      hp: weekResult.hp,
+      hpLost: weekResult.hpLost,
+      heatGain: weekResult.heatGain,
+      cleared: weekResult.cleared,
+      clearDay: weekResult.clearDay,
+      totalTriggerEvents: weekResult.stats.totalTriggerEvents,
+      dayLogs: weekResult.stats.dayLogs.map((d) => ({
+        day: d.day,
+        dayRelief: d.dayRelief,
+        roundTriggerEvents: d.roundTriggerEvents,
+        eventsCount: (d.events || []).length,
+      })),
+    },
+  };
+}
+
+async function runBrowserW1DeterminismFlow(browser, baseUrl, seed, watcherState, withReloadAtWorkbench) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  attachNetworkAndErrorWatchers(page, watcherState);
+
+  await page.goto(baseUrl, { waitUntil: 'networkidle' });
+  await page.fill('#seed-input', seed);
+  await page.click('[data-action="start-new-run"]');
+
+  let save = await readLocalSave(page);
+  assert.ok(save?.activeRun, 'activeRun should exist after start');
+  const bossId = save.activeRun.bossId;
+  const bossTagId = save.activeRun.bossTagId;
+  const weekEditions = save.activeRun.weekEditions;
+
+  await page.click('[data-action="begin-monday"]');
+  save = await readLocalSave(page);
+  const seg1Ids = save.activeRun.currentOffer.map((c) => c.id);
+  await page.click('[data-action="select-candidate"][data-idx="0"]');
+  await page.click('[data-action="preview-seg-swap"][data-slot="0"]');
+  await page.click('[data-action="confirm-seg-swap"][data-slot="0"]');
+
+  save = await readLocalSave(page);
+  const seg2Ids = save.activeRun.currentOffer.map((c) => c.id);
+  await page.click('[data-action="skip-quiz"]');
+  await page.click('[data-action="skip-monday-seg"]');
+
+  save = await readLocalSave(page);
+  const seg3Ids = save.activeRun.currentOffer.map((c) => c.id);
+  await page.click('[data-action="select-candidate"][data-idx="1"]');
+  await page.click('[data-action="preview-seg-swap"][data-slot="2"]');
+  await page.click('[data-action="confirm-seg-swap"][data-slot="2"]');
+
+  save = await readLocalSave(page);
+  const overtimeIds = save.activeRun.overtimeOffer.map((c) => c.id);
+  await page.click('[data-action="choose-ontime"]');
+
+  save = await readLocalSave(page);
+  const shopDeviceIds = save.activeRun.workbenchDeviceOfferIds.slice();
+  await page.click('[data-action="upgrade-slot"][data-idx="0"]');
+  await page.click(`[data-action="buy-device"][data-device-id="${shopDeviceIds[0]}"]`);
+  await page.click('[data-action="move-slot"][data-idx="0"][data-dir="1"]');
+
+  if (withReloadAtWorkbench) {
+    await page.reload({ waitUntil: 'networkidle' });
+  }
+
+  await page.click('[data-action="sign-off-goodnight"]');
+  await page.click('[data-action="enter-replay-now"]');
+  await page.click('[data-action="replay-skip"]');
+
+  save = await readLocalSave(page);
+  const res = save.activeRun.lastWeekResult;
+  assert.ok(res, 'lastWeekResult must exist after replay');
+
+  const summary = {
+    bossId,
+    bossTagId,
+    weekEditions,
+    seg1Ids,
+    seg2Ids,
+    seg3Ids,
+    overtimeIds,
+    shopDeviceIds,
+    week1: {
+      progress: res.progress,
+      target: res.target,
+      hp: res.hp,
+      hpLost: res.hpLost,
+      heatGain: res.heatGain,
+      cleared: res.cleared,
+      clearDay: res.clearDay,
+      totalTriggerEvents: res.stats.totalTriggerEvents,
+      dayLogs: res.stats.dayLogs.map((d) => ({
+        day: d.day,
+        dayRelief: d.dayRelief,
+        roundTriggerEvents: d.roundTriggerEvents,
+        eventsCount: (d.events || []).length,
+      })),
+    },
+  };
+
+  await context.close();
+  return summary;
+}
+
+async function main() {
+  if (!fs.existsSync(DIST_DIR)) {
+    throw new Error('web/dist does not exist. Run `npm run build` first.');
+  }
+
+  const executablePath = resolveChromiumExecutable();
+  const { server, baseUrl } = await startStaticServer(DIST_DIR);
+  const browser = await chromium.launch({
+    executablePath,
+    headless: true,
+    args: ['--no-sandbox', '--disable-dev-shm-usage'],
+  });
+
+  const watcherState = {
+    consoleErrors: [],
+    pageErrors: [],
+    requestFailures: [],
+    externalRequests: [],
+    bitmapRequests: [],
+    badHttpResponses: [],
+  };
+
+  try {
+    // -------------------------------------------------------------------------
+    // Check A + Check B + Mobile 390x844 Check D:
+    // Full 12-Step Playable Smoke to Ending + Save Round-Trip + Codex/O6
+    // -------------------------------------------------------------------------
+    const smokeContext = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      acceptDownloads: true,
+    });
+    const page = await smokeContext.newPage();
+    attachNetworkAndErrorWatchers(page, watcherState);
+
+    const seenSlots = new Set();
+
+    await page.goto(baseUrl, { waitUntil: 'networkidle' });
+    await assertNoHorizontalOverflow(page, 390, 'Mobile Title');
+    await recordVisibleAssetSlots(page, seenSlots);
+
+    // Check PWA manifest link & fetch /manifest.webmanifest + /sw.js
+    const manifestHref = await page.getAttribute('link[rel="manifest"]', 'href');
+    assert.ok(manifestHref, 'HTML must include <link rel="manifest">');
+
+    const manifestResp = await fetch(`${baseUrl}/manifest.webmanifest`);
+    assert.equal(manifestResp.status, 200, '/manifest.webmanifest must return 200');
+    const manifestJson = await manifestResp.json();
+    assert.ok(manifestJson.name && manifestJson.display && manifestJson.start_url, 'Manifest JSON missing fields');
+
+    const swResp = await fetch(`${baseUrl}/sw.js`);
+    assert.equal(swResp.status, 200, '/sw.js must return 200');
+    const swText = await swResp.text();
+    assert.ok(swText.includes('CACHE_NAME') && swText.includes('fetch'), 'sw.js content invalid');
+
+    // Start full 4-week run with Challenge Seed JOI-CH-021
+    await page.fill('#seed-input', 'JOI-CH-021');
+    await page.click('[data-action="start-new-run"]');
+
+    let saveRoundTripTested = false;
+    let overtimeSwapTested = false;
+    let quizAnsweredTested = false;
+    let skipHeatVerified = false;
+
+    for (let safetyWeek = 1; safetyWeek <= 4; safetyWeek++) {
+      const stateBeforeWeek = await readLocalSave(page);
+      if (!stateBeforeWeek?.activeRun || stateBeforeWeek.activeRun.phase === 'settlement') {
+        break;
+      }
+      assert.equal(stateBeforeWeek.activeRun.phase, 'week_intro');
+      await assertNoHorizontalOverflow(page, 390, `Mobile W${safetyWeek} Intro`);
+      await recordVisibleAssetSlots(page, seenSlots);
+
+      await page.click('[data-action="begin-monday"]');
+
+      // 3 Monday segments
+      for (let seg = 1; seg <= 3; seg++) {
+        await assertNoHorizontalOverflow(page, 390, `Mobile W${safetyWeek} Seg${seg}`);
+        await recordVisibleAssetSlots(page, seenSlots);
+
+        if (seg === 2) {
+          const answerBtns = page.locator('[data-action="answer-quiz"]');
+          if ((await answerBtns.count()) > 0 && !quizAnsweredTested) {
+            await answerBtns.first().click();
+            quizAnsweredTested = true;
+          } else {
+            const skipQuizBtn = page.locator('[data-action="skip-quiz"]');
+            if ((await skipQuizBtn.count()) > 0) {
+              await skipQuizBtn.click();
+            }
+          }
+        }
+
+        if (safetyWeek === 1 && seg === 2) {
+          const beforeSkip = await readLocalSave(page);
+          await page.click('[data-action="skip-monday-seg"]');
+          const afterSkip = await readLocalSave(page);
+          assert.equal(
+            afterSkip.activeRun.heat - beforeSkip.activeRun.heat,
+            3,
+            'Skipping Monday segment must grant +3 heat'
+          );
+          skipHeatVerified = true;
+        } else {
+          // Pick candidate 0 (preferring overflow card if present in W1) and swap into slot (seg-1)
+          const candIdx = 0;
+          await page.click(`[data-action="select-candidate"][data-idx="${candIdx}"]`);
+          await page.click(`[data-action="preview-seg-swap"][data-slot="${seg - 1}"]`);
+          await page.click(`[data-action="confirm-seg-swap"][data-slot="${seg - 1}"]`);
+        }
+      }
+
+      // Overtime (Plan A)
+      await assertNoHorizontalOverflow(page, 390, `Mobile W${safetyWeek} Overtime`);
+      if (safetyWeek === 2 && !overtimeSwapTested) {
+        const beforeOt = await readLocalSave(page);
+        await page.click('[data-action="select-candidate"][data-idx="0"]');
+        await page.click('[data-action="preview-seg-swap"][data-slot="3"]');
+        await page.click('[data-action="confirm-overtime-swap"][data-slot="3"]');
+        const afterOt = await readLocalSave(page);
+        assert.ok(afterOt.activeRun.weekTarget > beforeOt.activeRun.weekTarget, 'Overtime swap must increase weekTarget');
+        overtimeSwapTested = true;
+      } else {
+        await page.click('[data-action="choose-ontime"]');
+      }
+
+      // Workbench
+      await assertNoHorizontalOverflow(page, 390, `Mobile W${safetyWeek} Workbench`);
+      await recordVisibleAssetSlots(page, seenSlots);
+
+      if (safetyWeek === 1) {
+        // Upgrade slot 0, buy first device, reorder slots
+        await page.click('[data-action="upgrade-slot"][data-idx="0"]');
+        const wbSave = await readLocalSave(page);
+        const firstDev = wbSave.activeRun.workbenchDeviceOfferIds[0];
+        await page.click(`[data-action="buy-device"][data-device-id="${firstDev}"]`);
+        await page.click('[data-action="move-slot"][data-idx="0"][data-dir="1"]');
+
+        // Save Code + JSON round-trip test
+        await page.click('[data-action="open-save-modal"]');
+        const exportedCode = await page.inputValue('#save-code-export');
+        assert.ok(exportedCode.length > 20, 'Exported save code must be non-empty');
+        const originalSaveRaw = await page.evaluate(() => window.localStorage.getItem('joi_radio_zzz_save_v1'));
+        assert.ok(originalSaveRaw, 'localStorage save must exist');
+        const originalSaveObj = JSON.parse(originalSaveRaw);
+
+        // Clear localStorage, reload, restore via Save Code
+        await page.evaluate(() => window.localStorage.clear());
+        await page.reload({ waitUntil: 'networkidle' });
+        const afterClear = await readLocalSave(page);
+        assert.equal(afterClear, null, 'Save should be null after localStorage.clear()');
+
+        await page.click('[data-action="open-save-modal"]');
+        await page.fill('#save-code-import', exportedCode);
+        await page.click('[data-action="import-save-code"]');
+        await page.click('[data-action="close-modal"]');
+        await page.reload({ waitUntil: 'networkidle' });
+
+        const restoredFromCode = await readLocalSave(page);
+        assert.deepEqual(restoredFromCode.activeRun, originalSaveObj.activeRun, 'Restored activeRun via Save Code must match');
+        assert.deepEqual(restoredFromCode.unlockedQuoteIds, originalSaveObj.unlockedQuoteIds, 'Restored unlockedQuoteIds must match');
+
+        // Clear localStorage, reload, restore via raw JSON import
+        await page.evaluate(() => window.localStorage.clear());
+        await page.reload({ waitUntil: 'networkidle' });
+        await page.click('[data-action="open-save-modal"]');
+        await page.fill('#save-code-import', originalSaveRaw);
+        await page.click('[data-action="import-save-code"]');
+        await page.click('[data-action="close-modal"]');
+
+        const restoredFromJson = await readLocalSave(page);
+        assert.deepEqual(restoredFromJson.activeRun, originalSaveObj.activeRun, 'Restored activeRun via JSON must match');
+        saveRoundTripTested = true;
+      } else {
+        // Opportunistic upgrade if enough heat
+        const upg0 = page.locator('[data-action="upgrade-slot"][data-idx="0"]:not([disabled])');
+        if ((await upg0.count()) > 0) {
+          await upg0.click();
+        }
+      }
+
+      // Sign off Goodnight -> Replay
+      await page.click('[data-action="sign-off-goodnight"]');
+      await recordVisibleAssetSlots(page, seenSlots);
+      // Wait briefly or click enter-replay-now
+      const enterNow = page.locator('[data-action="enter-replay-now"]');
+      if ((await enterNow.count()) > 0) {
+        await enterNow.click();
+      }
+      await assertNoHorizontalOverflow(page, 390, `Mobile W${safetyWeek} Replay`);
+      await page.click('[data-action="replay-speed"][data-speed="2"]');
+      await page.click('[data-action="replay-skip"]');
+
+      // Inspect Day 1 causal log
+      await page.click('[data-action="replay-day-tab"][data-day="1"]');
+      const evCount = await page.locator('.event-item').count();
+      assert.ok(evCount > 0, `W${safetyWeek} Day 1 causal log should have events`);
+
+      const toSettlement = page.locator('[data-action="finish-week-to-settlement"]');
+      if ((await toSettlement.count()) > 0) {
+        await toSettlement.click();
+        break;
+      } else {
+        await page.click('[data-action="advance-next-week"]');
+      }
+    }
+
+    assert.ok(skipHeatVerified, 'Skip Monday +3 heat check must execute');
+    assert.ok(quizAnsweredTested, 'Quiz answer check must execute');
+    assert.ok(overtimeSwapTested, 'Overtime swap check must execute');
+    assert.ok(saveRoundTripTested, 'Save Code & JSON round-trip check must execute');
+
+    // Ending Settlement checks
+    const finalSave = await readLocalSave(page);
+    assert.equal(finalSave.activeRun.phase, 'settlement', 'Run must reach settlement phase');
+    await assertNoHorizontalOverflow(page, 390, 'Mobile Settlement');
+    await recordVisibleAssetSlots(page, seenSlots);
+
+    const battleReport = await page.textContent('.report-pre');
+    assert.ok(battleReport && battleReport.includes('JOI-CH-021'), 'Battle report must contain runSeed');
+    assert.ok(
+      battleReport.includes('*筛选由AI完成，可能存在不准确的情况'),
+      'Battle report must contain AI disclaimer'
+    );
+
+    // Codex + O6 Error Report checks
+    await page.click('[data-action="open-codex"]');
+    await assertNoHorizontalOverflow(page, 390, 'Mobile Codex');
+    const codexText = await page.textContent('#app');
+    assert.ok(
+      codexText && codexText.includes('*筛选由AI完成，可能存在不准确的情况'),
+      'Codex must prominently show AI screening disclaimer'
+    );
+
+    await page.click('[data-action="codex-filter"][data-mode="all"]');
+    const reportBtns = page.locator('[data-action="open-error-report"]');
+    assert.ok((await reportBtns.count()) > 0, 'Codex must expose O6 error report buttons');
+    await reportBtns.first().click();
+    const o6JsonText = await page.textContent('.modal-sheet .report-pre');
+    const o6Parsed = JSON.parse(o6JsonText || '{}');
+    assert.equal(o6Parsed.report_type, 'quote_error_report');
+    assert.ok(o6Parsed.quote_id, 'O6 payload must include quote_id');
+    assert.equal(typeof o6Parsed.jump_allowed, 'boolean');
+
+    await page.fill('#error-report-note', 'E2E automated check note');
+    const [o6Download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click('[data-action="download-error-report"]'),
+    ]);
+    const o6DownloadPath = await o6Download.path();
+    const o6Downloaded = JSON.parse(fs.readFileSync(o6DownloadPath, 'utf8'));
+    assert.equal(o6Downloaded.report_type, 'quote_error_report');
+    assert.equal(o6Downloaded.user_note, 'E2E automated check note');
+
+    // Verify Bilibili jump links & manual location fallback appear for curated quotes
+    const jumpLinkCount = await page.locator('a[href^="https://www.bilibili.com/video/"]').count();
+    assert.ok(jumpLinkCount > 0, 'Bilibili jump links must appear in Codex all view');
+    const manualHintCount = await page.locator('details summary', { hasText: '手动定位信息' }).count();
+    assert.ok(manualHintCount > 0, 'Manual Bilibili location fallback must appear in Codex all view');
+
+    await page.click('[data-action="close-modal"]');
+    await page.click('[data-action="close-codex"]');
+    await smokeContext.close();
+
+    // Verify all 5 asset slots appeared with width > 0 && height > 0
+    const requiredSlots = [
+      'avatarSlot',
+      'bossBannerSlot',
+      'deviceIconSlot',
+      'cardFrameVariant',
+      'routeBadgeSlot',
+    ];
+    for (const s of requiredSlots) {
+      assert.ok(seenSlots.has(s), `Missing rendered data-asset-slot="${s}"`);
+    }
+
+    // -------------------------------------------------------------------------
+    // Check C: Cross-Reload & Cross-Context Same-Seed Determinism vs Node Engine
+    // -------------------------------------------------------------------------
+    const detSeed = 'JOI-SLICE-2026';
+    const nodeSummary = runNodeReferenceW1(detSeed);
+    const ctx1Summary = await runBrowserW1DeterminismFlow(browser, baseUrl, detSeed, watcherState, true);
+    const ctx2Summary = await runBrowserW1DeterminismFlow(browser, baseUrl, detSeed, watcherState, false);
+
+    assert.deepEqual(ctx1Summary, nodeSummary, 'Browser Context 1 (+reload) must match Node engine 100%');
+    assert.deepEqual(ctx2Summary, nodeSummary, 'Browser Context 2 must match Node engine 100%');
+
+    // Also verify all 3 recommended Challenge Seeds in built web app match Node engine
+    const challengeSeeds = ['JOI-CH-021', 'JOI-CH-003', 'JOI-CH-013'];
+    const challengeResults = [];
+    for (const chSeed of challengeSeeds) {
+      const nodeBoss = selectBossAndTag(chSeed, SLICE_BOSS_IDS, false).bossId;
+      const starters = STARTER_CARDS.map((c) => makeCardInstance(c.id));
+      const nodeSeg1 = drawDraftOptions({
+        draftRng: createStreamRng(chSeed, 'draft', 'w1_seg1'),
+        week: 1,
+        count: 3,
+        ownedCards: starters,
+        deviceId: null,
+        specialEditionId: null,
+        isOvertime: false,
+      }).map((c) => c.id);
+
+      const chCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const chPage = await chCtx.newPage();
+      attachNetworkAndErrorWatchers(chPage, watcherState);
+      await chPage.goto(baseUrl, { waitUntil: 'networkidle' });
+      await chPage.fill('#seed-input', chSeed);
+      await chPage.click('[data-action="start-new-run"]');
+      await chPage.click('[data-action="begin-monday"]');
+      const chSave = await readLocalSave(chPage);
+      assert.equal(chSave.activeRun.bossId, nodeBoss, `${chSeed} bossId mismatch`);
+      assert.deepEqual(
+        chSave.activeRun.currentOffer.map((c) => c.id),
+        nodeSeg1,
+        `${chSeed} W1 Seg1 offer mismatch`
+      );
+      challengeResults.push({ seed: chSeed, bossId: nodeBoss, w1Seg1: nodeSeg1 });
+      await chCtx.close();
+    }
+
+    // -------------------------------------------------------------------------
+    // Check D: Desktop 1280x800 Centered Phone Frame
+    // -------------------------------------------------------------------------
+    const desktopCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const desktopPage = await desktopCtx.newPage();
+    attachNetworkAndErrorWatchers(desktopPage, watcherState);
+    await desktopPage.goto(baseUrl, { waitUntil: 'networkidle' });
+    await assertNoHorizontalOverflow(desktopPage, 1280, 'Desktop 1280x800');
+    const shellRect = await desktopPage.locator('.phone-shell').boundingBox();
+    assert.ok(shellRect, '.phone-shell must exist on desktop');
+    assert.ok(shellRect.width <= 460, `.phone-shell width (${shellRect.width}) should be <= 460`);
+    const centerOffset = Math.abs(shellRect.x + shellRect.width / 2 - 640);
+    assert.ok(centerOffset <= 2, `.phone-shell should be horizontally centered (offset=${centerOffset})`);
+    await desktopCtx.close();
+
+    // -------------------------------------------------------------------------
+    // Assert Zero Errors / Zero External Requests / Zero Bitmaps
+    // -------------------------------------------------------------------------
+    assert.equal(watcherState.consoleErrors.length, 0, `Console errors: ${watcherState.consoleErrors.join('; ')}`);
+    assert.equal(watcherState.pageErrors.length, 0, `Page errors: ${watcherState.pageErrors.join('; ')}`);
+    assert.equal(watcherState.requestFailures.length, 0, `Request failures: ${watcherState.requestFailures.join('; ')}`);
+    assert.equal(watcherState.externalRequests.length, 0, `External requests: ${watcherState.externalRequests.join('; ')}`);
+    assert.equal(watcherState.bitmapRequests.length, 0, `Bitmap requests: ${watcherState.bitmapRequests.join('; ')}`);
+    assert.equal(watcherState.badHttpResponses.length, 0, `Bad HTTP responses: ${watcherState.badHttpResponses.join('; ')}`);
+
+    // -------------------------------------------------------------------------
+    // Check E: Hygiene Gate (. and web/dist)
+    // -------------------------------------------------------------------------
+    const nicknamesFile = parseNicknamesFileArg();
+    const extraNickArgs = nicknamesFile
+      ? ['--nicknames-file', nicknamesFile]
+      : [];
+    const hygieneRepoOut = execFileSync(
+      process.execPath,
+      [path.join(REPO_ROOT, 'scripts', 'check_public_hygiene.mjs'), '--target', REPO_ROOT, ...extraNickArgs],
+      { encoding: 'utf8' }
+    );
+    const hygieneDistOut = execFileSync(
+      process.execPath,
+      [path.join(REPO_ROOT, 'scripts', 'check_public_hygiene.mjs'), '--target', DIST_DIR, ...extraNickArgs],
+      { encoding: 'utf8' }
+    );
+    const hygieneRepo = JSON.parse(hygieneRepoOut);
+    const hygieneDist = JSON.parse(hygieneDistOut);
+    assert.equal(hygieneRepo.ok, true, 'Repo hygiene check failed');
+    assert.equal(hygieneDist.ok, true, 'Dist hygiene check failed');
+
+    console.log(
+      JSON.stringify(
+        {
+          ok: true,
+          executablePath: path.basename(executablePath),
+          checks: {
+            assetAndZeroErrorGate: {
+              ok: true,
+              seenSlots: Array.from(seenSlots).sort(),
+              consoleErrors: 0,
+              pageErrors: 0,
+              externalRequests: 0,
+              bitmapRequests: 0,
+            },
+            playableSmoke12Step: {
+              ok: true,
+              seed: 'JOI-CH-021',
+              finalWeek: finalSave.activeRun.week,
+              outcome: finalSave.activeRun.outcome,
+              hpEnd: finalSave.activeRun.hp,
+              saveRoundTrip: true,
+              codexAndO6: true,
+            },
+            determinism: {
+              ok: true,
+              seed: detSeed,
+              bossId: nodeSummary.bossId,
+              w1Progress: nodeSummary.week1.progress,
+              w1Hp: nodeSummary.week1.hp,
+              w1TotalTriggerEvents: nodeSummary.week1.totalTriggerEvents,
+              challengeSeedsVerified: challengeResults,
+            },
+            responsiveAndPwa: {
+              mobile390x844: 'ok (scrollWidth <= 390 across all phases)',
+              desktop1280x800: {
+                phoneShellWidth: shellRect.width,
+                centerOffsetPx: Number(centerOffset.toFixed(2)),
+              },
+              manifestOk: true,
+              swOk: true,
+            },
+            hygiene: {
+              repoFilesScanned: hygieneRepo.filesScanned,
+              distFilesScanned: hygieneDist.filesScanned,
+              nicknamesScanned: Boolean(nicknamesFile),
+              nicknameTotal: hygieneDist.nicknames?.total ?? null,
+              nicknameChecked: hygieneDist.nicknames?.checked ?? null,
+            },
+          },
+        },
+        null,
+        2
+      )
+    );
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
