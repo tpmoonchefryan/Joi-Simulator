@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="困困夜行电台 zzZ">
+  <rect width="128" height="128" rx="24" fill="#0d1018" />
+  <rect x="10" y="10" width="108" height="108" rx="18" fill="#151a26" stroke="#2c3754" stroke-width="2" />
+  <circle cx="64" cy="52" r="24" fill="#1e2536" stroke="#5cc8ff" stroke-width="3" />
+  <path d="M44 52h8l5-11 7 22 6-15 5 4h9" fill="none" stroke="#a78bfa" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="28" y="88" width="72" height="10" rx="5" fill="#1e2536" />
+  <rect x="34" y="90" width="38" height="6" rx="3" fill="#f5b971" />
+  <text x="64" y="26" text-anchor="middle" fill="#8b99b8" font-family="monospace" font-size="10" letter-spacing="2">zzZ · FM</text>
+</svg>
