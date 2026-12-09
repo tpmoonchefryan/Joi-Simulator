@@ -1,5 +1,3 @@
-import { mountLegacyApp } from './legacyApp';
-import { mountToyApp } from './toy/toyApp';
 import type { ToyMode } from './toy/toyData';
 
 type AppRoute =
@@ -37,10 +35,13 @@ function resolveRoute(): AppRoute {
 }
 
 let activeUnmount: (() => void) | null = null;
+let bootSeq = 0;
 
-function bootRoute(): void {
+async function bootRoute(): Promise<void> {
   const appRoot = document.getElementById('app');
   if (!appRoot) return;
+  const seq = ++bootSeq;
+
   if (activeUnmount) {
     activeUnmount();
     activeUnmount = null;
@@ -48,8 +49,12 @@ function bootRoute(): void {
 
   const route = resolveRoute();
   if (route.kind === 'legacy') {
+    const { mountLegacyApp } = await import('./legacyApp');
+    if (seq !== bootSeq) return;
     activeUnmount = mountLegacyApp(appRoot);
   } else {
+    const { mountToyApp } = await import('./toy/toyApp');
+    if (seq !== bootSeq) return;
     activeUnmount = mountToyApp(appRoot, {
       initialMode: route.mode,
       onRouteChange: (nextPath) => {
@@ -63,8 +68,12 @@ function bootRoute(): void {
   }
 }
 
-window.addEventListener('popstate', bootRoute);
-window.addEventListener('hashchange', bootRoute);
+window.addEventListener('popstate', () => {
+  void bootRoute();
+});
+window.addEventListener('hashchange', () => {
+  void bootRoute();
+});
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -74,4 +83,4 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   });
 }
 
-bootRoute();
+void bootRoute();

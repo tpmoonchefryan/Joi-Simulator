@@ -172,7 +172,7 @@ export const TOY_CARDS: ToyStoryCard[] = [
     tagLabel: '🧊 破冰',
     baseA: 18,
     baseB: 10,
-    poolHint: '水瓶缓冲免遇冷-20',
+    poolHint: '水瓶缓冲免开场/高潮遇冷',
     summary: '被弹幕吐槽喝水老拧瓶盖，坦白没话接时靠反复拧开又拧上制造动静、顺便拖点思考时间。',
     quote_id: 'q_c11',
     verbatim_quote: '没话说的时候就在这里呃拧一下瓶盖，让直播间里好像在发生一点什么事情',
@@ -186,7 +186,7 @@ export const TOY_CARDS: ToyStoryCard[] = [
     clip_end_sec: 4519.45,
     hms: '01:14:55',
     readTimingLabel: '防冷场缓冲',
-    effectText: '安静时转入「暖场」，并获得 1 层「水瓶缓冲」：下次节奏遇冷免掉基础减半与 -20 扣分，连击只降半档。',
+    effectText: '安静时转入「暖场」，并获得 1 层「水瓶缓冲」：下次开场或高潮泼冷水遇冷时，免掉基础减半与 -20 扣分，稳回「暖场」且连击只降半档。',
     danmaku: [
       {
         text: '起到一个逗号的作用',

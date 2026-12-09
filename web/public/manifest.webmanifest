@@ -1,8 +1,8 @@
 {
   "name": "困困夜行电台 zzZ",
   "short_name": "夜行电台",
-  "description": "虚拟主播轴伊 Joi（VirtuaReal）非官方免费同人深夜电台概率 Roguelike",
-  "start_url": "/",
+  "description": "虚拟主播轴伊 Joi（VirtuaReal）非官方免费同人深夜电台游戏（v4.0 60 秒单屏 A/B Playable Toy）",
+  "start_url": "/toy",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

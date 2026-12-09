@@ -45,7 +45,8 @@ interface ToyUiState {
   detailCardId: string | null;
   errorReportCardId: string | null;
   errorNote: string;
-  errorCopied: boolean;
+  errorCopyState: 'idle' | 'copied' | 'failed';
+  confirmEarlyFinish: boolean;
   muted: boolean;
   toastText: string | null;
   perf: {
@@ -90,6 +91,8 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
 
   let game: ToyNightState = createToyState(options.initialMode);
   let perfTimerId: number | null = null;
+  let detailReturnFocusSelector: string | null = null;
+  let errorReturnFocusSelector: string | null = null;
 
   const ui: ToyUiState = {
     screen: 'stage',
@@ -101,10 +104,32 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
     detailCardId: null,
     errorReportCardId: null,
     errorNote: '',
-    errorCopied: false,
+    errorCopyState: 'idle',
+    confirmEarlyFinish: false,
     muted: audio.isMuted(),
     toastText: null,
     perf: null,
+  };
+
+  const focusSelector = (selector: string | null) => {
+    if (!selector) return;
+    const el = appRoot.querySelector<HTMLElement>(selector);
+    if (el && typeof el.focus === 'function') {
+      el.focus();
+    }
+  };
+
+  const getFinishButtonSpec = (): { label: string; cls: string } => {
+    if (game.currentVibe >= 150) {
+      return { label: '🌟 晚安·锁定深夜神回', cls: 'toy-btn-secondary is-lock-win' };
+    }
+    if (game.currentVibe >= 100) {
+      return { label: '🌙 晚安·锁定顺利下播', cls: 'toy-btn-secondary is-lock-win' };
+    }
+    if (ui.confirmEarlyFinish) {
+      return { label: '⚠️ 确认放弃（未达标）', cls: 'toy-btn-secondary is-danger-confirm' };
+    }
+    return { label: '🚪 提前收尾（未达标）', cls: 'toy-btn-secondary' };
   };
 
   const clearPerfTimer = () => {
@@ -164,7 +189,8 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
     ui.detailCardId = null;
     ui.errorReportCardId = null;
     ui.errorNote = '';
-    ui.errorCopied = false;
+    ui.errorCopyState = 'idle';
+    ui.confirmEarlyFinish = false;
     ui.perf = null;
   };
 
@@ -208,28 +234,34 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
     return `
       <div
         class="toy-card ${selectedClass} ${exhausted ? 'is-exhausted' : ''}"
-        role="button"
-        tabindex="0"
         data-asset-slot="cardFrameVariant"
-        data-toy-hand="${escapeHtml(card.id)}"
-        data-toy-action="${context === 'supply' ? 'supply-pick-hand' : 'stage-pick-hand'}"
-        data-card-id="${escapeHtml(card.id)}"
       >
+        <button
+          type="button"
+          class="toy-card-select ${selectedClass}"
+          data-toy-hand="${escapeHtml(card.id)}"
+          data-toy-action="${context === 'supply' ? 'supply-pick-hand' : 'stage-pick-hand'}"
+          data-card-id="${escapeHtml(card.id)}"
+          aria-pressed="${selectedClass ? 'true' : 'false'}"
+          ${exhausted ? 'disabled' : ''}
+        >
+          <span class="toy-card-title">${escapeHtml(card.shortTitle)}</span>
+          <span class="toy-card-meta">
+            <span class="toy-tag-chip" data-asset-slot="routeBadgeSlot">${escapeHtml(card.tagLabel)}</span>
+            <span class="toy-base-chip">+${base}</span>
+            <span class="toy-use-chip">${escapeHtml(useLabel)}</span>
+          </span>
+        </button>
         <button
           type="button"
           class="toy-info-btn"
           data-toy-action="open-detail"
           data-card-id="${escapeHtml(card.id)}"
+          data-focus-key="card-info-${escapeHtml(card.id)}"
           aria-label="查看${escapeHtml(card.shortTitle)}详情"
         >
           <span class="toy-info-badge">ⓘ</span>
         </button>
-        <div class="toy-card-title">${escapeHtml(card.shortTitle)}</div>
-        <div class="toy-card-meta">
-          <span class="toy-tag-chip" data-asset-slot="routeBadgeSlot">${escapeHtml(card.tagLabel)}</span>
-          <span class="toy-base-chip">+${base}</span>
-          <span class="toy-use-chip">${escapeHtml(useLabel)}</span>
-        </div>
       </div>
     `;
   };
@@ -353,9 +385,10 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
           </div>
         </div>
       `;
+      const finishBtn = getFinishButtonSpec();
       ctaHtml = `
         <div class="toy-cta-row" data-toy-cta="true">
-          <button type="button" class="toy-btn-secondary" data-toy-action="finish-night">🌙 晚安！见好就收</button>
+          <button type="button" class="${finishBtn.cls}" data-toy-action="finish-night">${escapeHtml(finishBtn.label)}</button>
           <button type="button" class="toy-btn-primary" data-toy-action="continue-segment">🎙️ 续聊下一段</button>
         </div>
       `;
@@ -376,7 +409,7 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
             </span>
             ${
               selectedCard
-                ? `<button type="button" class="toy-btn-hud" data-toy-action="open-detail" data-card-id="${escapeHtml(selectedCard.id)}">详情ⓘ</button>`
+                ? `<button type="button" class="toy-btn-hud" data-toy-action="open-detail" data-card-id="${escapeHtml(selectedCard.id)}" data-focus-key="decision-detail-${escapeHtml(selectedCard.id)}">详情ⓘ</button>`
                 : ''
             }
           </div>
@@ -400,9 +433,10 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
         </div>
       `;
 
+      const finishBtn = getFinishButtonSpec();
       ctaHtml = `
         <div class="toy-cta-row" data-toy-cta="true">
-          <button type="button" class="toy-btn-secondary" data-toy-action="finish-night">🌙 晚安收尾</button>
+          <button type="button" class="${finishBtn.cls}" data-toy-action="finish-night">${escapeHtml(finishBtn.label)}</button>
           <button
             type="button"
             class="toy-btn-primary"
@@ -426,9 +460,14 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
           pairText = pairPrev.reason || '当前组合不可开播';
           pairClass = 'is-warn';
         } else if (pairPrev.isColdWhiff) {
+          const isHypedCooldown = game.roomMood === 'hyped';
           pairText = pairPrev.shieldWillSave
-            ? '💧 水瓶缓冲会救场：安静爆点开场不扣 -20，拉回暖场'
-            : '⚠️ 安静时段用爆点/回响开场会遇冷！点 ⇄ 换序试试';
+            ? isHypedCooldown
+              ? '💧 水瓶缓冲会救场：高潮刹车遇冷免 -20，稳回暖场'
+              : '💧 水瓶缓冲会救场：安静开场遇冷免 -20，稳回暖场'
+            : isHypedCooldown
+              ? '⚠️ 高潮打降温组合会泼冷水遇冷（第 2/3 段扣 -20）！点 ⇄ 换序试试'
+              : '⚠️ 安静时段用爆点/回响开场会遇冷！点 ⇄ 换序试试';
           pairClass = 'is-warn';
         } else if (pairPrev.classification) {
           pairText = `${pairPrev.classification.label}${pairPrev.finisherLikely ? ' · 触发终结×2！' : ''}`;
@@ -464,9 +503,10 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
         </div>
       `;
 
+      const finishBtn = getFinishButtonSpec();
       ctaHtml = `
         <div class="toy-cta-row" data-toy-cta="true">
-          <button type="button" class="toy-btn-secondary" data-toy-action="finish-night">🌙 晚安收尾</button>
+          <button type="button" class="${finishBtn.cls}" data-toy-action="finish-night">${escapeHtml(finishBtn.label)}</button>
           <button
             type="button"
             class="toy-btn-primary"
@@ -581,28 +621,31 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
         const card = TOY_CARD_BY_ID[id];
         const isSel = ui.selectedPoolCardId === card.id;
         return `
-          <div
-            class="toy-pool-card ${isSel ? 'is-selected' : ''}"
-            role="button"
-            tabindex="0"
-            data-toy-pool="${escapeHtml(card.id)}"
-            data-toy-action="supply-pick-pool"
-            data-card-id="${escapeHtml(card.id)}"
-          >
+          <div class="toy-pool-card ${isSel ? 'is-selected' : ''}">
+            <button
+              type="button"
+              class="toy-pool-select ${isSel ? 'is-selected' : ''}"
+              data-toy-pool="${escapeHtml(card.id)}"
+              data-toy-action="supply-pick-pool"
+              data-card-id="${escapeHtml(card.id)}"
+              aria-pressed="${isSel ? 'true' : 'false'}"
+            >
+              <span class="toy-pool-head">
+                <span class="toy-card-title">${escapeHtml(card.shortTitle)}</span>
+                <span class="toy-tag-chip" style="display:inline-block;margin-top:3px;">${escapeHtml(card.tagLabel)}</span>
+              </span>
+              <span class="toy-pool-hint">${escapeHtml(card.poolHint)}</span>
+            </button>
             <button
               type="button"
               class="toy-info-btn"
               data-toy-action="open-detail"
               data-card-id="${escapeHtml(card.id)}"
+              data-focus-key="pool-info-${escapeHtml(card.id)}"
               aria-label="查看${escapeHtml(card.shortTitle)}详情"
             >
               <span class="toy-info-badge">ⓘ</span>
             </button>
-            <div class="toy-pool-head">
-              <div class="toy-card-title">${escapeHtml(card.shortTitle)}</div>
-              <div class="toy-tag-chip" style="display:inline-block;margin-top:3px;">${escapeHtml(card.tagLabel)}</div>
-            </div>
-            <div class="toy-pool-hint">${escapeHtml(card.poolHint)}</div>
           </div>
         `;
       })
@@ -737,9 +780,20 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
             >${escapeHtml(ui.errorNote)}</textarea>
           </label>
           <pre class="toy-pre-json">${escapeHtml(prettyJson)}</pre>
+          ${
+            ui.errorCopyState === 'failed'
+              ? `<div class="toy-copy-fallback-note" role="alert">⚠️ 浏览器限制剪贴板访问，已自动全选上方文本，请手动复制。</div>`
+              : ''
+          }
           <div class="toy-action-row">
             <button type="button" class="toy-btn-secondary" data-toy-action="copy-error-report">
-              ${ui.errorCopied ? '✅ 已复制报错单' : '📋 复制报错单'}
+              ${
+                ui.errorCopyState === 'copied'
+                  ? '✅ 已复制报错单'
+                  : ui.errorCopyState === 'failed'
+                    ? '⚠️ 复制失败（重试）'
+                    : '📋 复制报错单'
+              }
             </button>
             <button type="button" class="toy-btn-primary" data-toy-action="close-error-report">完成返回</button>
           </div>
@@ -766,7 +820,67 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
       const target = e.target as HTMLElement | null;
       if (target && target.id === 'toy-error-note') {
         ui.errorNote = (target as HTMLTextAreaElement).value;
-        ui.errorCopied = false;
+        ui.errorCopyState = 'idle';
+      }
+    },
+    { signal }
+  );
+
+  const closeErrorModal = () => {
+    ui.errorReportCardId = null;
+    ui.errorCopyState = 'idle';
+    render();
+    focusSelector(errorReturnFocusSelector);
+    errorReturnFocusSelector = null;
+  };
+
+  const closeDetailSheet = () => {
+    ui.detailCardId = null;
+    render();
+    focusSelector(detailReturnFocusSelector);
+    detailReturnFocusSelector = null;
+  };
+
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape') {
+        if (ui.errorReportCardId) {
+          e.preventDefault();
+          closeErrorModal();
+          return;
+        }
+        if (ui.detailCardId) {
+          e.preventDefault();
+          closeDetailSheet();
+          return;
+        }
+      }
+
+      if (e.key === 'Tab' && (ui.errorReportCardId || ui.detailCardId)) {
+        const dialog = appRoot.querySelector<HTMLElement>(
+          ui.errorReportCardId ? '[data-toy-error-sheet]' : '[data-toy-detail-sheet]'
+        );
+        if (!dialog) return;
+        const focusables = Array.from(
+          dialog.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), a[href], textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (!active || !dialog.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        } else if (e.shiftKey && active === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && active === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     },
     { signal }
@@ -784,19 +898,21 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
 
       const action = actionEl.dataset.toyAction;
 
+      if (action !== 'finish-night' && ui.confirmEarlyFinish) {
+        ui.confirmEarlyFinish = false;
+      }
+
       // Ignore clicks inside modal sheet itself when hitting the backdrop wrapper
       if (action === 'close-detail-backdrop') {
         if (rawTarget === actionEl) {
-          ui.detailCardId = null;
-          render();
+          closeDetailSheet();
         }
         return;
       }
 
       if (action === 'close-error-backdrop') {
         if (rawTarget === actionEl) {
-          ui.errorReportCardId = null;
-          render();
+          closeErrorModal();
         }
         return;
       }
@@ -805,29 +921,34 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
         e.stopPropagation();
         const cardId = actionEl.dataset.cardId || null;
         if (cardId && TOY_CARD_BY_ID[cardId]) {
+          const fk = actionEl.dataset.focusKey;
+          detailReturnFocusSelector = fk
+            ? `[data-focus-key="${fk}"]`
+            : `[data-toy-action="open-detail"][data-card-id="${cardId}"]`;
           ui.detailCardId = cardId;
           render();
+          focusSelector('[data-toy-detail-sheet] [data-toy-action="close-detail"]');
         }
         return;
       }
 
       if (action === 'close-detail') {
-        ui.detailCardId = null;
-        render();
+        closeDetailSheet();
         return;
       }
 
       if (action === 'open-error-report') {
+        errorReturnFocusSelector = '[data-toy-detail-sheet] [data-toy-action="open-error-report"]';
         ui.errorReportCardId = actionEl.dataset.cardId || ui.detailCardId;
         ui.errorNote = '';
-        ui.errorCopied = false;
+        ui.errorCopyState = 'idle';
         render();
+        focusSelector('[data-toy-error-sheet] [data-toy-action="close-error-report"]');
         return;
       }
 
       if (action === 'close-error-report') {
-        ui.errorReportCardId = null;
-        render();
+        closeErrorModal();
         return;
       }
 
@@ -841,12 +962,24 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
           userNote: ui.errorNote,
         });
         try {
+          if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+            throw new Error('Clipboard API unavailable');
+          }
           await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
-          ui.errorCopied = true;
+          ui.errorCopyState = 'copied';
+          render();
         } catch {
-          ui.errorCopied = true;
+          ui.errorCopyState = 'failed';
+          render();
+          const pre = appRoot.querySelector('[data-toy-error-sheet] .toy-pre-json');
+          if (pre && window.getSelection) {
+            const range = document.createRange();
+            range.selectNodeContents(pre);
+            const sel = window.getSelection();
+            sel?.removeAllRanges();
+            sel?.addRange(range);
+          }
         }
-        render();
         return;
       }
 
@@ -1024,8 +1157,14 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
       }
 
       if (action === 'finish-night') {
+        if (game.currentVibe < 100 && !ui.confirmEarlyFinish) {
+          ui.confirmEarlyFinish = true;
+          showToast(`当前 ${game.currentVibe}/100 未达标，再点一次确认放弃本夜`);
+          return;
+        }
         clearPerfTimer();
         ui.perf = null;
+        ui.confirmEarlyFinish = false;
         game = finishNight(game);
         audio.playGoodnight();
         render();
@@ -1046,6 +1185,7 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
 
   return () => {
     clearPerfTimer();
+    audio.dispose();
     controller.abort();
   };
 }

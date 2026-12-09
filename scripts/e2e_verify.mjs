@@ -464,6 +464,7 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
       const moodBadge = document.querySelector('.toy-stage-top .toy-mood-badge');
       const moodBadgeHeight = moodBadge ? moodBadge.getBoundingClientRect().height : 0;
 
+      const nestedInteractiveCount = document.querySelectorAll('.toy-shell button button, .toy-shell [role="button"] button').length;
       return {
         docScrollW: docEl.scrollWidth,
         docClientW: docEl.clientWidth,
@@ -477,6 +478,7 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
         smallTargets,
         stageTopOverlap,
         moodBadgeHeight,
+        nestedInteractiveCount,
         innerText: document.getElementById('app')?.innerText || '',
       };
     }, checkHandCards);
@@ -513,6 +515,11 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
         `${label}: .toy-mood-badge wrapped vertically (height=${metrics.moodBadgeHeight})`
       );
     }
+    assert.equal(
+      metrics.nestedInteractiveCount,
+      0,
+      `${label}: nested interactive buttons detected (${metrics.nestedInteractiveCount})`
+    );
     if (checkHandCards) {
       assert.equal(metrics.handRects.length, 4, `${label}: expected 4 hand cards`);
       for (const hr of metrics.handRects) {
@@ -528,13 +535,24 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
     }
   };
 
-  // Verify `/` lands on `/toy`
+  // Verify `/` lands on `/toy` AND dynamic splitting prevents legacyApp chunk from loading on `/toy`
   {
+    const loadedJs = [];
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
     attachNetworkAndErrorWatchers(page, watcherState);
+    page.on('response', (res) => {
+      if (res.url().endsWith('.js')) loadedJs.push(new URL(res.url()).pathname);
+    });
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
     assert.ok(new URL(page.url()).pathname.startsWith('/toy'), `Expected / to resolve to /toy, got ${page.url()}`);
+    assert.equal(
+      loadedJs.some((p) => /legacyApp/i.test(p)),
+      false,
+      `Expected /toy not to load legacyApp chunk, loaded: ${JSON.stringify(loadedJs)}`
+    );
+    const distJsFiles = fs.readdirSync(path.join(DIST_DIR, 'assets')).filter((f) => f.endsWith('.js'));
+    assert.ok(distJsFiles.length >= 3, `Expected route-split JS chunks (>=3), got ${JSON.stringify(distJsFiles)}`);
     await ctx.close();
   }
 
@@ -549,8 +567,20 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
       const labelBase = `${vp.name}${modeRoute}`;
       await assertZeroScrollAndBounds(page, vp, `${labelBase}:stage`, true);
 
-      // Verify Bottom Sheet + O6 jump link + manual hint + O6 error report
-      await page.click('[data-toy-action="open-detail"][data-card-id="story_01"]');
+      // Verify keyboard Enter selection on hand card (and toggle-off on Toy B)
+      await page.focus('[data-toy-hand="story_02"]');
+      await page.keyboard.press('Enter');
+      const kbSelected = await page.getAttribute('[data-toy-hand="story_02"]', 'aria-pressed');
+      assert.equal(kbSelected, 'true', `${labelBase}: Enter key must select focused hand card`);
+      if (modeRoute === '/toy/b') {
+        await page.focus('[data-toy-hand="story_02"]');
+        await page.keyboard.press('Enter');
+        const kbDeselected = await page.getAttribute('[data-toy-hand="story_02"]', 'aria-pressed');
+        assert.equal(kbDeselected, 'false', `${labelBase}: second Enter must deselect Toy B slot`);
+      }
+
+      // Verify Bottom Sheet + O6 jump link + manual hint + O6 error report + clipboard failure fallback + Escape focus restore
+      await page.click('[data-focus-key="card-info-story_01"]');
       const sheetCheck = await page.evaluate(() => {
         const sheet = document.querySelector('[data-toy-detail-sheet]');
         const style = sheet ? window.getComputedStyle(sheet) : null;
@@ -559,10 +589,12 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
           overscrollBehaviorY: style?.overscrollBehaviorY,
           text: sheet?.textContent || '',
           jumpHref: sheet?.querySelector('a[href^="https://www.bilibili.com/video/"]')?.getAttribute('href') || '',
+          focusInsideSheet: Boolean(sheet && sheet.contains(document.activeElement)),
         };
       });
       assert.equal(sheetCheck.exists, true, `${labelBase}: detail Bottom Sheet missing`);
       assert.equal(sheetCheck.overscrollBehaviorY, 'contain', `${labelBase}: Bottom Sheet must isolate scroll`);
+      assert.equal(sheetCheck.focusInsideSheet, true, `${labelBase}: opening Bottom Sheet must move focus inside dialog`);
       assert.ok(sheetCheck.text.includes('*筛选由AI完成，可能存在不准确的情况'), `${labelBase}: AI disclaimer missing`);
       assert.ok(sheetCheck.jumpHref.includes('BV1TvqAB2EMm') && sheetCheck.jumpHref.includes('t=4739'), `${labelBase}: Bilibili jump URL invalid`);
 
@@ -573,8 +605,33 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
       assert.equal(errPayload.quote_id, 'q_c13');
       assert.equal(errPayload.timestamp_hms, '01:18:59');
       assert.equal(errPayload.clip_start_sec, 4739);
-      await page.click('[data-toy-action="close-error-report"]');
-      await page.click('[data-toy-action="close-detail"]');
+
+      // Force clipboard failure to verify honest failure state + manual selection fallback (never false "已复制")
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, 'clipboard', {
+          configurable: true,
+          value: { writeText: () => Promise.reject(new Error('denied')) },
+        });
+      });
+      await page.click('[data-toy-action="copy-error-report"]');
+      const copyBtnAfterFail = await page.textContent('[data-toy-action="copy-error-report"]');
+      assert.equal(
+        Boolean(copyBtnAfterFail && copyBtnAfterFail.includes('已复制')),
+        false,
+        `${labelBase}: clipboard failure must never show 已复制`
+      );
+      const fallbackAlert = await page.textContent('.toy-copy-fallback-note');
+      assert.ok(fallbackAlert && fallbackAlert.includes('手动复制'), `${labelBase}: clipboard failure fallback hint missing`);
+      const selectedJson = await page.evaluate(() => window.getSelection()?.toString() || '');
+      assert.ok(selectedJson.includes('"quote_error_report"'), `${labelBase}: clipboard failure should auto-select JSON text`);
+
+      // Press Escape twice -> closes error sheet then detail sheet and restores focus to opener
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('[data-toy-error-sheet]').count(), 0, `${labelBase}: Escape must close error sheet`);
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('[data-toy-detail-sheet]').count(), 0, `${labelBase}: Escape must close detail sheet`);
+      const restoredFocusKey = await page.evaluate(() => document.activeElement?.getAttribute('data-focus-key') || '');
+      assert.equal(restoredFocusKey, 'card-info-story_01', `${labelBase}: Escape close must restore focus to opener`);
 
       // Verify Supply Screen: 0 pre-selection + zero vertical scroll + 4+3 atomic swap
       await page.click('[data-toy-action="open-supply"]');
@@ -620,9 +677,18 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
       const supplyDisabled = await page.locator('[data-toy-action="open-supply"]').isDisabled();
       assert.equal(supplyDisabled, true, `${labelBase}: supply must lock after Segment 1 starts`);
 
-      // Finish 5-beat performance -> reach between_segments -> play or goodnight to settlement
+      // Finish 5-beat performance -> reach between_segments -> verify <100 early-finish label + 2-tap confirm
       await page.click('[data-toy-action="skip-performance"]');
       assert.ok((await page.locator('[data-toy-between]').count()) === 1, `${labelBase}: expected between_segments`);
+      const earlyFinishLabel = (await page.textContent('[data-toy-action="finish-night"]'))?.trim() || '';
+      assert.ok(
+        earlyFinishLabel.includes('未达标'),
+        `${labelBase}: <100 finish button must clearly say 未达标, got "${earlyFinishLabel}"`
+      );
+      await page.click('[data-toy-action="finish-night"]');
+      assert.equal(await page.locator('[data-toy-settled]').count(), 0, `${labelBase}: first tap <100 must require confirmation`);
+      const confirmLabel = (await page.textContent('[data-toy-action="finish-night"]'))?.trim() || '';
+      assert.ok(confirmLabel.includes('确认放弃'), `${labelBase}: confirmation label missing, got "${confirmLabel}"`);
       await page.click('[data-toy-action="finish-night"]');
       const settledText = await page.textContent('[data-toy-settled]');
       assert.ok(settledText && settledText.includes('晚安喜欢你'), `${labelBase}: goodnight danmaku missing`);
@@ -635,9 +701,98 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
       const switchedMode = await page.getAttribute('.toy-shell', 'data-toy-mode');
       assert.equal(switchedMode, modeRoute === '/toy/a' ? 'toy_b' : 'toy_a');
 
-      results[labelBase] = 'ok (zero scroll + atomic swap + O6 sheet + 5-beat danmaku + settled + A/B switch)';
+      results[labelBase] = 'ok (zero scroll + atomic swap + O6 sheet + a11y + clipboard fallback + early-finish confirm + 5-beat)';
       await ctx.close();
     }
+  }
+
+  // Full 3-segment natural browser E2E: Toy A (>=100 lock smooth AND 3-seg god_stream)
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    attachNetworkAndErrorWatchers(page, watcherState);
+    await page.goto(`${baseUrl}/toy/a`, { waitUntil: 'networkidle' });
+
+    const playToyASeg = async (cardId, action) => {
+      await page.click(`[data-toy-hand="${cardId}"]`);
+      await page.click(`[data-toy-action="pick-host-action"][data-host-action="${action}"]`);
+      await page.click('[data-toy-action="play-segment"]');
+      await page.click('[data-toy-action="skip-performance"]');
+      await page.click('[data-toy-action="skip-performance"]');
+    };
+
+    // Seg 1: story_01 + deadpan_save (51) -> Seg 2: story_02 + ride_meme (107 >= 100)
+    await playToyASeg('story_01', 'deadpan_save');
+    await page.click('[data-toy-action="continue-segment"]');
+    await playToyASeg('story_02', 'ride_meme');
+    assert.equal(Number(await page.textContent('[data-toy-vibe-num]')), 107);
+    const lockSmoothBtn = (await page.textContent('[data-toy-action="finish-night"]'))?.trim() || '';
+    assert.ok(lockSmoothBtn.includes('锁定顺利下播'), `Expected >=100 lock label, got "${lockSmoothBtn}"`);
+    await page.click('[data-toy-action="finish-night"]'); // 1-tap immediate lock when >=100!
+    const smoothSettled = await page.textContent('[data-toy-settled]');
+    assert.ok(smoothSettled && smoothSettled.includes('顺利下播'), `Expected smooth verdict, got "${smoothSettled}"`);
+
+    // Restart -> complete all 3 segments to natural god_stream (>=150)
+    await page.click('[data-toy-action="restart-night"]');
+    await playToyASeg('story_01', 'deadpan_save');
+    await page.click('[data-toy-action="continue-segment"]');
+    await playToyASeg('story_02', 'ride_meme');
+    await page.click('[data-toy-action="continue-segment"]');
+    await playToyASeg('story_06', 'ride_meme');
+    const godVibe = Number(await page.textContent('[data-toy-vibe-num]'));
+    assert.ok(godVibe >= 150, `Expected 3-seg Toy A god_stream >=150, got ${godVibe}`);
+    const godSettled = await page.textContent('[data-toy-settled]');
+    assert.ok(godSettled && godSettled.includes('深夜神回'), `Expected 深夜神回 verdict, got "${godSettled}"`);
+    results.toyAFull3Seg = `ok (seg2 lock smooth=107 + full 3-seg god_stream=${godVibe})`;
+    await ctx.close();
+  }
+
+  // Full 3-segment natural browser E2E: Toy B (>=100 then Seg 3 cold whiff drops <100 -> cold_end + natural #3 shield save)
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    attachNetworkAndErrorWatchers(page, watcherState);
+    await page.goto(`${baseUrl}/toy/b`, { waitUntil: 'networkidle' });
+
+    const playToyBSeg = async (c1, c2) => {
+      await page.click(`[data-toy-hand="${c1}"]`);
+      await page.click(`[data-toy-hand="${c2}"]`);
+      await page.click('[data-toy-action="play-segment"]');
+      await page.click('[data-toy-action="skip-performance"]');
+      await page.click('[data-toy-action="skip-performance"]');
+    };
+
+    // Default hand: Seg 1 story_01->story_06 (59) -> Seg 2 story_04->story_02 (104 >= 100) -> Seg 3 story_06->story_01 (95 < 100 cold_end!)
+    await playToyBSeg('story_01', 'story_06');
+    await page.click('[data-toy-action="continue-segment"]');
+    await playToyBSeg('story_04', 'story_02');
+    assert.equal(Number(await page.textContent('[data-toy-vibe-num]')), 104);
+    const lockBtnB = (await page.textContent('[data-toy-action="finish-night"]'))?.trim() || '';
+    assert.ok(lockBtnB.includes('锁定顺利下播'), `Toy B >=100 finish button mismatch: "${lockBtnB}"`);
+    await page.click('[data-toy-action="continue-segment"]');
+    await playToyBSeg('story_06', 'story_01');
+    const droppedVibe = Number(await page.textContent('[data-toy-vibe-num]'));
+    assert.equal(droppedVibe, 95, `Expected Toy B Seg 3 cold whiff drop 104->95, got ${droppedVibe}`);
+    const coldSettled = await page.textContent('[data-toy-settled]');
+    assert.ok(coldSettled && coldSettled.includes('冷场收尾'), `Expected 冷场收尾 after dropping <100, got "${coldSettled}"`);
+
+    // Restart -> natural #3 bottle-shield save in Toy B (swap story_03 in -> Seg 1 story_03->story_02 -> Seg 2 story_06->story_01)
+    await page.click('[data-toy-action="restart-night"]');
+    await page.click('[data-toy-action="open-supply"]');
+    await page.click('[data-toy-pool="story_03"]');
+    await page.click('[data-toy-hand="story_04"]');
+    await playToyBSeg('story_03', 'story_02');
+    await page.click('[data-toy-action="continue-segment"]');
+    await page.click('[data-toy-hand="story_06"]');
+    await page.click('[data-toy-hand="story_01"]');
+    await page.click('[data-toy-action="play-segment"]');
+    await page.click('[data-toy-action="skip-performance"]');
+    const shieldPop = await page.textContent('[data-toy-score-pop]');
+    assert.ok(shieldPop && shieldPop.includes('水瓶缓冲救场'), `Expected natural #3 shield save pop, got "${shieldPop}"`);
+    const moodAfterShield = await page.textContent('.toy-mood-badge');
+    assert.ok(moodAfterShield && moodAfterShield.includes('暖场'), `Expected mood 暖场 after shield save, got "${moodAfterShield}"`);
+    results.toyBFull3SegAndShield = 'ok (seg2=104 -> seg3 whiff=95 cold_end + natural #3 bottle-shield save)';
+    await ctx.close();
   }
   return results;
 }

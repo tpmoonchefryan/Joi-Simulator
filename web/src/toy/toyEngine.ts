@@ -329,9 +329,9 @@ export function classifyToyBPair(
       const isCool = moodBefore === 'hyped';
       return {
         category: 'cooldown',
-        label: isCool ? '高潮双破冰降温 (-0.5×)' : moodBefore === 'quiet' ? '稳态双破冰 +4' : '稳态暖场',
+        label: isCool ? '高潮双破冰泼冷水（遇冷）' : moodBefore === 'quiet' ? '稳态双破冰 +4' : '稳态暖场',
         description: isCool
-          ? '正热闹时连用两张破冰会冷却节奏，回落「暖场」且 -0.5×（有水瓶缓冲可免降）。'
+          ? '正热闹时连打两张破冰会泼冷水遇冷（第 2/3 段扣 -20，连击归 ×1.0；有水瓶缓冲可免扣并稳回暖场）。'
           : '双破冰温和过渡，稳进「暖场」。',
         bonus: moodBefore === 'quiet' ? 4 : 0,
         comboDelta: isCool ? -0.5 : 0,
@@ -411,9 +411,9 @@ export function classifyToyBPair(
       const isCool = moodBefore === 'hyped';
       return {
         category: 'cooldown',
-        label: isCool ? '先爆后破冰降温' : '先爆后破冰',
+        label: isCool ? '先爆后破冰泼冷水（遇冷）' : '先爆后破冰',
         description: isCool
-          ? '高潮时急踩刹车降温回「暖场」（保留当前连击，不建议高潮接破冰）。'
+          ? '高潮时急踩刹车泼冷水触发遇冷（第 2/3 段扣 -20，连击归 ×1.0；有水瓶缓冲可救场稳回暖场）。'
           : '先抛梗再拉回温和节奏。',
         bonus: 0,
         comboDelta: 0,
@@ -559,16 +559,28 @@ export function previewToyAAction(
       comboAfter: comboBefore,
     };
   }
-  const cooledCombo = state.bottleShield ? comboBefore : Math.max(1.0, round1(comboBefore - 0.5));
+  const segNum = 4 - state.segmentsLeft;
+  if (state.bottleShield) {
+    const savedCombo = Math.max(1.0, round1(comboBefore - 0.5));
+    return {
+      title: '💧 水瓶缓冲救场！',
+      detail: `高潮自嘲泼冷水触发遇冷，水瓶替你免 -20 扣分，稳回「暖场」且连击 ×${savedCombo.toFixed(1)}。`,
+      isColdWhiff: true,
+      isCooldown: true,
+      moodAfter: 'warm',
+      comboAfter: savedCombo,
+    };
+  }
   return {
-    title: state.bottleShield ? '💧 高潮降温（水瓶保住连击）' : '❄️ 高潮硬自嘲会降温',
-    detail: state.bottleShield
-      ? '高潮用淡定自嘲会落回「暖场」，水瓶缓冲将替你保住连击！'
-      : '弹幕刷屏正热时突然自嘲会降温回「暖场」且连击 -0.5×。',
-    isColdWhiff: false,
+    title: segNum >= 2 ? '⚠️ 高潮自嘲泼冷水会遇冷（-20）' : '⚠️ 高潮自嘲泼冷水会遇冷',
+    detail:
+      segNum >= 2
+        ? '弹幕刷屏正热时突然自嘲会浇冷气氛：基础减半、连击归 ×1.0 且倒扣 -20 气氛！'
+        : '弹幕刷屏正热时突然自嘲会浇冷气氛：基础减半、连击归 ×1.0 并跌回「安静」。',
+    isColdWhiff: true,
     isCooldown: true,
-    moodAfter: 'warm',
-    comboAfter: cooledCombo,
+    moodAfter: 'quiet',
+    comboAfter: 1.0,
   };
 }
 
@@ -597,8 +609,10 @@ export function previewToyBPair(
   const c1 = TOY_CARD_BY_ID[card1Id];
   const c2 = TOY_CARD_BY_ID[card2Id];
   const cls = classifyToyBPair(c1, c2, state.roomMood);
-  const isColdWhiff = state.roomMood === 'quiet' && cls.quietWhiff;
-  const shieldWillSave = (isColdWhiff || cls.isCooldown) && state.bottleShield;
+  const isColdWhiff =
+    (state.roomMood === 'quiet' && cls.quietWhiff) ||
+    (state.roomMood === 'hyped' && cls.isCooldown);
+  const shieldWillSave = isColdWhiff && state.bottleShield;
   const segNum = 4 - state.segmentsLeft;
 
   let cardCombo = 0;
@@ -806,17 +820,8 @@ function finalizePipeline(params: {
       coldPenalty = segNum >= 2 ? 20 : 0;
     }
   } else {
-    let resolvedComboDelta = synergyComboDelta;
-    if (isCooldown && shieldBefore && resolvedComboDelta < 0) {
-      shieldAfter = false;
-      shieldSaved = true;
-      resolvedComboDelta = 0;
-    }
-    comboAfter = clampCombo(comboBefore + resolvedComboDelta + cardComboBonus);
-    moodAfter =
-      isCooldown || !cardMoodFloor
-        ? synergyMoodNext
-        : maxMood(synergyMoodNext, cardMoodFloor);
+    comboAfter = clampCombo(comboBefore + synergyComboDelta + cardComboBonus);
+    moodAfter = !cardMoodFloor ? synergyMoodNext : maxMood(synergyMoodNext, cardMoodFloor);
 
     // Step 6: #6 Finisher double strictly after Steps 5-6
     const hasStory06 = playedCards.some((c) => c.id === 'story_06');
@@ -1012,9 +1017,10 @@ export function playToyASegment(
       chainLabel = '🔁 回响保住刷屏中';
     } else {
       isCooldown = true;
+      isColdWhiff = true;
       synergyComboDelta = -0.5;
-      synergyMoodNext = 'warm';
-      chainLabel = '❄️ 高潮自嘲降温';
+      synergyMoodNext = 'quiet';
+      chainLabel = '❄️ 高潮自嘲泼冷水（遇冷失误）';
     }
   }
 
@@ -1106,10 +1112,17 @@ export function playToyBSegment(
   applyCardEffect(c1, 1);
   applyCardEffect(c2, 2);
 
-  // Step 4: 42/42 Ordered Pair Classification
+  // Step 4: 42/42 Ordered Pair Classification (quiet whiff OR hyped cooldown cold-out)
   const cls = classifyToyBPair(c1, c2, moodBefore);
-  const isColdWhiff = moodBefore === 'quiet' && cls.quietWhiff;
-  const chainLabel = isColdWhiff ? '安静以爆点/回响开场（遇冷失误）' : cls.label;
+  const isColdWhiff =
+    (moodBefore === 'quiet' && cls.quietWhiff) ||
+    (moodBefore === 'hyped' && cls.isCooldown);
+  const chainLabel =
+    moodBefore === 'quiet' && cls.quietWhiff
+      ? '安静以爆点/回响开场（遇冷失误）'
+      : moodBefore === 'hyped' && cls.isCooldown
+        ? '高潮急刹泼冷水（遇冷失误）'
+        : cls.label;
 
   return finalizePipeline({
     state,

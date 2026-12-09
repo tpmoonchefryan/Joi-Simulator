@@ -5,6 +5,8 @@ type AudioCtor = typeof AudioContext;
 export class ToyAudioSynth {
   private ctx: AudioContext | null = null;
   private muted = false;
+  private disposed = false;
+  private activeOscs = new Set<OscillatorNode>();
 
   constructor() {
     try {
@@ -36,7 +38,7 @@ export class ToyAudioSynth {
   }
 
   private ensureCtx(): AudioContext | null {
-    if (this.muted || typeof window === 'undefined') return null;
+    if (this.disposed || this.muted || typeof window === 'undefined') return null;
     try {
       if (!this.ctx) {
         const win = window as unknown as {
@@ -80,10 +82,44 @@ export class ToyAudioSynth {
       gain.gain.exponentialRampToValueAtTime(0.0001, startAt + durationSec);
       osc.connect(gain);
       gain.connect(ctx.destination);
+      this.activeOscs.add(osc);
+      osc.onended = () => {
+        this.activeOscs.delete(osc);
+        try {
+          osc.disconnect();
+          gain.disconnect();
+        } catch {
+          // Ignore disconnect errors on disposed context
+        }
+      };
       osc.start(startAt);
       osc.stop(startAt + durationSec + 0.02);
     } catch {
       // Non-blocking audio synth guard
+    }
+  }
+
+  public dispose(): void {
+    this.disposed = true;
+    for (const osc of this.activeOscs) {
+      try {
+        osc.stop();
+        osc.disconnect();
+      } catch {
+        // Ignore already-stopped oscillators
+      }
+    }
+    this.activeOscs.clear();
+    if (this.ctx) {
+      const ctx = this.ctx;
+      this.ctx = null;
+      try {
+        if (ctx.state !== 'closed') {
+          void ctx.close().catch(() => {});
+        }
+      } catch {
+        // Ignore AudioContext close errors
+      }
     }
   }
 

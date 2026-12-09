@@ -1,3 +1,36 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #07090e;
+  color: #edf2ff;
+  font-family: system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
 #app.toy-root-mode {
   height: 100dvh;
   max-height: 100dvh;
@@ -568,13 +601,34 @@
   border-radius: 11px;
   border: 1px solid #2e3a57;
   background: #161d2e;
-  padding: 7px 40px 7px 9px;
+  display: flex;
+}
+
+.toy-card-select {
+  width: 100%;
+  min-height: 68px;
+  padding: 7px 44px 7px 9px;
+  border-radius: 10px;
+  background: transparent;
+  border: 0;
+  color: inherit;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 4px;
   text-align: left;
   cursor: pointer;
+}
+
+.toy-card-select:focus-visible,
+.toy-pool-select:focus-visible,
+.toy-info-btn:focus-visible {
+  outline: 2px solid #5cc8ff;
+  outline-offset: -2px;
+}
+
+.toy-card-select:disabled {
+  cursor: not-allowed;
 }
 
 .toy-card.is-selected {
@@ -672,13 +726,14 @@
 .toy-btn-secondary {
   min-height: 44px;
   border-radius: 11px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 0 12px;
+  gap: 5px;
+  padding: 0 8px;
+  white-space: nowrap;
 }
 
 .toy-btn-primary {
@@ -698,6 +753,27 @@
   border: 1px solid #354364;
 }
 
+.toy-btn-secondary.is-lock-win {
+  background: rgba(74, 222, 128, 0.14);
+  border-color: rgba(74, 222, 128, 0.55);
+  color: #bbf7d0;
+}
+
+.toy-btn-secondary.is-danger-confirm {
+  background: rgba(248, 113, 113, 0.18);
+  border-color: rgba(248, 113, 113, 0.72);
+  color: #fecaca;
+}
+
+.toy-copy-fallback-note {
+  font-size: 11.5px;
+  color: #fda4af;
+  background: rgba(127, 29, 29, 0.25);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
 /* Supply Screen (0 vertical scroll, 3-column pool + guide + 4-slot hand) */
 .toy-pool-grid {
   display: grid;
@@ -709,16 +785,10 @@
 .toy-pool-card {
   position: relative;
   min-height: 116px;
-  padding: 8px 6px 8px;
   border-radius: 11px;
   border: 1px solid #314060;
   background: #171f32;
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 6px;
-  text-align: left;
-  cursor: pointer;
 }
 
 .toy-pool-card.is-selected {
@@ -727,7 +797,26 @@
   box-shadow: 0 0 0 1px rgba(245, 185, 113, 0.4);
 }
 
+.toy-pool-select {
+  width: 100%;
+  min-height: 116px;
+  padding: 8px 6px 8px;
+  border-radius: 10px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+  cursor: pointer;
+}
+
 .toy-pool-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   padding-right: 34px;
 }
 
@@ -902,10 +991,16 @@
   }
   .toy-card {
     min-height: 58px;
-    padding: 5px 40px 5px 8px;
+  }
+  .toy-card-select {
+    min-height: 58px;
+    padding: 5px 44px 5px 8px;
     gap: 2px;
   }
   .toy-pool-card {
+    min-height: 102px;
+  }
+  .toy-pool-select {
     min-height: 102px;
     padding: 6px;
   }
