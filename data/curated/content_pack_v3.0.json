@@ -1,0 +1,3639 @@
+{
+  "schema_version": "3.0.0",
+  "pack_version": "v3.0",
+  "quotes_pool_ref": "quotes_pool_v3.0.json",
+  "slice_source": "sim/content_slice_v0.3.mjs",
+  "values_status": "FROZEN_BASELINE_V0_3_2",
+  "disclaimer_note": "*筛选由AI完成，可能存在不准确的情况",
+  "economy_baseline": {
+    "weeks": 4,
+    "week_targets": [
+      180,
+      440,
+      860,
+      1440
+    ],
+    "initial_hp": 100,
+    "initial_heat": 15,
+    "non_swap_heat_bonus": 3,
+    "expand_slot_5_cost": 24,
+    "upgrade_costs": {
+      "1": 12,
+      "2": 20
+    },
+    "overtime_ontime_heat": 8,
+    "overtime_pressure_mult": 1.08
+  },
+  "starter_cards": [
+    {
+      "id": "st_01",
+      "name": "晚上好，新的一周辛苦了",
+      "route": "starter",
+      "rarity": "common",
+      "hosting_move": "垫话",
+      "semantic_role": "transition",
+      "upgrade_mode": "standard",
+      "base_prob": 65,
+      "base_relief": 14,
+      "effects": [
+        {
+          "type": "BUFF_RIGHT_PROB",
+          "delta_prob": 10
+        }
+      ],
+      "quote_tier": "adapted",
+      "source_label": "取材自 困困夜行电台 常规开场主持",
+      "line": "晚上好，新的一周辛苦了",
+      "mechanic_fit_note": "常规电台开场问候，先把第一张卡顺出来"
+    },
+    {
+      "id": "st_02",
+      "name": "先喝口水再慢慢聊",
+      "route": "starter",
+      "rarity": "common",
+      "hosting_move": "暖场",
+      "semantic_role": "transition",
+      "upgrade_mode": "standard",
+      "base_prob": 60,
+      "base_relief": 12,
+      "effects": [
+        {
+          "type": "HEAL_HP",
+          "amount": 2
+        }
+      ],
+      "quote_tier": "adapted",
+      "source_label": "取材自 困困夜行电台 常规开场主持",
+      "line": "先喝口水再慢慢聊",
+      "mechanic_fit_note": "喝口水稳住节奏，顺带回血喘口气"
+    },
+    {
+      "id": "st_03",
+      "name": "今晚稍微摸会儿鱼",
+      "route": "starter",
+      "rarity": "common",
+      "hosting_move": "闲聊",
+      "semantic_role": "transition",
+      "upgrade_mode": "standard",
+      "base_prob": 70,
+      "base_relief": 16,
+      "effects": [],
+      "quote_tier": "adapted",
+      "source_label": "取材自 困困夜行电台 常规开场主持",
+      "line": "今晚稍微摸会儿鱼",
+      "mechanic_fit_note": "今晚主打一个轻松摸鱼，基础命中稳健"
+    },
+    {
+      "id": "st_04",
+      "name": "弹幕先刷起来！",
+      "route": "starter",
+      "rarity": "common",
+      "hosting_move": "互动",
+      "semantic_role": "audience_callout",
+      "upgrade_mode": "standard",
+      "base_prob": 55,
+      "base_relief": 10,
+      "effects": [
+        {
+          "type": "SPAWN_BARRAGE",
+          "count": 1,
+          "damage_each": 6
+        }
+      ],
+      "quote_tier": "adapted",
+      "source_label": "取材自 困困夜行电台 常规开场主持",
+      "line": "弹幕先刷起来！",
+      "mechanic_fit_note": "喊醒弹幕热热场，给压力条先来一发弹幕"
+    }
+  ],
+  "slice_cards": [
+    {
+      "id": "ov_01",
+      "name": "我有几个卡组，讲完开始捡弹幕",
+      "route": "overflow",
+      "rarity": "common",
+      "hosting_move": "垫话",
+      "semantic_role": "transition",
+      "upgrade_mode": "standard",
+      "base_prob": 65,
+      "base_relief": 14,
+      "effects": [
+        {
+          "type": "BUFF_RIGHT_PROB",
+          "delta_prob": 14
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c01",
+      "line": "除非我有几个卡组，然后讲完之后就开始开始逐条读弹幕，开始捡一下",
+      "bvid": "BV1WsqTY8Efu",
+      "part": "p1",
+      "episode_date": "2024-12-09",
+      "hms": "00:21:23",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "黑听直播还能学习得下去吗",
+        "市场调研",
+        "有没有中意的妹妹推推",
+        "你不也是",
+        "你也是啊"
+      ],
+      "mechanic_fit_note": "靠电台卡组先铺开聊，自然把话头顺到下一位"
+    },
+    {
+      "id": "ov_02",
+      "name": "溜号了也不影响话题进行下去",
+      "route": "overflow",
+      "rarity": "common",
+      "hosting_move": "垫话",
+      "semantic_role": "transition",
+      "upgrade_mode": "standard",
+      "base_prob": 64,
+      "base_relief": 14,
+      "effects": [
+        {
+          "type": "BUFF_RIGHT_PROB",
+          "delta_prob": 15
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c02",
+      "line": "溜号了也不影响话题进行下去。",
+      "bvid": "BV1BkNzeLEus",
+      "part": "p1",
+      "episode_date": "2025-02-11",
+      "hms": "00:55:53",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "米家全家桶还玩剑3，这什么肝帝",
+        "[喝彩][喝彩][喝彩][喝彩]",
+        "讲述者和倾听者",
+        "怎么没带你看818",
+        "嚯嚯还有解说"
+      ],
+      "mechanic_fit_note": "哪怕中间走神也能顺畅把话题垫给下一张牌"
+    },
+    {
+      "id": "ov_03",
+      "name": "说起来冬季特卖开始了",
+      "route": "overflow",
+      "rarity": "common",
+      "hosting_move": "垫话",
+      "semantic_role": "transition",
+      "upgrade_mode": "standard",
+      "base_prob": 66,
+      "base_relief": 13,
+      "effects": [
+        {
+          "type": "BUFF_ALL_PROB",
+          "delta_prob": 6
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c03",
+      "line": "哦说起来冬季特卖开始了，是不是？买点啥呢？",
+      "bvid": "BV11DCLYKEKt",
+      "part": "p1",
+      "episode_date": "2024-12-23",
+      "hms": "00:39:34",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "但是大屏幕模式耗电究极快",
+        "给成功中年男士用的",
+        "为了那点需求换个三折叠真划不来",
+        "那我还是不够有钱",
+        "折叠机感觉真炒作起来的"
+      ],
+      "mechanic_fit_note": "用日常随口起头把全场聊天节奏一起拉高"
+    },
+    {
+      "id": "ov_04",
+      "name": "直播间装傻役与离谱弹幕",
+      "route": "overflow",
+      "rarity": "rare",
+      "hosting_move": "接梗",
+      "semantic_role": "transition",
+      "upgrade_mode": "standard",
+      "base_prob": 68,
+      "base_relief": 15,
+      "effects": [
+        {
+          "type": "BUFF_RIGHT_PROB",
+          "delta_prob": 20
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c04",
+      "line": "我们感觉我们直播间里也有些轴芯是那种装傻役的，老是发一些很离谱的弹幕，嗯，对吧？",
+      "bvid": "BV1uXDFByEkV",
+      "part": "p1",
+      "episode_date": "2026-04-06",
+      "hms": "00:47:09",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "还真挺吐槽役的",
+        "啊？有么",
+        "感觉最近你也不太毒舌了",
+        "主播经常当吐槽役",
+        "谁啊？"
+      ],
+      "mechanic_fit_note": "顺手接住弹幕的离谱脑洞，顺势把话头抛给右邻"
+    },
+    {
+      "id": "ov_05",
+      "name": "最有本事的黄色不明生物",
+      "route": "overflow",
+      "rarity": "rare",
+      "hosting_move": "垫话",
+      "semantic_role": "transition",
+      "upgrade_mode": "standard",
+      "base_prob": 66,
+      "base_relief": 15,
+      "effects": [
+        {
+          "type": "BUFF_ALL_PROB",
+          "delta_prob": 9
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c05",
+      "line": "轴芯啊，你是一个最厉害、最有本事的黄色不明生物啊。",
+      "bvid": "BV199yQzAEM9",
+      "part": "p1",
+      "episode_date": "2026-11-23",
+      "hms": "02:05:04",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "我爹抱我了",
+        "加油",
+        "主播要不买点川贝枇杷膏吃一吃",
+        "好真实",
+        "距离产生美"
+      ],
+      "mechanic_fit_note": "把全直播间轴芯夸到心花怒放，全轨氛围一起升温"
+    },
+    {
+      "id": "ov_06",
+      "name": "丝滑溜过去，念得很顺口",
+      "route": "overflow",
+      "rarity": "rare",
+      "hosting_move": "接梗",
+      "semantic_role": "transition",
+      "upgrade_mode": "standard",
+      "base_prob": 70,
+      "base_relief": 15,
+      "effects": [
+        {
+          "type": "BUFF_RIGHT_PROB",
+          "delta_prob": 16
+        },
+        {
+          "type": "SCALE_BY_CONSECUTIVE",
+          "per_slot": 4
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c06",
+      "line": "就是丝滑地溜过去了，就是念得很顺口啊。",
+      "bvid": "BV16LU1BSEpn",
+      "part": "p1",
+      "episode_date": "2025-11-24",
+      "hms": "02:30:54",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "xlll其实很爽吧！",
+        "就是没记住，是呆子的体现（）",
+        "大脑放空",
+        "眼睛看到哪儿就读哪儿",
+        "轴轴晚安"
+      ],
+      "mechanic_fit_note": "越聊越顺嘴、连连成片时的连胜放大器"
+    },
+    {
+      "id": "ov_07",
+      "name": "主播的铺垫是为了买新衣服",
+      "route": "overflow",
+      "rarity": "epic",
+      "hosting_move": "垫话",
+      "semantic_role": "transition",
+      "upgrade_mode": "standard",
+      "base_prob": 70,
+      "base_relief": 16,
+      "effects": [
+        {
+          "type": "BUFF_RIGHT_PROB",
+          "delta_prob": 26
+        },
+        {
+          "type": "BUFF_ALL_PROB",
+          "delta_prob": 9
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c07",
+      "line": "主播的铺垫，主播的铺垫是为了上线买个衣服。",
+      "bvid": "BV1gpo1BsEnU",
+      "part": "p1",
+      "episode_date": "2026-04-27",
+      "hms": "00:32:04",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "看看",
+        "小看",
+        "确实就适合每天玩玩",
+        "依然瘾大（",
+        "你看到米米的新切片吗"
+      ],
+      "mechanic_fit_note": "史诗级铺垫起手，大幅拉高右邻与全轨命中率"
+    },
+    {
+      "id": "ov_08",
+      "name": "高光弹幕密集时刻切片",
+      "route": "overflow",
+      "rarity": "epic",
+      "hosting_move": "接梗",
+      "semantic_role": "transition",
+      "upgrade_mode": "standard",
+      "base_prob": 72,
+      "base_relief": 16,
+      "effects": [
+        {
+          "type": "SCALE_BY_CONSECUTIVE",
+          "per_slot": 6
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c08",
+      "line": "很幽默小轴每次我都直播完之后看一眼高光弹幕，弹幕密集时刻什么，然后直接从里面下下来放剪映里切两刀",
+      "bvid": "BV1JxkVYQEoy",
+      "part": "p1",
+      "episode_date": "2024-12-16",
+      "hms": "00:49:16",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "幽默小轴遭遇生涯滑铁卢了",
+        "批评！",
+        "无视风险",
+        "幽默小轴能不能有点自己的主见！",
+        "叛逆用户"
+      ],
+      "mechanic_fit_note": "连段越长越有切片感，按连续成功槽位等比增压"
+    },
+    {
+      "id": "ov_09",
+      "name": "前放切片，结尾当ED（神回闭环）",
+      "route": "overflow",
+      "rarity": "epic",
+      "is_endgame": true,
+      "hosting_move": "收尾",
+      "semantic_role": "transition",
+      "upgrade_mode": "standard",
+      "base_prob": 74,
+      "base_relief": 16,
+      "effects": [
+        {
+          "type": "ENDGAME_OVERFLOW_STREAK",
+          "table": [
+            0,
+            8,
+            18,
+            32,
+            50,
+            72
+          ]
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c09",
+      "line": "如果有切片的话，可以前面放切片，然后结尾放放这个当ED呀。",
+      "bvid": "BV1NR5yzsETJ",
+      "part": "p1",
+      "episode_date": "2025-04-21",
+      "hms": "00:07:25",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "你们唱这么好不投真可惜了",
+        "花功夫下去了不投也太可惜了吧",
+        "那整个切片把歌放结尾",
+        "切！",
+        "这当ed有点久了吧"
+      ],
+      "mechanic_fit_note": "溢出路线终局收尾：把整排高光切片串成完美 ED"
+    },
+    {
+      "id": "cd_01",
+      "name": "哎，没话说了",
+      "route": "cold",
+      "rarity": "common",
+      "hosting_move": "冷场",
+      "semantic_role": "recover_from_silence",
+      "upgrade_mode": "cold_safe",
+      "base_prob": 32,
+      "base_relief": 10,
+      "effects": [
+        {
+          "type": "ON_COLD_PROC",
+          "relief": 12
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c10",
+      "line": "哎，没话说了",
+      "bvid": "BV11DCLYKEKt",
+      "part": "p1",
+      "episode_date": "2024-12-23",
+      "hms": "02:20:28",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "确实",
+        "这看起来更怪了",
+        "好可爱啊",
+        "像是不良反手拿包"
+      ],
+      "mechanic_fit_note": "直白承认突然冷场没话说了，反而攒下冷场势能"
+    },
+    {
+      "id": "cd_02",
+      "name": "没话说时拧一下瓶盖",
+      "route": "cold",
+      "rarity": "common",
+      "hosting_move": "冷场",
+      "semantic_role": "recover_from_silence",
+      "upgrade_mode": "cold_safe",
+      "base_prob": 28,
+      "base_relief": 11,
+      "effects": [
+        {
+          "type": "ON_COLD_PROC",
+          "relief": 14
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c11",
+      "line": "没话说的时候就在这里呃拧一下瓶盖，让直播间里好像在发生一点什么事情",
+      "bvid": "BV1HShz6cEDA",
+      "part": "p1",
+      "episode_date": "2026-09-21",
+      "hms": "01:14:55",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "起码挺热闹",
+        "起到一个逗号的作用",
+        "我以为我们一直有话说",
+        "喝口水当逗号使",
+        "直播妙妙工具"
+      ],
+      "mechanic_fit_note": "靠拧矿泉水瓶盖装作有事发生，冷场照样返还解压"
+    },
+    {
+      "id": "cd_03",
+      "name": "讲出来乐呵一下创造节目效果",
+      "route": "cold",
+      "rarity": "common",
+      "hosting_move": "救场",
+      "semantic_role": "recover_from_silence",
+      "upgrade_mode": "standard",
+      "base_prob": 64,
+      "base_relief": 13,
+      "effects": [
+        {
+          "type": "SCALE_BY_COLD",
+          "per_cold": 9
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c12",
+      "line": "还不如这个讲出来给大家乐呵一下，创造点节目效果，真是太肃然起敬了，太有这个管人的娱乐精神了。",
+      "bvid": "BV1HShz6cEDA",
+      "part": "p1",
+      "episode_date": "2026-09-21",
+      "hms": "00:35:22",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "别墅奥尔良",
+        "可能每次看见你都会想起这事吧",
+        "因为你，我会记住这个夏天. mp4",
+        "这回坐了字面意义上的卡座了",
+        "直播精神"
+      ],
+      "mechanic_fit_note": "把冷场和尴尬直接转化为节目效果，按冷场槽数倍增"
+    },
+    {
+      "id": "cd_04",
+      "name": "没有人笑，他会不会很尴尬？",
+      "route": "cold",
+      "rarity": "rare",
+      "hosting_move": "冷场",
+      "semantic_role": "recover_from_silence",
+      "upgrade_mode": "cold_safe",
+      "base_prob": 26,
+      "base_relief": 11,
+      "effects": [
+        {
+          "type": "ON_COLD_PROC",
+          "relief": 16,
+          "heal_hp": 3
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c13",
+      "line": "没有人笑，他会不会很尴尬？",
+      "bvid": "BV1TvqAB2EMm",
+      "part": "p1",
+      "episode_date": "2026-01-06",
+      "hms": "01:18:59",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "好贴心的主播",
+        "绷",
+        "亚萨西",
+        "笑不出来的话鼓掌就行了",
+        "你们不嘘就很好了（"
+      ],
+      "mechanic_fit_note": "主动触发冷场共情，顺便抚慰自己的心态"
+    },
+    {
+      "id": "cd_05",
+      "name": "纯纯的冷面笑匠只讲不笑",
+      "route": "cold",
+      "rarity": "rare",
+      "hosting_move": "救场",
+      "semantic_role": "recover_from_silence",
+      "upgrade_mode": "standard",
+      "base_prob": 68,
+      "base_relief": 14,
+      "effects": [
+        {
+          "type": "SCALE_BY_COLD",
+          "per_cold": 13
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c14",
+      "line": "其实主播日常生活中跟别人跟别人对话的话，就是纯纯的冷面笑匠来着，就只只讲自己不笑。",
+      "bvid": "BV1T2sP6REpw",
+      "part": "p1",
+      "episode_date": "2026-11-16",
+      "hms": "00:19:52",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "神了",
+        "原来是",
+        "什么，居然不是同岁么",
+        "9/10",
+        "扎啤轴芯（）"
+      ],
+      "mechanic_fit_note": "冷面笑匠强行接话救场，冷场越多收割越狠"
+    },
+    {
+      "id": "cd_06",
+      "name": "没人说话了，我就不发东西了",
+      "route": "cold",
+      "rarity": "rare",
+      "hosting_move": "冷场",
+      "semantic_role": "recover_from_silence",
+      "upgrade_mode": "cold_safe",
+      "base_prob": 32,
+      "base_relief": 11,
+      "effects": [
+        {
+          "type": "ON_COLD_PROC",
+          "relief": 10,
+          "barrage_count": 2,
+          "barrage_dmg": 5
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c15",
+      "line": "后来这个没人说话了，我就不发东西了，嗯嗯嗯。",
+      "bvid": "BV14gwWe3ERW",
+      "part": "p1",
+      "episode_date": "2025-01-20",
+      "hms": "00:52:02",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "可是群里没人回也会有的sabixi的说",
+        "你反省一下是不是你发的有问题",
+        "群聊里说东西哪怕没被回也不会觉得什么",
+        "私聊万一对面不回我这辈子都不会和他说话了",
+        "很不喜欢群聊"
+      ],
+      "mechanic_fit_note": "群聊没人接话干脆躺平冷场，靠弹幕护航补伤害"
+    },
+    {
+      "id": "cd_07",
+      "name": "放的罐头笑声很难绷住",
+      "route": "cold",
+      "rarity": "epic",
+      "hosting_move": "冷场",
+      "semantic_role": "recover_from_silence",
+      "upgrade_mode": "cold_safe",
+      "base_prob": 25,
+      "base_relief": 13,
+      "effects": [
+        {
+          "type": "ON_COLD_PROC",
+          "relief": 15,
+          "barrage_count": 2,
+          "barrage_dmg": 7
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c16",
+      "line": "放的罐头笑声哦，很难绷住。",
+      "bvid": "BV1T2sP6REpw",
+      "part": "p1",
+      "episode_date": "2026-11-16",
+      "hms": "00:20:46",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "冷面笑匠说是[dog]",
+        "上个可以读弹幕指令发出罐头笑声的脚本",
+        "此处需要播放一个罐头笑声",
+        "轴芯印象里主播还挺爱笑的",
+        "冷面恶魔来了"
+      ],
+      "mechanic_fit_note": "越冷场越按罐头笑声，直接炸出高额返还与弹幕"
+    },
+    {
+      "id": "cd_08",
+      "name": "不要板着脸，然后就开始假笑",
+      "route": "cold",
+      "rarity": "epic",
+      "hosting_move": "救场",
+      "semantic_role": "recover_from_silence",
+      "upgrade_mode": "standard",
+      "base_prob": 72,
+      "base_relief": 16,
+      "effects": [
+        {
+          "type": "SCALE_BY_COLD",
+          "per_cold": 18
+        },
+        {
+          "type": "HEAL_HP",
+          "amount": 4
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c17",
+      "line": "三D老师一直提醒我说笑一下，笑一下，不要板个板个脸跳舞，然后就开始假笑。",
+      "bvid": "BV1JdryYBEgi",
+      "part": "p1",
+      "episode_date": "2025-01-06",
+      "hms": "00:08:56",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "现在阿B的反而不怎么戴了",
+        "跳舞戴着感觉喘不上气",
+        "以前的舞见感觉都戴口罩跳舞",
+        "戴口罩跳舞想想就难受",
+        "突然想起表情管理"
+      ],
+      "mechanic_fit_note": "强行营业救场，靠大额冷场倍率与回血稳住全场"
+    },
+    {
+      "id": "cd_09",
+      "name": "我自己帮自己笑一下",
+      "route": "cold",
+      "rarity": "epic",
+      "is_endgame": true,
+      "hosting_move": "收尾",
+      "semantic_role": "recover_from_silence",
+      "upgrade_mode": "standard",
+      "base_prob": 74,
+      "base_relief": 16,
+      "effects": [
+        {
+          "type": "ENDGAME_COLD_BURST",
+          "per_cold": 37,
+          "piercing": true
+        },
+        {
+          "type": "HEAL_HP",
+          "amount": 4
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c18",
+      "line": "我直播自己笑是因为没人没没听、听不到别人笑，我自己帮自己笑一下。",
+      "bvid": "BV1T2sP6REpw",
+      "part": "p1",
+      "episode_date": "2026-11-16",
+      "hms": "00:19:52",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "神了",
+        "原来是",
+        "什么，居然不是同岁么",
+        "9/10",
+        "扎啤轴芯（）"
+      ],
+      "mechanic_fit_note": "冷场路线终局核弹：听不到别人笑，就自己帮自己笑一下"
+    },
+    {
+      "id": "rp_01",
+      "name": "电↓脑↑眠↑眠↑猫！",
+      "route": "repeat",
+      "rarity": "common",
+      "hosting_move": "复读",
+      "semantic_role": "intentional_repetition",
+      "upgrade_mode": "standard",
+      "base_prob": 64,
+      "base_relief": 12,
+      "effects": [
+        {
+          "type": "REPEAT_SELF_CHANCE",
+          "chance": 48
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c19",
+      "line": "好可怕好可怕呀！电脑眠眠猫，给我气醒了",
+      "bvid": "BV16G1RzQEwa",
+      "part": "p1",
+      "episode_date": "2026-11-30",
+      "hms": "02:18:10",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "感觉主播住鱼缸里和我说话",
+        "感觉头泡在水里了",
+        "一直都好听",
+        "仙在哪",
+        "本音好仙变声器好普本音好仙变声器好普"
+      ],
+      "mechanic_fit_note": "洗脑电子魔音高频自复读，唤醒昏昏欲睡的直播间"
+    },
+    {
+      "id": "rp_02",
+      "name": "若无其事把刚才的话再说一遍",
+      "route": "repeat",
+      "rarity": "common",
+      "hosting_move": "复读",
+      "semantic_role": "intentional_repetition",
+      "upgrade_mode": "standard",
+      "base_prob": 66,
+      "base_relief": 12,
+      "effects": [
+        {
+          "type": "TRIGGER_LEFT_CHANCE",
+          "chance": 52
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c20",
+      "line": "然后等过一会儿再若无其事的把刚才我说的话再说一遍",
+      "bvid": "BV1WsqTY8Efu",
+      "part": "p1",
+      "episode_date": "2024-12-09",
+      "hms": "01:25:44",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "。。。",
+        "我也是",
+        "+1www",
+        "确实",
+        "*你就是我？"
+      ],
+      "mechanic_fit_note": "自然而然拉回左邻再复读一遍，稳稳叠触发次数"
+    },
+    {
+      "id": "rp_03",
+      "name": "测试直播间弹幕的服从性",
+      "route": "repeat",
+      "rarity": "common",
+      "hosting_move": "互动",
+      "semantic_role": "audience_callout",
+      "upgrade_mode": "standard",
+      "base_prob": 66,
+      "base_relief": 12,
+      "effects": [
+        {
+          "type": "SPAWN_BARRAGE",
+          "count": 2,
+          "damage_each": 7
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c21",
+      "line": "测试我们直播间弹幕的服从性。",
+      "bvid": "BV1xFfrB6EcQ",
+      "part": "p2",
+      "episode_date": "2026-02-23",
+      "hms": "00:19:33",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "好好笑",
+        "那你不是服从了，只是太呆了",
+        "是马",
+        "恭喜芯可以当伊了",
+        "说不定当年赵高也是这样，结果是对方太呆了"
+      ],
+      "mechanic_fit_note": "直接喊话弹幕测试服从性，立刻齐刷刷发射双弹幕"
+    },
+    {
+      "id": "rp_04",
+      "name": "老说不重复事情太难了",
+      "route": "repeat",
+      "rarity": "rare",
+      "hosting_move": "复读",
+      "semantic_role": "intentional_repetition",
+      "upgrade_mode": "standard",
+      "base_prob": 68,
+      "base_relief": 13,
+      "effects": [
+        {
+          "type": "REPEAT_SELF_CHANCE",
+          "chance": 58
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c22",
+      "line": "我记得我有说过，但是老说不重复事情太难了。",
+      "bvid": "BV1R15A6uEEn",
+      "part": "p1",
+      "episode_date": "2026-05-11",
+      "hms": "01:16:49",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "就该车轱辘",
+        "有时候也记不住说过啥了",
+        "主播我是新观众",
+        "记不得跟哪些朋友说过哪些没说过",
+        "对我这样没听过的很重要好吗！"
+      ],
+      "mechanic_fit_note": "干脆放弃克制，把高频自身复读拉成核心发动机"
+    },
+    {
+      "id": "rp_05",
+      "name": "换个词儿再说一遍",
+      "route": "repeat",
+      "rarity": "rare",
+      "hosting_move": "复读",
+      "semantic_role": "intentional_repetition",
+      "upgrade_mode": "standard",
+      "base_prob": 70,
+      "base_relief": 13,
+      "effects": [
+        {
+          "type": "TRIGGER_LEFT_CHANCE",
+          "chance": 62
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c23",
+      "line": "就别人说了，然后他换个词儿再说一遍。",
+      "bvid": "BV1uTQfB5E3E",
+      "part": "p1",
+      "episode_date": "2026-03-23",
+      "hms": "00:31:26",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "说人家肖嗨给人家爹喊出来了",
+        "他要是能琢磨出新东西那得厉害了",
+        "wwww",
+        "哈哈哈（（（（（（（（",
+        "哈哈哈哈"
+      ],
+      "mechanic_fit_note": "拉回左邻旧梗换个说法再讲一次，高效串联左邻"
+    },
+    {
+      "id": "rp_06",
+      "name": "水底吟唱 · 如听仙乐耳暂明",
+      "route": "repeat",
+      "rarity": "rare",
+      "hosting_move": "接梗",
+      "semantic_role": "audience_callout",
+      "upgrade_mode": "standard",
+      "base_prob": 68,
+      "base_relief": 13,
+      "effects": [
+        {
+          "type": "ON_NTH_TRIGGER_ECHO",
+          "nth": 3,
+          "damage": 16
+        },
+        {
+          "type": "SPAWN_BARRAGE",
+          "count": 2,
+          "damage_each": 6
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c24",
+      "line": "有没有感觉主播的声音变得更好听了，如听仙乐耳暂明了，有感觉吗？",
+      "bvid": "BV16G1RzQEwa",
+      "part": "p1",
+      "episode_date": "2026-11-30",
+      "hms": "02:18:10",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "感觉主播住鱼缸里和我说话",
+        "感觉头泡在水里了",
+        "一直都好听",
+        "仙在哪",
+        "本音好仙变声器好普本音好仙变声器好普"
+      ],
+      "mechanic_fit_note": "水底外星变声滤镜配全屏吐槽弹幕与回响波纹"
+    },
+    {
+      "id": "rp_07",
+      "name": "停一秒复制一下停两秒",
+      "route": "repeat",
+      "rarity": "epic",
+      "hosting_move": "复读",
+      "semantic_role": "intentional_repetition",
+      "upgrade_mode": "standard",
+      "base_prob": 70,
+      "base_relief": 14,
+      "effects": [
+        {
+          "type": "REPEAT_SELF_CHANCE",
+          "chance": 62
+        },
+        {
+          "type": "SPAWN_BARRAGE",
+          "count": 2,
+          "damage_each": 6
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c25",
+      "line": "把没用部分加倍切片，本来停一秒，复制一下停两秒，是吧？多坏呀！",
+      "bvid": "BV1KNB4BEEZ8",
+      "part": "p1",
+      "episode_date": "2025-12-22",
+      "hms": "01:09:23",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "那真要急死了",
+        "草，急死人切片",
+        "说到蘑菇……",
+        "？",
+        "然后切了轴清嗓子咳嗽擤鼻涕打喷嚏傻笑大合集"
+      ],
+      "mechanic_fit_note": "把停顿与鬼畜加倍复读，同步轰出双弹幕"
+    },
+    {
+      "id": "rp_08",
+      "name": "我说弹幕怎么这么坏呀",
+      "route": "repeat",
+      "rarity": "epic",
+      "hosting_move": "接梗",
+      "semantic_role": "audience_callout",
+      "upgrade_mode": "standard",
+      "base_prob": 72,
+      "base_relief": 14,
+      "effects": [
+        {
+          "type": "TRIGGER_LEFT_CHANCE",
+          "chance": 64
+        },
+        {
+          "type": "ON_NTH_TRIGGER_ECHO",
+          "nth": 2,
+          "damage": 14
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c26",
+      "line": "我看弹幕，我说，我说弹幕怎么这么坏呀？",
+      "bvid": "BV1EPpP6iE6o",
+      "part": "p1",
+      "episode_date": "2026-10-06",
+      "hms": "00:28:09",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "轴芯发什么了",
+        "点名表扬一下",
+        "不说了吗 发啥了",
+        "我觉得很神圣啊",
+        "大场面真流汗了"
+      ],
+      "mechanic_fit_note": "高频接梗与弹幕斗嘴，每 2 次触发就激发回响"
+    },
+    {
+      "id": "rp_09",
+      "name": "轴芯造月（混合模式：添加）",
+      "route": "repeat",
+      "rarity": "epic",
+      "is_endgame": true,
+      "hosting_move": "收尾",
+      "semantic_role": "audience_callout",
+      "upgrade_mode": "standard",
+      "base_prob": 74,
+      "base_relief": 16,
+      "effects": [
+        {
+          "type": "ENDGAME_TRIGGER_SCORE",
+          "tier1_max": 5,
+          "tier1_val": 12,
+          "tier2_max": 8,
+          "tier2_val": 6,
+          "cap": 92
+        }
+      ],
+      "quote_tier": "verbatim",
+      "quote_id": "q_c27",
+      "line": "但是这个时候可能就有观众说了，这个也不像月亮，没关系，我们改一下混合模式，改成添加就好。",
+      "bvid": "BV199yQzAEM9",
+      "part": "p1",
+      "episode_date": "2026-11-23",
+      "hms": "00:05:37",
+      "allow_bilibili_jump": true,
+      "danmaku_sample": [
+        "哇我饱和度好高",
+        "过两天要全力开考了",
+        "好多轴芯",
+        "今天光晕好柔和",
+        "？"
+      ],
+      "mechanic_fit_note": "复读路线终局核心：全员触发计分拉满，把轴芯改添加亮成月亮"
+    }
+  ],
+  "devices": [
+    {
+      "id": "dev_01",
+      "name": "直连麦（无降噪）",
+      "bias": "cross_cold_overflow",
+      "price": 10,
+      "refund": 5,
+      "positioning": "跨路线概率修补",
+      "rule_desc": "某槽主扫描冷场时，赋予右邻独立设备概率 +25%（在右邻族 +90% 上限之外）。"
+    },
+    {
+      "id": "dev_02",
+      "name": "静音弹幕池",
+      "bias": "cross_overflow_anti_thorns",
+      "price": 10,
+      "refund": 5,
+      "positioning": "溢出/防反震转换",
+      "rule_desc": "任意槽 P_eff > 100% 时先于上限压缩为 1 次主触发，基础解压 × min(P_eff/100%, 2.0)，抑制该槽多段派生与多段右邻传递，零固定弹幕。"
+    },
+    {
+      "id": "dev_03",
+      "name": "备用电池",
+      "bias": "cross_tempo",
+      "price": 10,
+      "refund": 5,
+      "positioning": "跨路线蓄力节奏",
+      "rule_desc": "回合末先清旧充能；若未清零且 round_cold_slots ≥ 1 且 round_trigger_events ≤ 4，生成 1 格次日充能，使次日首张主扫描成功卡基础解压 ×1.50，零固定弹幕。"
+    },
+    {
+      "id": "dev_04",
+      "name": "提词器备忘录",
+      "bias": "overflow",
+      "price": 10,
+      "refund": 5,
+      "positioning": "溢出连胜放大",
+      "rule_desc": "从 slot[1] 起，只要当前保持零冷场连胜，获得概率 +10% 与基础解压 ×1.16。"
+    },
+    {
+      "id": "dev_05",
+      "name": "罐头笑声按钮",
+      "bias": "cold",
+      "price": 10,
+      "refund": 5,
+      "positioning": "冷场乘区与暴击标记",
+      "rule_desc": "冷场卡返还与冷场加成 ×1.20；每次冷场生成笑声标记（每日最多 3 次），令下次触发暴击率 +20% 且暴击倍率 +0.20×，零固定弹幕。"
+    },
+    {
+      "id": "dev_06",
+      "name": "回声混响器",
+      "bias": "repeat",
+      "price": 10,
+      "refund": 5,
+      "positioning": "复读衍生引擎",
+      "rule_desc": "派生触发（自身复读 / 左邻重骰）基础解压 ×1.18；每次成功派生额外授予 1 点 round_trigger_score 计分镜像并发射 1 条 7 伤弹幕（每日上限 2 次）；镜像绝不计入真实触发事件。"
+    }
+  ],
+  "special_editions": [
+    {
+      "id": "ed_01",
+      "name": "手机版",
+      "date": "2025-03-31",
+      "days": 4,
+      "bvid": "BV1mGZHY4EGc",
+      "rule_desc": "本周仅 4 回合（周二～周五），提前清零奖按 4 - clear_day 算。"
+    },
+    {
+      "id": "ed_02",
+      "name": "微早版",
+      "date": "2026-02-23",
+      "overtime_pressure_mult": 0.5,
+      "bvid": "BV1xFfrB6EcQ",
+      "rule_desc": "本周熬夜加播压力代价减半（+8% → +4%）。"
+    },
+    {
+      "id": "ed_03",
+      "name": "感冒了",
+      "date": "2025-05-05",
+      "all_trigger_cap": 2,
+      "bvid": "BV1MDV6zmEUn",
+      "rule_desc": "单槽每回合真实触发总数上限 all_trigger_cap = 2。"
+    },
+    {
+      "id": "ed_04",
+      "name": "真的困",
+      "date": "2025-03-24",
+      "early_days_prob_delta": -15,
+      "bvid": "BV1TaoUYvEzU",
+      "rule_desc": "Day 1–2 全轨触发率 -15%（受 5% 下限约束）。"
+    },
+    {
+      "id": "ed_05",
+      "name": "提问箱专场",
+      "date": "2026-07-22",
+      "draft_choices": 4,
+      "cold_weight_mult": 1.35,
+      "bvid": "BV1orgy6EEm5",
+      "rule_desc": "周一三段选牌变为 4 选 1 且冷场卡权重 ×1.35（扩第 5 槽仍固定 3 选 1）。"
+    },
+    {
+      "id": "ed_06",
+      "name": "LIVE 后",
+      "date": "2026-07-21",
+      "skip_quiz": true,
+      "device_discount": 4,
+      "bvid": "BV1SHKY6ZEAZ",
+      "rule_desc": "跳过本周提问箱真假题，商店设备售价 -4🔥（10🔥 → 6🔥）。"
+    }
+  ],
+  "bosses": [
+    {
+      "id": "boss_01",
+      "name": "周一 N 班幽灵",
+      "type": "debuff",
+      "slice": false,
+      "opening_line": "“新的一周又开始了——顺便通知一下，周二周四还要加开长会。”",
+      "mechanic_desc": "Day 2 & Day 4 全轨触发率 -12%。"
+    },
+    {
+      "id": "boss_02",
+      "name": "起飞的冬季电费账单",
+      "type": "tempo",
+      "slice": true,
+      "opening_line": "“电暖气开了一整晚？好消息，你的冬季电费已经起飞了！”",
+      "mechanic_desc": "Day 3 解压结算后累计进度 <55%，则按原始目标压力 +20%。"
+    },
+    {
+      "id": "boss_03",
+      "name": "论文预答辩魔像",
+      "type": "armor",
+      "slice": true,
+      "opening_line": "“实习进度多少了？预答辩 PPT 怎么还一片空白？”",
+      "mechanic_desc": "前 30% 压力条对普通主解压减伤 35%（弹幕与暴击独立无视）。"
+    },
+    {
+      "id": "boss_04",
+      "name": "红叉判官（词条审稿）",
+      "type": "slot_seal",
+      "slice": false,
+      "opening_line": "“这段词条待审，先给你画个红叉：中间这格不许往外递话！”",
+      "mechanic_desc": "每回合由事件 RNG 选中 1 个中间槽（slot[1..N-2]），禁右邻传递与派生复读/重骰，但主扫描基础解压 +30%。"
+    },
+    {
+      "id": "boss_05",
+      "name": "越自然越刻意之走廊",
+      "type": "thorns",
+      "slice": true,
+      "opening_line": "“再走三步就肩并肩了——越想表现自然，动作就越刻意。”",
+      "mechanic_desc": "每回合第 7 次及以后真实成功触发立即扣 4 HP 且该次主解压/穿甲加成减半。"
+    },
+    {
+      "id": "boss_06",
+      "name": "AI 逆向复制体",
+      "type": "random_debuff",
+      "slice": false,
+      "opening_line": "“你的节目刚开播？三秒钟我就生成出一个低配复制体。”",
+      "mechanic_desc": "每回合随机选中 1 个普通/稀有槽，触发率 -25%。"
+    }
+  ],
+  "boss_tags": [
+    {
+      "id": "tag_early_eight",
+      "name": "早八侵蚀",
+      "desc": "1号槽基础触发率 -15%"
+    },
+    {
+      "id": "tag_light_armor",
+      "name": "轻甲外壳",
+      "desc": "前 15% 压力对普通主解压减伤 25%"
+    },
+    {
+      "id": "tag_first_crit_block",
+      "name": "首暴拦截",
+      "desc": "每日首次暴击倍率抵消（弹幕照发）"
+    },
+    {
+      "id": "tag_day1_chill",
+      "name": "周二慢热",
+      "desc": "Day 1 全轨触发率 -12%，Day 4-5 主解压 +10%"
+    },
+    {
+      "id": "tag_barrage_dampen",
+      "name": "弹幕限流",
+      "desc": "每回合第 5 条起弹幕伤害 -2（最低 2）"
+    },
+    {
+      "id": "tag_slot_tax",
+      "name": "尾槽加压",
+      "desc": "末尾槽主解压 -15%，前置槽位 +8%"
+    }
+  ],
+  "boss_tag_blacklist": {
+    "boss_01": [
+      "tag_day1_chill"
+    ],
+    "boss_02": [
+      "tag_light_armor",
+      "tag_day1_chill"
+    ],
+    "boss_03": [
+      "tag_light_armor",
+      "tag_barrage_dampen"
+    ],
+    "boss_04": [
+      "tag_slot_tax"
+    ],
+    "boss_05": [
+      "tag_first_crit_block"
+    ],
+    "boss_06": [
+      "tag_early_eight"
+    ]
+  },
+  "questions": [
+    {
+      "id": "qu_01",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_001",
+      "prompt": "开播闲聊近况时，轴伊汇报自己的作息：",
+      "episode_date": "2024-12-09",
+      "bvid": "BV1WsqTY8Efu",
+      "hms": "00:36:49",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_001",
+          "text": "主播最近有好好睡觉，还行，还行。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "主播最近天天熬到天亮，还行，还行。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "主播最近早睡早起锻炼，还行，还行。"
+        }
+      ]
+    },
+    {
+      "id": "qu_02",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_002",
+      "prompt": "回忆童年假期在家躺平，轴伊感慨说：",
+      "episode_date": "2024-12-23",
+      "bvid": "BV11DCLYKEKt",
+      "hms": "00:26:54",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "轴爸轴妈管得可严了，每天必须背完十篇课文才行。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_002",
+          "text": "轴爸轴妈宽松教育真好，小时候家长看不得我闲着。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "轴爸轴妈最爱让我打游戏，从来不管我写不写作业。"
+        }
+      ]
+    },
+    {
+      "id": "qu_03",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_003",
+      "prompt": "聊起冬天泡澡取暖的离奇经历，轴伊说：",
+      "episode_date": "2024-12-16",
+      "bvid": "BV1JxkVYQEoy",
+      "hms": "01:31:23",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "去在超市买了加厚电热毯，结果整夜太热踢被子。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "去在店里点了热奶茶醒神，居然喝完秒睡到天亮。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_003",
+          "text": "去在美团买了泡澡用浴巾，居然用热水上了床睡觉。"
+        }
+      ]
+    },
+    {
+      "id": "qu_04",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_004",
+      "prompt": "被弹幕连着猜错好几轮后，轴伊吐槽道：",
+      "episode_date": "2025-01-13",
+      "bvid": "BV1NecDe2Ehc",
+      "hms": "01:04:47",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_004",
+          "text": "我就想问出一个游戏名字这么难吗？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我就想点一份热乎晚饭这么难吗？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我就想早点关灯睡个好觉这么难吗？"
+        }
+      ]
+    },
+    {
+      "id": "qu_05",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_005",
+      "prompt": "聊到大家习惯黑听电台直播，轴伊反问：",
+      "episode_date": "2025-01-20",
+      "bvid": "BV14gwWe3ERW",
+      "hms": "01:29:55",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "不说就会一直夸你，你看我的弹幕不天天夸我帅吗？"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_005",
+          "text": "不说就不会盯着你，你看我的直播都不盯着我看了吗？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "不说就会直接下播，你看我哪天不是准点关机睡吗？"
+        }
+      ]
+    },
+    {
+      "id": "qu_06",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_006",
+      "prompt": "模拟早早下班的社畜日常，轴伊开口说：",
+      "episode_date": "2025-01-06",
+      "bvid": "BV1JdryYBEgi",
+      "hms": "02:21:15",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我五点下课，想一起逛夜市吗？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我八点起床，想一起吃早茶吗？"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_006",
+          "text": "我四点下班，想一起吃晚饭吗？"
+        }
+      ]
+    },
+    {
+      "id": "qu_07",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_007",
+      "prompt": "刚开播分享家里的突发趣事，轴伊说到：",
+      "episode_date": "2025-02-03",
+      "bvid": "BV1G5Pde1EpW",
+      "hms": "01:30:48",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_007",
+          "text": "今天我爸和我妈说，他们俩今天被困在电梯里了。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "今天我爸和我妈说，他们俩今天出门忘带钥匙了。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "今天我爸和我妈说，他们俩今天在超市走散了。"
+        }
+      ]
+    },
+    {
+      "id": "qu_08",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_008",
+      "prompt": "刚回到电脑前准备聊天，轴伊笑称刚才：",
+      "episode_date": "2025-02-17",
+      "bvid": "BV1nWwZe8ECN",
+      "hms": "00:05:03",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "刚去拿饭，看到猫把我刚拆的快递啃烂。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_008",
+          "text": "刚去倒水，看到猫从我爸的键盘上踩过。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "刚去关灯，看到猫在我的抱枕上团成球。"
+        }
+      ]
+    },
+    {
+      "id": "qu_09",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_009",
+      "prompt": "前晚犯困睡前，轴伊说：",
+      "episode_date": "2025-02-11",
+      "bvid": "BV1BkNzeLEus",
+      "hms": "01:24:39",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我还有点饿，然后我就我就打开外卖，然后点份点份炸鸡。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我还有精神，然后我就我就打开游戏，然后打完这把排位。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_009",
+          "text": "我还有很困，然后我就我就准备睡觉，然后闭上闭上眼睛。"
+        }
+      ]
+    },
+    {
+      "id": "qu_10",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_010",
+      "prompt": "调试电脑播片和发图流程时，轴伊得意地说：",
+      "episode_date": "2025-03-31",
+      "bvid": "BV1ayZHYvEEc",
+      "hms": "00:08:50",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_010",
+          "text": "我可以自己给自己的QQ里发消息，然后用电脑播。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我可以自己给自己的手机打语音，然后戴耳机听。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我可以自己开十个小号刷弹幕，然后假装很热闹。"
+        }
+      ]
+    },
+    {
+      "id": "qu_11",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_011",
+      "prompt": "被弹幕追问玩笑时，轴伊解释：",
+      "episode_date": "2025-03-24",
+      "bvid": "BV1TaoUYvEzU",
+      "hms": "01:18:05",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "没有，主播没有真想下播，主播只是只是想先喝口水。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_011",
+          "text": "没有，主播没有真这么想，主播只是只是只想搞笑一下。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "没有，主播没有真想偷懒，主播只是只是想稍微歇会儿。"
+        }
+      ]
+    },
+    {
+      "id": "qu_12",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_012",
+      "prompt": "聊到幕后配音花絮时，轴伊忍不住吐槽道：",
+      "episode_date": "2025-03-03",
+      "bvid": "BV1bD96YzECu",
+      "hms": "00:46:34",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "都是一些程序自动生成的词，然后念的特别生硬。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "都是一些路人临时抓来录的，然后录的特别社死。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_012",
+          "text": "都是一些工作人员自己配的音，然后配的特别搞笑。"
+        }
+      ]
+    },
+    {
+      "id": "qu_13",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_013",
+      "prompt": "说起深夜电台陪伴属性，轴伊习以为常道：",
+      "episode_date": "2025-04-21",
+      "bvid": "BV1NR5yzsETJ",
+      "hms": "00:27:58",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_013",
+          "text": "一般挂着睡觉，你知道，挂直播睡觉嘛。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "一般站着唱歌，你知道，开麦唱歌嘛。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "一般蹲着点菜，你知道，点夜宵外卖嘛。"
+        }
+      ]
+    },
+    {
+      "id": "qu_14",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_014",
+      "prompt": "本想约大家联机打桌面游戏，轴伊突然发现：",
+      "episode_date": "2025-04-14",
+      "bvid": "BV1fQojYhEJg",
+      "hms": "00:51:49",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "正好聊恐怖电影，我恐怖电影票忘买了。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_014",
+          "text": "正好玩世界游戏大全，我世界游戏大全丢了。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "正好点深夜烧烤，我最爱的那家店打烊了。"
+        }
+      ]
+    },
+    {
+      "id": "qu_15",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_015",
+      "prompt": "调侃观众身份进阶路线时，轴伊脱口而出：",
+      "episode_date": "2025-04-07",
+      "bvid": "BV1jgd7YxEEQ",
+      "hms": "01:27:13",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "听说轴芯可以升级成超级VIP，呃，保安什么的。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "听说轴芯可以改行去送外卖，呃，厨师什么的。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_015",
+          "text": "听说轴芯可以转职成要瑞士糖，呃，旁听生什么的。"
+        }
+      ]
+    },
+    {
+      "id": "qu_16",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_016",
+      "prompt": "假装威胁观众别忘记约定时，轴伊狠狠地说：",
+      "episode_date": "2025-05-12",
+      "bvid": "BV11G79zREXb",
+      "hms": "00:14:58",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_016",
+          "text": "要是忘了的话，我就把你的手机格式化。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "要是忘了的话，我就把你的游戏存档删了。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "要是忘了的话，我就把你的闹钟全关了。"
+        }
+      ]
+    },
+    {
+      "id": "qu_17",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_017",
+      "prompt": "感冒那场看日历犯迷糊时，轴伊惊讶地问：",
+      "episode_date": "2025-05-05",
+      "bvid": "BV1MDV6zmEUn",
+      "hms": "02:26:16",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "今天没有夜宵外卖了，今天周日怎么都关门了？"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_017",
+          "text": "今天没有困困夜行电台，今天周一怎么会是五号？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "今天没有早八点名了，今天周三怎么放假了？"
+        }
+      ]
+    },
+    {
+      "id": "qu_18",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_018",
+      "prompt": "直播间出Bug时，轴伊喊道：",
+      "episode_date": "2025-05-19",
+      "bvid": "BV1vbEdz1EwZ",
+      "hms": "01:22:57",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "你再刷新一下，我声音没了，我麦为什么突然静音了啊？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "你再检查一下，我桌面空了，我文件为什么全没显示啊？"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_018",
+          "text": "你再确认一下，我头图没了，我头图为什么不会回来啊？"
+        }
+      ]
+    },
+    {
+      "id": "qu_19",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_019",
+      "prompt": "被问会不会听自己电台助眠，轴伊坦白说：",
+      "episode_date": "2025-06-09",
+      "bvid": "BV1WsTqzjEBC",
+      "hms": "02:11:23",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_019",
+          "text": "确确实实是感觉听自己的声音应该不会睡着。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "确确实实是感觉看自己的切片应该会笑醒。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "确确实实是感觉写自己的日记应该会尴尬。"
+        }
+      ]
+    },
+    {
+      "id": "qu_20",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_020",
+      "prompt": "夸赞录播组和观众时，轴伊感叹：",
+      "episode_date": "2025-06-23",
+      "bvid": "BV1KNKezzExv",
+      "hms": "00:34:11",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "同理就是在主播的评论区里发表情包的人也太搞笑了吧？"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_020",
+          "text": "同理就是在主播的录播下面标时间点的人人也太好了吧？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "同理就是在主播的直播间里发晚安的人也太守时了吧？"
+        }
+      ]
+    },
+    {
+      "id": "qu_21",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_021",
+      "prompt": "审视直播成分后，轴伊发问：",
+      "episode_date": "2025-06-02",
+      "bvid": "BV1k77QzCEn2",
+      "hms": "02:13:54",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "轴伊，轴伊有如此摸鱼杂谈含量，是否是一个电台主播？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "轴伊，轴伊有如此点菜报菜含量，是否是一个美食主播？"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_021",
+          "text": "轴伊，轴伊有如此游戏直播含量，是否是一个游戏主播？"
+        }
+      ]
+    },
+    {
+      "id": "qu_22",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_022",
+      "prompt": "准备收尾下播时，轴伊温柔地嘱咐大家：",
+      "episode_date": "2025-07-14",
+      "bvid": "BV1gDuBzKEmD",
+      "hms": "02:41:07",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_022",
+          "text": "今天就到这里了，晚安，大家早点睡觉。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "今天先聊到这儿，拜拜，大家记得点外卖。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "今天还没聊够呢，晚安，大家明天接着熬。"
+        }
+      ]
+    },
+    {
+      "id": "qu_23",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_023",
+      "prompt": "聊到下饭菜口味时，轴伊坦白：",
+      "episode_date": "2025-07-28",
+      "bvid": "BV1wH8nz9EhL",
+      "hms": "00:44:23",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "主播就是拿那个什么辣椒油啊、榨菜啊，拌面吃的那种。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_023",
+          "text": "主播就是拿那个什么香菇酱啊、腐乳啊，就饭吃的那种。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "主播就是拿那个什么黄油块啊、芝士啊，配面包的那种。"
+        }
+      ]
+    },
+    {
+      "id": "qu_24",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_024",
+      "prompt": "科普电台栏目起源的时候，轴伊正经说道：",
+      "episode_date": "2025-07-07",
+      "bvid": "BV1dU31ziEmt",
+      "hms": "00:07:18",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "说回困困夜行电台诞生之初，其实是助眠声控台。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "说回困困夜行电台诞生之初，本来是深夜点歌台。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_024",
+          "text": "说回困困夜行电台诞生之初，并非杂谈节目。"
+        }
+      ]
+    },
+    {
+      "id": "qu_25",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_025",
+      "prompt": "聊起一天的睡眠分配时，轴伊认真补充说：",
+      "episode_date": "2025-08-25",
+      "bvid": "BV1rxefzuEKf",
+      "hms": "01:57:49",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_025",
+          "text": "我中午也睡觉，我中午还得睡一个小时。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我晚上也加班，我晚上还得熬两个小时。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我早上也喝茶，我早上还得喝两大杯水。"
+        }
+      ]
+    },
+    {
+      "id": "qu_26",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_026",
+      "prompt": "看到奇怪周边脑洞后，轴伊无奈叮嘱道：",
+      "episode_date": "2025-08-11",
+      "bvid": "BV1jmtUzXEA6",
+      "hms": "02:40:26",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "用抱枕垫脚就算了，答应我，顶多用抱枕当桌垫好吗？"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_026",
+          "text": "用小猫擦手就算了，答应我，顶多用小猫擦手好吗？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "用灯牌挡风就算了，答应我，顶多用灯牌当书签好吗？"
+        }
+      ]
+    },
+    {
+      "id": "qu_27",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_027",
+      "prompt": "开播莫名笑起来被弹幕追问时，轴伊说：",
+      "episode_date": "2025-08-18",
+      "bvid": "BV1GzYtzKE1r",
+      "hms": "00:02:59",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "没有啊，就算你问我想吃啥，其实也没有什么胃口。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "没有啊，就算你问我困不困，其实也没有什么困意。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_027",
+          "text": "没有啊，就算你问我笑什么，其实也没有什么理由。"
+        }
+      ]
+    },
+    {
+      "id": "qu_28",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_028",
+      "prompt": "解释为什么房间气氛突然降温，轴伊说道：",
+      "episode_date": "2025-09-22",
+      "bvid": "BV1ZynAzrENX",
+      "hms": "02:11:39",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_028",
+          "text": "可能因为直播间冷笑话太多了吧。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "可能因为直播间网速太慢了吧。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "可能因为直播间空调开太低了吧。"
+        }
+      ]
+    },
+    {
+      "id": "qu_29",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_029",
+      "prompt": "昨晚蹲点结局，轴伊说：",
+      "episode_date": "2025-09-08",
+      "bvid": "BV1GQYFzWEFi",
+      "hms": "01:03:04",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "结果我在手机上刷了会儿没买着，我就关了，关得还挺快。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_029",
+          "text": "结果我在直播间看了会儿没看到，我就睡了，睡得还挺早。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "结果我在厨房里煮了会儿没煮熟，我就吃了，吃得还挺饱。"
+        }
+      ]
+    },
+    {
+      "id": "qu_30",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_030",
+      "prompt": "盘点水果喜恶时，轴伊理直气壮地宣布：",
+      "episode_date": "2025-09-01",
+      "bvid": "BV1UaaszJE29",
+      "hms": "01:00:57",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我不喜欢吃柠檬，不喜欢吃柠檬，因为它太酸。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我不喜欢吃榴莲，不喜欢吃榴莲，因为它有刺。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_030",
+          "text": "我不喜欢吃毛桃，不喜欢吃毛桃，因为它有毛。"
+        }
+      ]
+    },
+    {
+      "id": "qu_31",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_031",
+      "prompt": "聊到补觉哲学时，轴伊感叹道：",
+      "episode_date": "2025-10-27",
+      "bvid": "BV1qNsDzEEgp",
+      "hms": "00:09:15",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_031",
+          "text": "睡觉最爽的时候是不能睡觉的时候，睡觉最爽。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "吃饭最香的时候是半夜饿醒的时候，吃饭最香。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "摸鱼最爽的时候是活还没干完的时候，摸鱼最爽。"
+        }
+      ]
+    },
+    {
+      "id": "qu_32",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_032",
+      "prompt": "坦白自己刷直播购物冲动消费，轴伊说：",
+      "episode_date": "2025-10-20",
+      "bvid": "BV15RW2zvELW",
+      "hms": "00:42:17",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我在超市里买了一袋薯片，就那种限时半价的。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_032",
+          "text": "我在直播间买了买了一罐软糖，就那种现场装糖的。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我在网店里买了一箱泡面，就那种整箱包邮的。"
+        }
+      ]
+    },
+    {
+      "id": "qu_33",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_033",
+      "prompt": "形容电台声线神奇效果时，轴伊打趣说：",
+      "episode_date": "2025-10-06",
+      "bvid": "BV1WHxEz3EEu",
+      "hms": "00:23:56",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "一看就饿了，就自带下饭效果。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "一笑就醒了，就瞬间精神百倍。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_033",
+          "text": "一听就困了，就赋予困困魔力。"
+        }
+      ]
+    },
+    {
+      "id": "qu_34",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_034",
+      "prompt": "分享个人奇特的入睡条件时，轴伊表示：",
+      "episode_date": "2025-11-10",
+      "bvid": "BV1rTkiBkEg6",
+      "hms": "01:10:37",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_034",
+          "text": "睡觉不能没有光，必须打窗帘才能睡着。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "睡觉不能太安静，必须放点音乐才能睡着。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "睡觉不能盖厚被，必须开着风扇才能睡着。"
+        }
+      ]
+    },
+    {
+      "id": "qu_35",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_035",
+      "prompt": "面对大家疯狂推荐的好玩切片，轴伊说：",
+      "episode_date": "2025-11-24",
+      "bvid": "BV16LU1BSEpn",
+      "hms": "00:10:46",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "下播饿了就点餐，那我要忍住，我要忍住不吃。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_035",
+          "text": "下播看了就艾特，那我要忍住，我要忍住不看。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "下播困了就关灯，那我要忍住，我要忍住不刷。"
+        }
+      ]
+    },
+    {
+      "id": "qu_36",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_036",
+      "prompt": "捣鼓直播软件设置界面时，轴伊发现说：",
+      "episode_date": "2025-11-03",
+      "bvid": "BV11x1qBFE93",
+      "hms": "00:34:59",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我一关美颜滤镜，画面就会卡顿。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我一换背景音乐，麦克风就会啸叫。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_036",
+          "text": "我一开工作室模式，弹幕就会变大。"
+        }
+      ]
+    },
+    {
+      "id": "qu_37",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_037",
+      "prompt": "讨论熬夜提神饮料选择时，轴伊直言不讳：",
+      "episode_date": "2025-12-01",
+      "bvid": "BV1TeSmBuE2N",
+      "hms": "00:57:56",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_037",
+          "text": "比咖啡都好使，我不爱喝咖啡，但喝奶茶可以。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "比可乐都好使，我不爱喝可乐，但喝冰水可以。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "比茶水都好使，我不爱喝绿茶，但喝果汁可以。"
+        }
+      ]
+    },
+    {
+      "id": "qu_38",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_038",
+      "prompt": "畅想春节放假早上醒来场景，轴伊犹豫：",
+      "episode_date": "2025-12-29",
+      "bvid": "BV1PyvsBAEHV",
+      "hms": "01:39:08",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "周末所有人都出门逛街了，我要去吗？"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_038",
+          "text": "过年所有人都睡懒觉了，我要起来吗？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "半夜所有人都下线睡觉了，我要熬吗？"
+        }
+      ]
+    },
+    {
+      "id": "qu_39",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_039",
+      "prompt": "比较长途出行睡眠体验时，轴伊吐槽说：",
+      "episode_date": "2025-12-15",
+      "bvid": "BV1iVqWBHEJt",
+      "hms": "00:26:40",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我感觉大巴上好颠簸呀，大巴上比地铁上还晕。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我感觉酒店里好陌生呀，酒店里比宿舍里还吵。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_039",
+          "text": "我感觉飞机上好难睡呀，飞机上比高铁上还难睡。"
+        }
+      ]
+    },
+    {
+      "id": "qu_40",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_040",
+      "prompt": "直播放 PPT 遇到小事故时，轴伊着急问：",
+      "episode_date": "2026-01-12",
+      "bvid": "BV1MrreBmEdt",
+      "hms": "02:04:50",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_040",
+          "text": "但我用的幻灯片啊，它不播放它就不动，怎么办？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "但我用的浏览器啊，它不刷新它就不加载，咋办？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "但我用的播放器啊，它不点击它就不出声，咋办？"
+        }
+      ]
+    },
+    {
+      "id": "qu_41",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_041",
+      "prompt": "玩游戏前听弹幕吹通关速度，轴伊预警：",
+      "episode_date": "2026-01-19",
+      "bvid": "BV1sVkgBkExy",
+      "hms": "01:28:22",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "大伙先别猜结局多甜，要是主播看哭就尴尬了。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_041",
+          "text": "大伙先别报别人多快，要是主播卡关就尴尬了。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "大伙先别刷礼物多猛，要是主播忘词就尴尬了。"
+        }
+      ]
+    },
+    {
+      "id": "qu_42",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_042",
+      "prompt": "聊起家里养猫的小麻烦时，轴伊抱怨道：",
+      "episode_date": "2026-01-06",
+      "bvid": "BV1TvqAB2EMm",
+      "hms": "00:09:30",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我家猫就是吃太饱不运动，胖成圆球。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我家猫就是半夜里不睡觉，跑酷吵人。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_042",
+          "text": "我家猫就是洗完澡不擦干，长了猫癣。"
+        }
+      ]
+    },
+    {
+      "id": "qu_43",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_043",
+      "prompt": "回忆朋友聚餐后的安排，轴伊轻描淡写：",
+      "episode_date": "2026-02-09",
+      "bvid": "BV157F1zBE1U",
+      "hms": "01:01:00",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_043",
+          "text": "可能吃完火锅太晚了，我们就没干嘛就睡了。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "可能唱完 KTV 太累了，我们就散步回家了。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "可能逛完夜市太撑了，我们就喝茶聊天了。"
+        }
+      ]
+    },
+    {
+      "id": "qu_44",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_044",
+      "prompt": "看到离谱商单脑洞，轴伊调侃：",
+      "episode_date": "2026-02-02",
+      "bvid": "BV1xaFuzpEaM",
+      "hms": "00:50:32",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "困困夜行电台定制周边，嘿嘿主播想出按摩仪，要买吗？"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_044",
+          "text": "困困夜行电台指定产品，嘿嘿主播有出剃须刀，想跨界吗？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "困困夜行电台联名限定，嘿嘿主播敢卖闹钟吗，来一个？"
+        }
+      ]
+    },
+    {
+      "id": "qu_45",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_045",
+      "prompt": "玩文字猜词小游戏时，轴伊抽卡念道：",
+      "episode_date": "2026-02-23",
+      "bvid": "BV1xFfrB6EcQ",
+      "hms": "01:05:20",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我妈妈买了个大西瓜，线索在这桌子旁边，小风扇。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我爸爸发了张风景照，密码在屏幕右下角，红太阳。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_045",
+          "text": "我妈妈给了我个橘子，答案在这上面这些卡片里，向日葵。"
+        }
+      ]
+    },
+    {
+      "id": "qu_46",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_046",
+      "prompt": "下播前还惦记着游戏爬塔，轴伊纠结说：",
+      "episode_date": "2026-03-18",
+      "bvid": "BV147wBzGEoP",
+      "hms": "01:31:24",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_046",
+          "text": "主播要洗洗澡睡觉，还有点想把我的第三层给爬了。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "主播要喝喝水休息，还有点想把今天的日常清了。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "主播要收拾下房间，还有点想把新买的拼图拼完。"
+        }
+      ]
+    },
+    {
+      "id": "qu_47",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_047",
+      "prompt": "点餐选主食时格外执着，轴伊坚持说：",
+      "episode_date": "2026-03-23",
+      "bvid": "BV1uTQfB5E3E",
+      "hms": "00:18:16",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "来，我我还选烧麦，我就要选烧麦。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_047",
+          "text": "来，我我还选花卷，我就要选花卷。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "来，我我还选包子，我就要选包子。"
+        }
+      ]
+    },
+    {
+      "id": "qu_48",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_048",
+      "prompt": "翻出中学时代逛展黑历史，轴伊自曝：",
+      "episode_date": "2026-03-09",
+      "bvid": "BV16iPXzVEFb",
+      "hms": "01:32:08",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "高中去书店买的漫画，还被我妈没收了。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "小学去公园买的玩具，还被我哥笑话了。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_048",
+          "text": "初中去漫展买的盗版，还被我爸嘲笑了。"
+        }
+      ]
+    },
+    {
+      "id": "qu_49",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_049",
+      "prompt": "聊起当年住宿舍开麦，轴伊坦言道：",
+      "episode_date": "2026-04-06",
+      "bvid": "BV1uXDFByEkV",
+      "hms": "00:42:55",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_049",
+          "text": "再加上在宿舍里，我舍友坐在后面，感觉特别不自然。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "再加上在图书馆，我同学坐在对面，根本不敢说话。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "再加上在客厅里，我家长走来走去，感觉特别拘束。"
+        }
+      ]
+    },
+    {
+      "id": "qu_50",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_050",
+      "prompt": "开播前手忙脚乱调设备时，轴伊叹气：",
+      "episode_date": "2026-04-20",
+      "bvid": "BV163dCBFEir",
+      "hms": "00:04:03",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "刚才插上耳机之后，这个软件还一直没声音。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_050",
+          "text": "刚才打开电脑之后，这个支架还一直打不开。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "刚才连接网络之后，这个页面还一直转圈圈。"
+        }
+      ]
+    },
+    {
+      "id": "qu_51",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_051",
+      "prompt": "看着屏幕上的奇妙阵型，轴伊念出梗名：",
+      "episode_date": "2026-04-27",
+      "bvid": "BV1gpo1BsEnU",
+      "hms": "02:11:22",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "三猫围一轴究极打牌局是最终搞笑整活版吗？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "双猫配小轴深夜电台局是最新日常摸鱼版吗？"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_051",
+          "text": "一轴战两猫神秘雪豹终极是最终带轴芯玩版吗？"
+        }
+      ]
+    },
+    {
+      "id": "qu_52",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_052",
+      "prompt": "睡眠时间严重不够用时，轴伊发出质疑：",
+      "episode_date": "2026-05-25",
+      "bvid": "BV1miGd6uEZA",
+      "hms": "00:33:15",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_052",
+          "text": "我觉得人睡八小时就够了，是不是一个骗局啊？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我觉得每天喝八杯水，是不是一个阴谋啊？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我觉得早起能多干活，是不是一个谣言啊？"
+        }
+      ]
+    },
+    {
+      "id": "qu_53",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_053",
+      "prompt": "深夜点开外卖软件逛着，轴伊嘴馋道：",
+      "episode_date": "2026-05-11",
+      "bvid": "BV1R15A6uEEn",
+      "hms": "00:58:11",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "看这个点评软件，有点想喝奶茶了，布丁。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_053",
+          "text": "看这个外卖软件，有点想吃蛋糕了，蛋挞。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "看这个美食视频，有点想吃烧烤了，鸡翅。"
+        }
+      ]
+    },
+    {
+      "id": "qu_54",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_054",
+      "prompt": "聊到原本独行的小旅行，轴伊无奈笑称：",
+      "episode_date": "2026-05-18",
+      "bvid": "BV1ViLA6gE8n",
+      "hms": "00:40:37",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "点个餐回来，结果发现我妈也点了一份。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "逛个街回来，结果变成全家都一起去了。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_054",
+          "text": "出趟门回来，结果变成我爸也去了。"
+        }
+      ]
+    },
+    {
+      "id": "qu_55",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_055",
+      "prompt": "被弹幕追问内心小想法，轴伊反问道：",
+      "episode_date": "2026-06-08",
+      "bvid": "BV1coEg6SEyt",
+      "hms": "00:11:50",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_055",
+          "text": "直播骂轴芯算想干不敢干的事是吗？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "下播吃夜宵算想吃不敢吃的事是吗？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "工作日睡懒觉算想做不敢做的事是吗？"
+        }
+      ]
+    },
+    {
+      "id": "qu_56",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_056",
+      "prompt": "强迫症发作盯着背景图，轴伊疑惑问：",
+      "episode_date": "2026-06-22",
+      "bvid": "BV17G7T6FEEq",
+      "hms": "00:26:43",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "观众，我们直播间字幕是不是有点歪？"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_056",
+          "text": "主播，我们直播间背景是不是没对齐？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "大家，我们直播间音乐是不是没循环？"
+        }
+      ]
+    },
+    {
+      "id": "qu_57",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_057",
+      "prompt": "自我辩解开播前换封面的举动，轴伊笑称：",
+      "episode_date": "2026-06-01",
+      "bvid": "BV1cpVf6zERX",
+      "hms": "00:11:30",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "直播间十点半开播，说明今天睡得很香啊！"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "直播间八点钟发动态，说明今天很勤奋啊！"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_057",
+          "text": "直播间九点半改封面，说明很想轴芯啊！"
+        }
+      ]
+    },
+    {
+      "id": "qu_58",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_058",
+      "prompt": "懒得静音直接去拿外卖，轴伊理直气壮：",
+      "episode_date": "2026-07-27",
+      "bvid": "BV1Sh3P6oEPi",
+      "hms": "01:02:41",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_058",
+          "text": "取外卖有什么好关麦克风啊？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "喝口水有什么好遮立绘的呀？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "打哈欠有什么好躲镜头的呀？"
+        }
+      ]
+    },
+    {
+      "id": "qu_59",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_059",
+      "prompt": "被问起二次元经典党争站队，轴伊秒答：",
+      "episode_date": "2026-07-06",
+      "bvid": "BV1wxTd6EE3h",
+      "hms": "02:27:45",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "喝茶选乌龙，吃面选拌面，全对。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_059",
+          "text": "俺妹选黑猫，春物选团子，全对。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "夏天选西瓜，冬天选烤红薯，全对。"
+        }
+      ]
+    },
+    {
+      "id": "qu_60",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_060",
+      "prompt": "顶着鼻炎开播时，轴伊抱怨：",
+      "episode_date": "2026-07-21",
+      "bvid": "BV1SHKY6ZEAZ",
+      "hms": "00:09:53",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "主播就是嗓子冒烟了，说不出话了，真的快说不出话。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "主播就是眼睛睁不开，困得不行了，真的太困得不行。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_060",
+          "text": "主播就是鼻炎不透气，呼吸困难了，真的很呼吸困难。"
+        }
+      ]
+    },
+    {
+      "id": "qu_61",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_061",
+      "prompt": "临下播宣告极速作息计划，轴伊宣布道：",
+      "episode_date": "2026-08-10",
+      "bvid": "BV1Cfua6sENW",
+      "hms": "00:46:28",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_061",
+          "text": "主播十分钟速洗个澡睡觉，晚安！"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "主播五分钟速点份夜宵开吃，晚安！"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "主播半小时速清个日常关机，晚安！"
+        }
+      ]
+    },
+    {
+      "id": "qu_62",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_062",
+      "prompt": "看到观众给电台起的诡异谐音梗，轴伊念：",
+      "episode_date": "2026-08-03",
+      "bvid": "BV1yYMo6xEgT",
+      "hms": "00:59:49",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "困困夜行电台，天天睡大觉电台，别笑了。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_062",
+          "text": "困困夜行电台，顿顿跌停电台，不敢笑。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "困困夜行电台，半夜摸鱼小电台，别说了。"
+        }
+      ]
+    },
+    {
+      "id": "qu_63",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_063",
+      "prompt": "捍卫午睡重要性时，轴伊说：",
+      "episode_date": "2026-08-17",
+      "bvid": "BV1uSbv6dENf",
+      "hms": "00:08:57",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我觉得我晚上精神都靠傍晚那杯奶茶呢，不然早困晕了。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我觉得我周一能扛住都靠周末多睡会儿，不然真顶不住。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_063",
+          "text": "我觉得我下午不困都靠中午这睡了呢，不然我下午就困了。"
+        }
+      ]
+    },
+    {
+      "id": "qu_64",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_064",
+      "prompt": "劝慰熬夜听播的打工人时，轴伊温柔说：",
+      "episode_date": "2026-09-07",
+      "bvid": "BV11tbT6MEw3",
+      "hms": "00:22:20",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_064",
+          "text": "困就睡觉吧，早点睡觉不累，挺好的。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "饿就点餐吧，吃顿好的不亏，挺香的。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "累就请假吧，休息两天不慌，挺值的。"
+        }
+      ]
+    },
+    {
+      "id": "qu_65",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_065",
+      "prompt": "研究水果优雅吃法陷入沉思，轴伊问大家：",
+      "episode_date": "2026-09-14",
+      "bvid": "BV1bVeV66EMk",
+      "hms": "00:44:13",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我还买了西瓜，西瓜感觉怎么才能啃得干净一点？"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_065",
+          "text": "我还买了橙子，橙子感觉怎么才能吃得体面一点？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我还买了榴莲，榴莲感觉怎么才能剥得完整一点？"
+        }
+      ]
+    },
+    {
+      "id": "qu_66",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_066",
+      "prompt": "看到弹幕请示讲冷笑话，轴伊嘴上拒绝：",
+      "episode_date": "2026-09-21",
+      "bvid": "BV1HShz6cEDA",
+      "hms": "01:08:02",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "主播申请点首苦情歌，不许点，赶紧放吧。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "主播申请发个大红包，不许发，赶紧抢吧。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_066",
+          "text": "主播申请讲没品笑话，不许讲，赶紧讲吧。"
+        }
+      ]
+    },
+    {
+      "id": "qu_67",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_067",
+      "prompt": "突然兴起展示直播后台工具，轴伊说道：",
+      "episode_date": "2026-10-13",
+      "bvid": "BV1nWpz66EZP",
+      "hms": "02:01:50",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_067",
+          "text": "话说到这，给大家看一眼主播用的弹幕机。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "聊到这儿，给大家看一眼主播点的晚饭。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "说到这儿，给大家看一眼主播画的草稿。"
+        }
+      ]
+    },
+    {
+      "id": "qu_68",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_068",
+      "prompt": "自我吐槽反射弧长度时，轴伊灵魂拷问：",
+      "episode_date": "2026-10-26",
+      "bvid": "BV1jxno65EDq",
+      "hms": "00:42:56",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "主播这堆旧画册随便翻，能找到哪张涂色齐的吗？"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_068",
+          "text": "主播这个几年录播随便找，能找到主播反应快的吗？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "主播这堆旧游戏随便挑，能找到哪个通关快的吗？"
+        }
+      ]
+    },
+    {
+      "id": "qu_69",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_069",
+      "prompt": "自爆童年离谱乌龙事件，轴伊回忆起：",
+      "episode_date": "2026-10-06",
+      "bvid": "BV1EPpP6iE6o",
+      "hms": "01:23:21",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "小时候班里查作业查一下午，结果发现没交是我。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "小时候家里找遥控器一下午，结果坐着的人是我。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_069",
+          "text": "小时候村里丢小孩找一下午，就发现丢小孩是我。"
+        }
+      ]
+    },
+    {
+      "id": "qu_70",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_070",
+      "prompt": "被弹幕整蛊提醒，轴伊无语问：",
+      "episode_date": "2026-11-09",
+      "bvid": "BV1s4Wb6DETC",
+      "hms": "01:56:57",
+      "options": [
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_070",
+          "text": "别把我次卧灯打开，我妈次卧睡觉，你为什么要提醒我？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "别把我客厅空调关掉，我猫在沙发睡觉，你干嘛提醒我？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "别把我手机屏幕点亮，我爸刚准备睡着，你干嘛吓唬我？"
+        }
+      ]
+    },
+    {
+      "id": "qu_71",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_071",
+      "prompt": "聊到早睡早起健康作息，轴伊断然拒绝：",
+      "episode_date": "2026-11-23",
+      "bvid": "BV199yQzAEM9",
+      "hms": "01:35:37",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "如果让我六点起，我会觉得我的灵魂还在床上。"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_071",
+          "text": "如果让我九点睡，我会觉得我的人生被偷走了。"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "如果让我戒奶茶，我会觉得我的周末没意义了。"
+        }
+      ]
+    },
+    {
+      "id": "qu_72",
+      "kind": "verbatim_quiz",
+      "true_quote_id": "q_072",
+      "prompt": "深夜肚子饿忍不住诱惑，轴伊试探发问：",
+      "episode_date": "2026-11-02",
+      "bvid": "BV1264A6dEeN",
+      "hms": "01:05:44",
+      "options": [
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我困了，我可以眯五分钟再接着聊天吗？"
+        },
+        {
+          "is_verbatim": false,
+          "quote_tier": "original",
+          "source_tag": "二创/AI 仿写",
+          "text": "我渴了，我可以拆一瓶刚冰好的可乐吗？"
+        },
+        {
+          "is_verbatim": true,
+          "quote_tier": "verbatim",
+          "quote_id": "q_072",
+          "text": "我饿了，我可以吃一个晚饭没吃完的炸鸡吗？"
+        }
+      ]
+    }
+  ],
+  "letter_templates": [
+    {
+      "id": "letter_relaxed",
+      "emotion": "轻松",
+      "usage_contexts": [
+        "cross_week",
+        "win_ending"
+      ],
+      "fictional_framing_note": "局内虚构听众回信，仅引用本局真实事件日志，严禁暗示出自真实录播。",
+      "event_log_slots": [
+        "week",
+        "clear_day",
+        "mvp_card_name",
+        "highlight_event"
+      ],
+      "template_text": "主播晚上好！第 {week} 周居然在 {clear_day} 就稳稳清零了，尤其是那张「{mvp_card_name}」接住「{highlight_event}」的时候，我在通勤路上直接笑出声，这周睡得特别踏实！"
+    },
+    {
+      "id": "letter_grateful",
+      "emotion": "感谢",
+      "usage_contexts": [
+        "cross_week",
+        "win_ending"
+      ],
+      "fictional_framing_note": "局内虚构听众回信，仅引用本局真实事件日志，严禁暗示出自真实录播。",
+      "event_log_slots": [
+        "week",
+        "boss_name",
+        "mvp_card_name",
+        "hardest_day"
+      ],
+      "template_text": "本来第 {week} 周对着「{boss_name}」还以为扛不住了，特别是 {hardest_day} 差点被压垮。还好你的回放里一直响着「{mvp_card_name}」，谢谢主播这一周的陪伴，晚安！"
+    },
+    {
+      "id": "letter_regret",
+      "emotion": "遗憾",
+      "usage_contexts": [
+        "cross_week",
+        "lose_ending"
+      ],
+      "fictional_framing_note": "局内虚构听众回信，仅引用本局真实事件日志，严禁暗示出自真实录播。",
+      "event_log_slots": [
+        "week",
+        "boss_name",
+        "hardest_day",
+        "remaining_pressure"
+      ],
+      "template_text": "第 {week} 周遇到「{boss_name}」确实太难顶了，{hardest_day} 之后只差 {remaining_pressure} 压力就能喘口气，还是差了一点点。没关系，本周先关灯好好睡一觉吧。"
+    },
+    {
+      "id": "letter_recover",
+      "emotion": "重新振作",
+      "usage_contexts": [
+        "cross_week",
+        "lose_ending"
+      ],
+      "fictional_framing_note": "局内虚构听众回信，仅引用本局真实事件日志，严禁暗示出自真实录播。",
+      "event_log_slots": [
+        "week",
+        "mvp_card_name",
+        "highlight_event",
+        "next_hint"
+      ],
+      "template_text": "虽然第 {week} 周没能一次打穿，但「{mvp_card_name}」在「{highlight_event}」那一下真的帅到我了！下个周一再重新调下站位（{next_hint}），我们电台里继续碰面！"
+    }
+  ],
+  "consensus_danmaku": {
+    "source_rule": "仅收录在 102 期弹幕全库中出现 >=20 次且跨 >=10 期、并已通过 411 昵称与他社词库脱敏核验的多人共识短语。",
+    "opening_danmaku": [
+      {
+        "text": "哈喽哈喽",
+        "corpus_count": 876,
+        "episode_count": 101
+      },
+      {
+        "text": "晚上好",
+        "corpus_count": 598,
+        "episode_count": 99
+      },
+      {
+        "text": "来了",
+        "corpus_count": 92,
+        "episode_count": 69
+      }
+    ],
+    "performance_danmaku": [
+      {
+        "text": "草",
+        "style": "fast",
+        "corpus_count": 3692,
+        "episode_count": 101
+      },
+      {
+        "text": "？",
+        "style": "fast",
+        "corpus_count": 2652,
+        "episode_count": 102
+      },
+      {
+        "text": "kksk",
+        "style": "heal",
+        "corpus_count": 806,
+        "episode_count": 62
+      },
+      {
+        "text": "笑死",
+        "style": "crit",
+        "corpus_count": 662,
+        "episode_count": 101
+      },
+      {
+        "text": "确实",
+        "style": "fast",
+        "corpus_count": 576,
+        "episode_count": 100
+      },
+      {
+        "text": "还真是",
+        "style": "fast",
+        "corpus_count": 536,
+        "episode_count": 100
+      },
+      {
+        "text": "可爱",
+        "style": "heal",
+        "corpus_count": 483,
+        "episode_count": 93
+      },
+      {
+        "text": "哈哈哈哈",
+        "style": "combo",
+        "corpus_count": 361,
+        "episode_count": 94
+      },
+      {
+        "text": "可爱捏",
+        "style": "heal",
+        "corpus_count": 240,
+        "episode_count": 75
+      },
+      {
+        "text": "好好好",
+        "style": "buff",
+        "corpus_count": 195,
+        "episode_count": 65
+      },
+      {
+        "text": "哇哦",
+        "style": "buff",
+        "corpus_count": 193,
+        "episode_count": 73
+      },
+      {
+        "text": "懂你意思",
+        "style": "empower",
+        "corpus_count": 180,
+        "episode_count": 73
+      },
+      {
+        "text": "是的",
+        "style": "fast",
+        "corpus_count": 179,
+        "episode_count": 74
+      },
+      {
+        "text": "咋这样",
+        "style": "debuff",
+        "corpus_count": 175,
+        "episode_count": 38
+      },
+      {
+        "text": "不赖",
+        "style": "empower",
+        "corpus_count": 147,
+        "episode_count": 60
+      },
+      {
+        "text": "神秘",
+        "style": "chaos",
+        "corpus_count": 114,
+        "episode_count": 55
+      },
+      {
+        "text": "好耶",
+        "style": "buff",
+        "corpus_count": 109,
+        "episode_count": 52
+      },
+      {
+        "text": "无敌了",
+        "style": "crit",
+        "corpus_count": 96,
+        "episode_count": 55
+      },
+      {
+        "text": "帅",
+        "style": "crit",
+        "corpus_count": 85,
+        "episode_count": 41
+      },
+      {
+        "text": "难绷",
+        "style": "chaos",
+        "corpus_count": 81,
+        "episode_count": 42
+      }
+    ],
+    "goodnight_danmaku": [
+      {
+        "text": "晚安晚安",
+        "corpus_count": 2450,
+        "episode_count": 100
+      },
+      {
+        "text": "晚安",
+        "corpus_count": 2318,
+        "episode_count": 100
+      },
+      {
+        "text": "晚安轴宝",
+        "corpus_count": 353,
+        "episode_count": 98
+      },
+      {
+        "text": "晚安宝宝",
+        "corpus_count": 293,
+        "episode_count": 97
+      },
+      {
+        "text": "晚安捏",
+        "corpus_count": 247,
+        "episode_count": 96
+      },
+      {
+        "text": "轴宝晚安",
+        "corpus_count": 189,
+        "episode_count": 92
+      },
+      {
+        "text": "晚安喜欢你",
+        "corpus_count": 107,
+        "episode_count": 84
+      },
+      {
+        "text": "下班儿下班儿下班儿",
+        "corpus_count": 50,
+        "episode_count": 42
+      },
+      {
+        "text": "明天见",
+        "corpus_count": 84,
+        "episode_count": 38
+      },
+      {
+        "text": "拜拜",
+        "corpus_count": 416,
+        "episode_count": 92
+      }
+    ]
+  },
+  "battle_report_posters": [
+    {
+      "id": "poster_win",
+      "outcome": "win",
+      "quote_tier": "verbatim",
+      "quote_id": "q_c09",
+      "tagline": "前放切片，结尾当ED呀。"
+    },
+    {
+      "id": "poster_lose",
+      "outcome": "lose",
+      "quote_tier": "verbatim",
+      "quote_id": "q_c18",
+      "tagline": "我自己帮自己笑一下。"
+    },
+    {
+      "id": "poster_cold",
+      "outcome": "cold_master",
+      "quote_tier": "adapted",
+      "source_label": "取材自 2026-11-16 录播",
+      "tagline": "听不到别人笑，就自己帮自己笑一下。"
+    }
+  ]
+}
