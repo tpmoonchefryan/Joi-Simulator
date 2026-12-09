@@ -1,5 +1,5 @@
 import './toyStyles.css';
-import { escapeHtml, renderAvatarSlot } from '../assets/assetRegistry.ts';
+import { AVATAR_STATES, escapeHtml, type HostAvatarState } from '../assets/assetRegistry.ts';
 import { buildQuoteErrorReport, getBilibiliJumpInfo } from '../lib/quoteCompliance.ts';
 import { ToyAudioSynth } from './toyAudio.ts';
 import {
@@ -55,6 +55,28 @@ interface ToyUiState {
 }
 
 const BEAT_DURATIONS_MS = [750, 850, 1200, 900, 1000] as const;
+
+const TOY_AVATAR_LABEL: Record<HostAvatarState, string> = {
+  idle: '轴伊开麦中',
+  hyped: '高能刷屏中',
+  cold: '空气突静',
+  overtime: '熬夜加播中',
+  goodnight: '晚安下播',
+  win: '深夜神回',
+  lose: '冷场收尾',
+};
+
+function renderToyAvatarBadge(state: HostAvatarState): string {
+  const meta = AVATAR_STATES[state];
+  return `
+    <div class="toy-avatar-pill" data-asset-slot="avatarSlot" data-avatar-state="${escapeHtml(state)}" style="border-color:${meta.accent}55;">
+      <svg viewBox="0 0 56 36" width="26" height="16" aria-hidden="true">
+        <path d="${meta.wavePath}" fill="none" stroke="${meta.accent}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span class="toy-avatar-name">${escapeHtml(TOY_AVATAR_LABEL[state])}</span>
+    </div>
+  `;
+}
 
 function getCardBaseForMode(card: ToyStoryCard, mode: ToyMode): number {
   return mode === 'toy_a' ? card.baseA : card.baseB;
@@ -218,26 +240,28 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
     const perfBeatIdx = perf ? perf.beatIndex : 0;
     const perfRes = perf ? perf.resolution : null;
 
-    // During Beats 1..3 hold pre-jump mood/combo/vibe, then transition live on Beat 4..5
+    // During Beats 1..3 hold pre-jump mood/combo/buffs/vibe, then transition live on Beat 4..5
     const displayMood = perfRes && perfBeatIdx < 4 ? perfRes.moodBefore : game.roomMood;
     const displayCombo = perfRes && perfBeatIdx < 4 ? perfRes.comboBefore : game.comboMult;
+    const displayShield = perfRes && perfBeatIdx < 4 ? perfRes.shieldBefore : game.bottleShield;
+    const displaySmooth = perfRes && perfBeatIdx < 4 ? perfRes.smoothBefore : game.smoothThreadBonus;
     const displayVibe =
       perfRes && perfBeatIdx < 5 ? Math.max(0, perfRes.vibeAfter - perfRes.netVibeDelta) : game.currentVibe;
 
-    const avatarState =
+    const avatarState: HostAvatarState =
       !perf && game.verdict === 'god_stream'
         ? 'win'
         : !perf && game.verdict === 'cold_end'
           ? 'lose'
           : displayMood === 'hyped'
             ? 'hyped'
-            : displayMood === 'quiet' && game.lastResolution?.isColdWhiff
+            : displayMood === 'quiet' && (!perf || perfBeatIdx >= 4) && game.lastResolution?.isColdWhiff
               ? 'cold'
               : 'idle';
 
     const vibePct = Math.min(100, Math.round((displayVibe / 150) * 100));
     const supplyAllowed = !perf && canOpenSupply(game);
-    const segDisplay = Math.min(3, 4 - game.segmentsLeft);
+    const segDisplay = perfRes ? perfRes.segNum : Math.min(3, 4 - game.segmentsLeft);
 
     const activeRes = perfRes || game.lastResolution;
     const activeBeat = perfRes ? perfRes.beats[perfBeatIdx - 1] : null;
@@ -352,7 +376,7 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
             </span>
             ${
               selectedCard
-                ? `<button type="button" class="toy-btn-hud" style="min-height:36px;" data-toy-action="open-detail" data-card-id="${escapeHtml(selectedCard.id)}">详情ⓘ</button>`
+                ? `<button type="button" class="toy-btn-hud" data-toy-action="open-detail" data-card-id="${escapeHtml(selectedCard.id)}">详情ⓘ</button>`
                 : ''
             }
           </div>
@@ -485,16 +509,16 @@ export function mountToyApp(appRoot: HTMLElement, options: ToyAppMountOptions): 
       <div class="toy-stage is-mood-${displayMood}" data-asset-slot="bossBannerSlot">
         <div class="toy-stage-top">
           <div class="toy-avatar-compact">
-            ${renderAvatarSlot(avatarState)}
+            ${renderToyAvatarBadge(avatarState)}
             <span class="toy-mood-badge is-${displayMood}">直播间：${ROOM_MOOD_LABEL[displayMood]}</span>
           </div>
           <div class="toy-buffs-row">
             ${
-              game.bottleShield
+              displayShield
                 ? `<span class="toy-buff-chip" data-asset-slot="deviceIconSlot">💧 水瓶缓冲</span>`
-                : `<span class="toy-buff-chip" data-asset-slot="deviceIconSlot" style="opacity:0.65;">🎙️ 麦架待命</span>`
+                : `<span class="toy-buff-chip" data-asset-slot="deviceIconSlot" style="opacity:0.72;">🎙️ 麦架待命</span>`
             }
-            ${game.smoothThreadBonus > 0 ? `<span class="toy-buff-chip">🔥 话茬 +${game.smoothThreadBonus}</span>` : ''}
+            ${displaySmooth > 0 ? `<span class="toy-buff-chip">🔥 话茬 +${displaySmooth}</span>` : ''}
           </div>
         </div>
 

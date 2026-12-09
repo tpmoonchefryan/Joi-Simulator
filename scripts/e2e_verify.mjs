@@ -411,6 +411,9 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
     'Card2',
     'Policy',
     'RNG',
+    'OVERFLOW',
+    '四周收官',
+    '排段位',
   ];
 
   const assertZeroScrollAndBounds = async (page, vp, label, checkHandCards = true) => {
@@ -426,6 +429,41 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
             return { id: el.getAttribute('data-toy-hand'), bottom: r.bottom, right: r.right, height: r.height };
           })
         : [];
+      const smallTargets = Array.from(document.querySelectorAll('.toy-shell button, .toy-shell [role="button"]'))
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return { text: (el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 20), w: r.width, h: r.height };
+        })
+        .filter((item) => item.w > 0 && item.h > 0 && (item.w < 43.5 || item.h < 43.5));
+
+      const stageTopItems = Array.from(
+        document.querySelectorAll('.toy-stage-top [data-asset-slot="avatarSlot"], .toy-stage-top .toy-mood-badge, .toy-stage-top .toy-buff-chip')
+      ).map((el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          cls: el.className,
+          left: r.left,
+          right: r.right,
+          top: r.top,
+          bottom: r.bottom,
+          height: r.height,
+        };
+      });
+      let stageTopOverlap = null;
+      for (let i = 0; i < stageTopItems.length; i++) {
+        for (let j = i + 1; j < stageTopItems.length; j++) {
+          const a = stageTopItems[i];
+          const b = stageTopItems[j];
+          const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (overlapX > 1 && overlapY > 1) {
+            stageTopOverlap = { a: a.cls, b: b.cls, overlapX, overlapY };
+          }
+        }
+      }
+      const moodBadge = document.querySelector('.toy-stage-top .toy-mood-badge');
+      const moodBadgeHeight = moodBadge ? moodBadge.getBoundingClientRect().height : 0;
+
       return {
         docScrollW: docEl.scrollWidth,
         docClientW: docEl.clientWidth,
@@ -436,6 +474,9 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
         shellRectBottom: shellRect ? shellRect.bottom : 0,
         ctaBottom: ctaRect ? ctaRect.bottom : 0,
         handRects,
+        smallTargets,
+        stageTopOverlap,
+        moodBadgeHeight,
         innerText: document.getElementById('app')?.innerText || '',
       };
     }, checkHandCards);
@@ -456,6 +497,22 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
       metrics.ctaBottom <= vp.height + 1,
       `${label}: bottom CTA clipped (${metrics.ctaBottom} > ${vp.height})`
     );
+    assert.equal(
+      metrics.smallTargets.length,
+      0,
+      `${label}: interactive touch target < 44x44px: ${JSON.stringify(metrics.smallTargets)}`
+    );
+    assert.equal(
+      metrics.stageTopOverlap,
+      null,
+      `${label}: .toy-stage-top element overlap: ${JSON.stringify(metrics.stageTopOverlap)}`
+    );
+    if (metrics.moodBadgeHeight > 0) {
+      assert.ok(
+        metrics.moodBadgeHeight <= 36,
+        `${label}: .toy-mood-badge wrapped vertically (height=${metrics.moodBadgeHeight})`
+      );
+    }
     if (checkHandCards) {
       assert.equal(metrics.handRects.length, 4, `${label}: expected 4 hand cards`);
       for (const hr of metrics.handRects) {
@@ -552,6 +609,12 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
 
       // Advance to Beat 5 via tap-to-speed-up so danmaku burst + score pop appear deterministically
       await page.click('[data-toy-action="skip-performance"]');
+      const hudLeftText = await page.textContent('.toy-hud-left');
+      assert.ok(
+        hudLeftText && hudLeftText.includes('第1/3段'),
+        `${labelBase}: HUD must still display 第1/3段 during Segment 1 performance, got "${hudLeftText}"`
+      );
+      await assertZeroScrollAndBounds(page, vp, `${labelBase}:beat5`, true);
       const dmCount = await page.locator('[data-toy-danmaku-burst] .toy-dm-lane').count();
       assert.equal(dmCount, 3, `${labelBase}: expected 3 real near-window danmaku lanes during performance`);
       const supplyDisabled = await page.locator('[data-toy-action="open-supply"]').isDisabled();
