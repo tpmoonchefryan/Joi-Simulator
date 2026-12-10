@@ -67,7 +67,6 @@ interface PlaybackSnapshot {
 
 interface BattleUiState {
   selectedStarterPackId: StarterPackId | null;
-  selectedPrepSwapSlot: number | null;
   inspectedPrepSlot: number;
   draftStep: 'card' | 'device';
   draftMode: 'swap' | 'upgrade' | null;
@@ -87,6 +86,19 @@ interface BattleUiState {
   errorNote: string;
   errorCopyState: 'idle' | 'copied' | 'failed';
   playback: PlaybackSnapshot | null;
+}
+
+interface ActiveDragState {
+  pointerId: number;
+  kind: 'prep-slot' | 'draft-offer' | 'draft-staged';
+  sourceSlotIdx: number | null;
+  offerCardId: BattleCardId | null;
+  el: HTMLElement;
+  startX: number;
+  startY: number;
+  moved: boolean;
+  targetRects: Array<{ slotIdx: number; el: HTMLElement; rect: DOMRect }>;
+  hoveredSlotIdx: number | null;
 }
 
 function renderBossSvg(
@@ -208,9 +220,49 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   let errorReturnFocusSelector: string | null = null;
   let auxReturnFocusSelector: string | null = null;
 
+  let activeDrag: ActiveDragState | null = null;
+  let suppressClickTarget: HTMLElement | null = null;
+  let suppressClickTimer: number | null = null;
+
+  const armSuppressClickOn = (el: HTMLElement) => {
+    suppressClickTarget = el;
+    if (suppressClickTimer !== null) {
+      window.clearTimeout(suppressClickTimer);
+    }
+    suppressClickTimer = window.setTimeout(() => {
+      suppressClickTarget = null;
+      suppressClickTimer = null;
+    }, 0);
+  };
+
+  const liveRegionEl = document.createElement('div');
+  liveRegionEl.className = 'battle-sr-only';
+  liveRegionEl.setAttribute('aria-live', 'polite');
+  liveRegionEl.setAttribute('aria-atomic', 'true');
+  document.body.appendChild(liveRegionEl);
+
+  let liveClearTimer: number | null = null;
+  const announceLive = (text: string) => {
+    if (suppressClickTimer !== null) {
+      window.clearTimeout(suppressClickTimer);
+      suppressClickTimer = null;
+    }
+    if (liveClearTimer !== null) {
+      window.clearTimeout(liveClearTimer);
+      liveClearTimer = null;
+    }
+    liveRegionEl.textContent = '';
+    window.setTimeout(() => {
+      liveRegionEl.textContent = text;
+    }, 30);
+    liveClearTimer = window.setTimeout(() => {
+      liveRegionEl.textContent = '';
+      liveClearTimer = null;
+    }, 1500);
+  };
+
   const ui: BattleUiState = {
     selectedStarterPackId: null,
-    selectedPrepSwapSlot: null,
     inspectedPrepSlot: 0,
     draftStep: 'card',
     draftMode: null,
@@ -699,10 +751,6 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     let ariaPressed = 'false';
 
     if (mode === 'prep') {
-      if (ui.selectedPrepSwapSlot === slotIndex) {
-        extraClass += ' is-selected';
-        ariaPressed = 'true';
-      }
       if (ui.inspectedPrepSlot === slotIndex) {
         extraClass += ' is-inspected';
       }
@@ -722,9 +770,15 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     } else if (mode === 'draft') {
       const isSwapTarget = ui.draftMode === 'swap' && ui.draftReplaceSlotIdx === slotIndex;
       const isUpgradeTarget = ui.draftMode === 'upgrade' && ui.draftUpgradeCardId === cardId;
+      const isInspectedDraft = ui.inspectedDraftCardId === cardId && ui.inspectedDraftLabel === `现役 #${slotNum}`;
+      if (isSwapTarget) {
+        stateGlyph = `⇄#${slotNum}`;
+      }
       if (isSwapTarget || isUpgradeTarget) {
         extraClass += ' is-selected';
         ariaPressed = 'true';
+      } else if (isInspectedDraft) {
+        extraClass += ' is-inspected';
       }
     }
 
@@ -736,11 +790,13 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           : 'noop-slot';
 
     if (mode === 'draft') {
+      const isStagedDrag = ui.draftMode === 'swap' && ui.draftOfferCardId !== null && ui.draftReplaceSlotIdx === slotIndex;
       return `
         <div
-          class="battle-slot6-draft-wrap ${extraClass}"
+          class="battle-slot6-draft-wrap ${extraClass} ${isStagedDrag ? 'is-draggable' : ''}"
           data-asset-slot="cardFrameVariant"
           data-route="${escapeHtml(card.archetype)}"
+          data-draft-drop-slot="${slotIndex}"
         >
           <button
             type="button"
@@ -775,7 +831,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     return `
       <button
         type="button"
-        class="battle-slot6-btn ${extraClass}"
+        class="battle-slot6-btn ${mode === 'prep' ? 'is-draggable' : ''} ${extraClass}"
         data-asset-slot="cardFrameVariant"
         data-route="${escapeHtml(card.archetype)}"
         data-battle-action="${actionName}"
@@ -783,9 +839,11 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         data-battle-card-id="${escapeHtml(card.id)}"
         ${slotStateAttr}
         aria-pressed="${ariaPressed}"
+        ${mode === 'prep' ? `aria-label="第 ${slotNum} 号位 ${escapeHtml(card.shortName)}，拖动或方向键换位，点击查看效果"` : ''}
         ${mode === 'battle' ? 'disabled' : ''}
       >
         <div class="battle-slot6-top">
+          ${mode === 'prep' ? '<span class="battle-drag-grip" aria-hidden="true">⋮⋮</span>' : ''}
           <span class="battle-slot-idx">${escapeHtml(stateGlyph)}</span>
           <span class="battle-tag-badge" data-asset-slot="routeBadgeSlot" data-route="${escapeHtml(card.archetype)}">${escapeHtml(meta.glyph + meta.shortLabel)}</span>
           <span class="battle-dmg-badge ${growthBonus > 0 ? 'is-grown' : ''}" data-battle-card-dmg="${effectiveDmg}">${effectiveDmg}${upgCount > 0 ? `(+${upgCount * UPGRADE_DELTA})` : ''}</span>
@@ -861,10 +919,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       .map((id, idx) => renderSlot6Card(id, idx, 'prep'))
       .join('');
 
-    const swapHint =
-      ui.selectedPrepSwapSlot !== null
-        ? `已选中 #${ui.selectedPrepSwapSlot + 1}，点击任意另一张卡完成互换（再点同格取消）`
-        : boss.prepHint;
+    const swapHint = `${boss.prepHint}（拖动卡片互换顺序 · 点击仅查看详情）`;
 
     return `
       ${renderBossPanel()}
@@ -976,19 +1031,22 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         .map((cid) => {
           const card = BATTLE_CARD_BY_ID[cid];
           const meta = ARCHETYPE_META[card.archetype];
-          const isSel = ui.draftMode === 'swap' && ui.draftOfferCardId === cid;
+          const isSel = ui.draftMode === 'swap' && ui.draftOfferCardId === cid && ui.draftReplaceSlotIdx !== null;
+          const isInsp = !isSel && ui.inspectedDraftCardId === cid && ui.inspectedDraftLabel === '候选新卡';
+          const targetSlotBadge = isSel && ui.draftReplaceSlotIdx !== null ? `→#${ui.draftReplaceSlotIdx + 1}` : '';
           return `
-            <div class="battle-offer-card ${isSel ? 'is-selected' : ''}" data-asset-slot="cardFrameVariant" data-route="${escapeHtml(card.archetype)}">
+            <div class="battle-offer-card is-draggable ${isSel ? 'is-selected' : ''} ${isInsp ? 'is-inspected' : ''}" data-asset-slot="cardFrameVariant" data-route="${escapeHtml(card.archetype)}">
               <button
                 type="button"
                 class="battle-offer-btn"
                 data-battle-action="pick-draft-offer"
                 data-battle-offer-card="${escapeHtml(cid)}"
                 aria-pressed="${isSel ? 'true' : 'false'}"
+                aria-label="候选新卡 ${escapeHtml(card.shortName)}，拖动到下方槽位换卡，点击查看效果"
               >
                 <div class="battle-offer-top">
                   <span class="battle-tag-badge" data-asset-slot="routeBadgeSlot" data-route="${escapeHtml(card.archetype)}">${escapeHtml(meta.glyph + meta.shortLabel)}</span>
-                  <span class="battle-dmg-badge">${card.baseDmg}</span>
+                  <span class="battle-dmg-badge">${targetSlotBadge ? `${escapeHtml(targetSlotBadge)}` : `${card.baseDmg}`}</span>
                 </div>
                 <div class="battle-offer-name">${escapeHtml(card.shortName)}</div>
                 <div class="battle-offer-hint">${escapeHtml(card.compactHint)}</div>
@@ -1016,19 +1074,18 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           ui.draftReplaceSlotIdx !== null) ||
         (ui.draftMode === 'upgrade' && ui.draftUpgradeCardId !== null);
 
-      let guide = `战后补给 1/2（未预选）：选 1 张新卡换入 6 槽，或选「现役卡永久 +${UPGRADE_DELTA}」：`;
+      let guide = `拖上方候选新卡到下方槽位换卡，或选「现役卡 +${UPGRADE_DELTA}」；点击任意卡片仅查看效果：`;
       if (ui.draftMode === 'swap') {
         if (ui.draftOfferCardId && ui.draftReplaceSlotIdx !== null) {
-          guide = `用「${BATTLE_CARD_BY_ID[ui.draftOfferCardId].shortName}」替换 #${ui.draftReplaceSlotIdx + 1}（旧卡将回未持有池）。`;
-        } else if (ui.draftOfferCardId) {
-          guide = `已选「${BATTLE_CARD_BY_ID[ui.draftOfferCardId].shortName}」，请点下方要替换出的槽位。`;
+          const oldCard = BATTLE_CARD_BY_ID[game.formation[ui.draftReplaceSlotIdx]];
+          guide = `已拖入「${BATTLE_CARD_BY_ID[ui.draftOfferCardId].shortName}」替换 #${ui.draftReplaceSlotIdx + 1}「${oldCard.shortName}」（可重拖调整）。`;
         } else {
-          guide = '请点上方 1 张候选新卡，再点下方 1 个现役槽位。';
+          guide = '按住拖动上方任意候选新卡到下方目标槽位完成替换；点击卡片仅查看详情。';
         }
       } else if (ui.draftMode === 'upgrade') {
         guide = ui.draftUpgradeCardId
           ? `将为「${BATTLE_CARD_BY_ID[ui.draftUpgradeCardId].shortName}」永久增加 +${UPGRADE_DELTA} 基础伤害！`
-          : `请点选下方任意 1 张现役卡使其永久 +${UPGRADE_DELTA} 基础伤（可叠加）。`;
+          : `请点选下方任意 1 张现役卡使其永久 +${UPGRADE_DELTA} 基础伤（点 ⓘ 仅看详情）。`;
       }
 
       const inspectedDraftId: BattleCardId =
@@ -1489,26 +1546,94 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     { signal }
   );
 
-  document.addEventListener(
-    'keydown',
-    (e) => {
-      if (e.key === 'Escape') {
-        if (ui.errorReportCardId) {
-          e.preventDefault();
-          closeErrorSheet();
-          return;
-        }
-        if (ui.detailCardId) {
-          e.preventDefault();
-          closeDetailSheet();
-          return;
-        }
-        if (ui.showDeviceSheet || ui.showSeedSheet) {
-          e.preventDefault();
-          closeAuxSheet();
-          return;
-        }
+    const hasOpenModal = () =>
+      Boolean(
+        ui.errorReportCardId ||
+          ui.detailCardId ||
+          ui.showDeviceSheet ||
+          ui.showSeedSheet
+      );
+
+    const clearDragVisuals = (drag: ActiveDragState) => {
+      drag.el.classList.remove('is-drag-source');
+      drag.el.style.transform = '';
+      for (const t of drag.targetRects) {
+        t.el.classList.remove('is-drop-target');
       }
+      appRoot.querySelector('.battle-shell')?.classList.remove('is-dragging');
+    };
+
+    const cancelActiveDrag = (announce = false) => {
+      if (!activeDrag) return;
+      const drag = activeDrag;
+      clearDragVisuals(drag);
+      activeDrag = null;
+      if (drag.moved) {
+        armSuppressClickOn(drag.el);
+        if (announce) announceLive('已取消拖动换位');
+      }
+    };
+
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape') {
+          if (activeDrag) {
+            e.preventDefault();
+            cancelActiveDrag(true);
+            return;
+          }
+          if (ui.errorReportCardId) {
+            e.preventDefault();
+            closeErrorSheet();
+            return;
+          }
+          if (ui.detailCardId) {
+            e.preventDefault();
+            closeDetailSheet();
+            return;
+          }
+          if (ui.showDeviceSheet || ui.showSeedSheet) {
+            e.preventDefault();
+            closeAuxSheet();
+            return;
+          }
+        }
+
+        // Keyboard accessibility: Arrow keys on focused Prep slot swap slots in 2x3 grid
+        if (
+          !hasOpenModal() &&
+          (game.phase === 'prep_night1' ||
+            game.phase === 'prep_night2' ||
+            game.phase === 'prep_night3') &&
+          (e.key === 'ArrowLeft' ||
+            e.key === 'ArrowRight' ||
+            e.key === 'ArrowUp' ||
+            e.key === 'ArrowDown')
+        ) {
+          const focused = document.activeElement as HTMLElement | null;
+          if (focused?.dataset?.battleAction === 'pick-prep-slot') {
+            const idx = Number.parseInt(focused.dataset.battleSlotIndex || '', 10);
+            if (Number.isInteger(idx) && idx >= 0 && idx <= 5) {
+              let nextIdx = idx;
+              if (e.key === 'ArrowLeft' && idx > 0) nextIdx = idx - 1;
+              else if (e.key === 'ArrowRight' && idx < 5) nextIdx = idx + 1;
+              else if (e.key === 'ArrowUp' && idx >= 2) nextIdx = idx - 2;
+              else if (e.key === 'ArrowDown' && idx <= 3) nextIdx = idx + 2;
+              if (nextIdx !== idx) {
+                e.preventDefault();
+                const movedCard = BATTLE_CARD_BY_ID[game.formation[idx]];
+                game = swapRunSlots(game, idx, nextIdx);
+                ui.inspectedPrepSlot = nextIdx;
+                audio.playSwap();
+                render();
+                focusSelector(`[data-battle-action="pick-prep-slot"][data-battle-slot-index="${nextIdx}"]`);
+                announceLive(`已将「${movedCard.shortName}」换到第 ${nextIdx + 1} 号位`);
+                return;
+              }
+            }
+          }
+        }
       const activeSelector = ui.errorReportCardId
         ? '[data-battle-error-sheet]'
         : ui.detailCardId
@@ -1547,9 +1672,236 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   );
 
   document.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.button !== 0 || activeDrag || hasOpenModal()) return;
+      const rawTarget = e.target as HTMLElement | null;
+      if (!rawTarget || rawTarget.closest('[data-battle-action="open-detail"]')) return;
+
+      // 1. Prep screen: drag any of the 6 active slots to swap order
+      if (
+        game.phase === 'prep_night1' ||
+        game.phase === 'prep_night2' ||
+        game.phase === 'prep_night3'
+      ) {
+        const slotEl = rawTarget.closest<HTMLElement>('[data-battle-action="pick-prep-slot"]');
+        if (!slotEl) return;
+        const srcIdx = Number.parseInt(slotEl.dataset.battleSlotIndex || '', 10);
+        if (!Number.isInteger(srcIdx) || srcIdx < 0 || srcIdx > 5) return;
+        const targetRects = Array.from(
+          appRoot.querySelectorAll<HTMLElement>('[data-battle-action="pick-prep-slot"]')
+        )
+          .map((el) => ({
+            slotIdx: Number.parseInt(el.dataset.battleSlotIndex || '-1', 10),
+            el,
+            rect: el.getBoundingClientRect(),
+          }))
+          .filter((item) => item.slotIdx >= 0 && item.slotIdx <= 5);
+        activeDrag = {
+          pointerId: e.pointerId,
+          kind: 'prep-slot',
+          sourceSlotIdx: srcIdx,
+          offerCardId: null,
+          el: slotEl,
+          startX: e.clientX,
+          startY: e.clientY,
+          moved: false,
+          targetRects,
+          hoveredSlotIdx: null,
+        };
+        return;
+      }
+
+      // 2. Post-night card draft: drag candidate offer -> active slot, or drag staged slot -> other slot
+      if (
+        (game.phase === 'post_night1_draft' || game.phase === 'post_night2_draft') &&
+        ui.draftStep === 'card'
+      ) {
+        const offerBtn = rawTarget.closest<HTMLElement>('[data-battle-action="pick-draft-offer"]');
+        if (offerBtn) {
+          const offerCardId = (offerBtn.dataset.battleOfferCard || null) as BattleCardId | null;
+          const offerCardWrap = offerBtn.closest<HTMLElement>('.battle-offer-card');
+          if (!offerCardId || !BATTLE_CARD_BY_ID[offerCardId] || !offerCardWrap) return;
+          const targetRects = Array.from(
+            appRoot.querySelectorAll<HTMLElement>('[data-draft-drop-slot]')
+          )
+            .map((el) => ({
+              slotIdx: Number.parseInt(el.dataset.draftDropSlot || '-1', 10),
+              el,
+              rect: el.getBoundingClientRect(),
+            }))
+            .filter((item) => item.slotIdx >= 0 && item.slotIdx <= 5);
+          activeDrag = {
+            pointerId: e.pointerId,
+            kind: 'draft-offer',
+            sourceSlotIdx: null,
+            offerCardId,
+            el: offerCardWrap,
+            startX: e.clientX,
+            startY: e.clientY,
+            moved: false,
+            targetRects,
+            hoveredSlotIdx: null,
+          };
+          return;
+        }
+
+        const activeBtn = rawTarget.closest<HTMLElement>('[data-battle-action="pick-draft-active"]');
+        if (
+          activeBtn &&
+          ui.draftMode === 'swap' &&
+          ui.draftOfferCardId !== null &&
+          ui.draftReplaceSlotIdx !== null
+        ) {
+          const srcIdx = Number.parseInt(activeBtn.dataset.battleSlotIndex || '', 10);
+          const wrapEl = activeBtn.closest<HTMLElement>('[data-draft-drop-slot]');
+          if (srcIdx === ui.draftReplaceSlotIdx && wrapEl) {
+            const targetRects = Array.from(
+              appRoot.querySelectorAll<HTMLElement>('[data-draft-drop-slot]')
+            )
+              .map((el) => ({
+                slotIdx: Number.parseInt(el.dataset.draftDropSlot || '-1', 10),
+                el,
+                rect: el.getBoundingClientRect(),
+              }))
+              .filter((item) => item.slotIdx >= 0 && item.slotIdx <= 5);
+            activeDrag = {
+              pointerId: e.pointerId,
+              kind: 'draft-staged',
+              sourceSlotIdx: srcIdx,
+              offerCardId: ui.draftOfferCardId,
+              el: wrapEl,
+              startX: e.clientX,
+              startY: e.clientY,
+              moved: false,
+              targetRects,
+              hoveredSlotIdx: null,
+            };
+          }
+        }
+      }
+    },
+    { signal }
+  );
+
+  document.addEventListener(
+    'pointermove',
+    (e) => {
+      if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+      const dx = e.clientX - activeDrag.startX;
+      const dy = e.clientY - activeDrag.startY;
+      if (!activeDrag.moved) {
+        if (Math.hypot(dx, dy) < 6) return;
+        activeDrag.moved = true;
+        activeDrag.el.classList.add('is-drag-source');
+        appRoot.querySelector('.battle-shell')?.classList.add('is-dragging');
+      }
+      activeDrag.el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.03)`;
+
+      let nextHover: number | null = null;
+      const pad = 6;
+      for (const item of activeDrag.targetRects) {
+        if (
+          (activeDrag.kind === 'prep-slot' || activeDrag.kind === 'draft-staged') &&
+          item.slotIdx === activeDrag.sourceSlotIdx
+        ) {
+          continue;
+        }
+        if (
+          e.clientX >= item.rect.left - pad &&
+          e.clientX <= item.rect.right + pad &&
+          e.clientY >= item.rect.top - pad &&
+          e.clientY <= item.rect.bottom + pad
+        ) {
+          nextHover = item.slotIdx;
+          break;
+        }
+      }
+      if (nextHover !== activeDrag.hoveredSlotIdx) {
+        for (const item of activeDrag.targetRects) {
+          item.el.classList.toggle('is-drop-target', item.slotIdx === nextHover);
+        }
+        activeDrag.hoveredSlotIdx = nextHover;
+      }
+    },
+    { signal }
+  );
+
+  document.addEventListener(
+    'pointerup',
+    (e) => {
+      if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+      const drag = activeDrag;
+      activeDrag = null;
+      clearDragVisuals(drag);
+      if (!drag.moved) return;
+
+      const targetIdx = drag.hoveredSlotIdx;
+      if (targetIdx === null) {
+        armSuppressClickOn(drag.el);
+        return;
+      }
+
+      if (drag.kind === 'prep-slot' && drag.sourceSlotIdx !== null && targetIdx !== drag.sourceSlotIdx) {
+        const movedCard = BATTLE_CARD_BY_ID[game.formation[drag.sourceSlotIdx]];
+        game = swapRunSlots(game, drag.sourceSlotIdx, targetIdx);
+        ui.inspectedPrepSlot = targetIdx;
+        audio.playSwap();
+        render();
+        announceLive(`已将「${movedCard.shortName}」换到第 ${targetIdx + 1} 号位`);
+        return;
+      }
+
+      if (drag.kind === 'draft-offer' && drag.offerCardId) {
+        const incoming = BATTLE_CARD_BY_ID[drag.offerCardId];
+        const outgoing = BATTLE_CARD_BY_ID[game.formation[targetIdx]];
+        ui.draftMode = 'swap';
+        ui.draftUpgradeCardId = null;
+        ui.draftOfferCardId = drag.offerCardId;
+        ui.draftReplaceSlotIdx = targetIdx;
+        ui.inspectedDraftCardId = drag.offerCardId;
+        ui.inspectedDraftLabel = '候选新卡';
+        audio.playSwap();
+        render();
+        announceLive(`已将「${incoming.shortName}」拖入第 ${targetIdx + 1} 号位替换「${outgoing.shortName}」`);
+        return;
+      }
+
+      if (drag.kind === 'draft-staged' && drag.sourceSlotIdx !== null && targetIdx !== drag.sourceSlotIdx) {
+        ui.draftReplaceSlotIdx = targetIdx;
+        audio.playSwap();
+        render();
+        announceLive(`已将待替换槽位改到第 ${targetIdx + 1} 号位`);
+        return;
+      }
+
+      armSuppressClickOn(drag.el);
+    },
+    { signal }
+  );
+
+  document.addEventListener(
+    'pointercancel',
+    (e) => {
+      if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+      cancelActiveDrag(false);
+    },
+    { signal }
+  );
+
+  document.addEventListener(
     'click',
     async (e) => {
       const rawTarget = e.target as HTMLElement | null;
+      if (suppressClickTarget) {
+        const blockedEl = suppressClickTarget;
+        suppressClickTarget = null;
+        if (rawTarget && blockedEl.contains(rawTarget)) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+      }
       if (!rawTarget) return;
       const actionEl = rawTarget.closest<HTMLElement>('[data-battle-action]');
       if (!actionEl) return;
@@ -1693,7 +2045,6 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         audio.playSwap();
         game = chooseStarterPack(game, ui.selectedStarterPackId);
         ui.selectedStarterPackId = null;
-        ui.selectedPrepSwapSlot = null;
         ui.inspectedPrepSlot = 0;
         render();
         return;
@@ -1702,24 +2053,13 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       if (action === 'pick-prep-slot') {
         const idx = Number.parseInt(actionEl.dataset.battleSlotIndex || '', 10);
         if (!Number.isInteger(idx) || idx < 0 || idx > 5) return;
+        audio.playTap();
         ui.inspectedPrepSlot = idx;
-        if (ui.selectedPrepSwapSlot === null) {
-          audio.playTap();
-          ui.selectedPrepSwapSlot = idx;
-        } else if (ui.selectedPrepSwapSlot === idx) {
-          audio.playTap();
-          ui.selectedPrepSwapSlot = null;
-        } else {
-          audio.playSwap();
-          game = swapRunSlots(game, ui.selectedPrepSwapSlot, idx);
-          ui.selectedPrepSwapSlot = null;
-        }
         render();
         return;
       }
 
       if (action === 'start-battle') {
-        ui.selectedPrepSwapSlot = null;
         game = startNightBattle(game);
         const bossId: BossId =
           game.night === 1 ? 'boss_1' : game.night === 2 ? 'boss_2' : 'boss_3';
@@ -1736,7 +2076,6 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
 
       if (action === 'retry-prep') {
         game = retryNightPrep(game);
-        ui.selectedPrepSwapSlot = null;
         ui.inspectedPrepSlot = 0;
         render();
         return;
@@ -1752,7 +2091,6 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       if (action === 'rollback-draft') {
         game = rollbackToPreviousDraft(game);
         resetDraftUi();
-        ui.selectedPrepSwapSlot = null;
         render();
         return;
       }
@@ -1773,9 +2111,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       if (action === 'pick-draft-offer') {
         const cid = (actionEl.dataset.battleOfferCard || null) as BattleCardId | null;
         if (!cid || !BATTLE_CARD_BY_ID[cid]) return;
-        ui.draftMode = 'swap';
-        ui.draftUpgradeCardId = null;
-        ui.draftOfferCardId = ui.draftOfferCardId === cid ? null : cid;
+        audio.playTap();
         ui.inspectedDraftCardId = cid;
         ui.inspectedDraftLabel = '候选新卡';
         render();
@@ -1786,13 +2122,11 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         const idx = Number.parseInt(actionEl.dataset.battleSlotIndex || '', 10);
         const cid = (actionEl.dataset.battleCardId || null) as BattleCardId | null;
         if (!Number.isInteger(idx) || idx < 0 || idx > 5 || !cid) return;
+        audio.playTap();
         ui.inspectedDraftCardId = cid;
         ui.inspectedDraftLabel = `现役 #${idx + 1}`;
         if (ui.draftMode === 'upgrade') {
           ui.draftUpgradeCardId = ui.draftUpgradeCardId === cid ? null : cid;
-        } else {
-          ui.draftMode = 'swap';
-          ui.draftReplaceSlotIdx = ui.draftReplaceSlotIdx === idx ? null : idx;
         }
         render();
         return;
@@ -1846,7 +2180,6 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           return;
         }
         resetDraftUi();
-        ui.selectedPrepSwapSlot = null;
         ui.inspectedPrepSlot = 0;
         render();
         return;
@@ -1858,7 +2191,6 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         ui.showSeedSheet = false;
         ui.showDeviceSheet = false;
         ui.selectedStarterPackId = null;
-        ui.selectedPrepSwapSlot = null;
         ui.inspectedPrepSlot = 0;
         ui.playback = null;
         resetDraftUi();
@@ -1877,7 +2209,6 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         ui.showSeedSheet = false;
         ui.showDeviceSheet = false;
         ui.selectedStarterPackId = null;
-        ui.selectedPrepSwapSlot = null;
         ui.inspectedPrepSlot = 0;
         ui.playback = null;
         resetDraftUi();
@@ -1890,7 +2221,17 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   render();
 
   return () => {
+    cancelActiveDrag(false);
     clearPlaybackTimer();
+    if (suppressClickTimer !== null) {
+      window.clearTimeout(suppressClickTimer);
+      suppressClickTimer = null;
+    }
+    if (liveClearTimer !== null) {
+      window.clearTimeout(liveClearTimer);
+      liveClearTimer = null;
+    }
+    liveRegionEl.remove();
     audio.dispose();
     controller.abort();
     appRoot.className = '';

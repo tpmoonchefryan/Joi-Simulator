@@ -984,6 +984,23 @@ async function runBattleV42Verification(browser, baseUrl, watcherState) {
     await page.waitForSelector('[data-battle-start-draft]');
   };
 
+  const dragBetween = async (page, srcSelector, dstSelector) => {
+    const src = page.locator(srcSelector).first();
+    const dst = page.locator(dstSelector).first();
+    const sb = await src.boundingBox();
+    const db = await dst.boundingBox();
+    assert.ok(sb && db, `dragBetween missing box for ${srcSelector} -> ${dstSelector}`);
+    const sx = sb.x + sb.width * 0.35;
+    const sy = sb.y + sb.height * 0.5;
+    const dx = db.x + db.width * 0.35;
+    const dy = db.y + db.height * 0.5;
+    await page.mouse.move(sx, sy);
+    await page.mouse.down();
+    await page.mouse.move(sx + (dx - sx) * 0.4, sy + (dy - sy) * 0.4, { steps: 4 });
+    await page.mouse.move(dx, dy, { steps: 6 });
+    await page.mouse.up();
+  };
+
   const reorderFormation = async (page, targetFormation) => {
     const readOrder = () =>
       page.evaluate(() =>
@@ -997,8 +1014,11 @@ async function runBattleV42Verification(browser, baseUrl, watcherState) {
       if (current[i] === targetFormation[i]) continue;
       const j = current.indexOf(targetFormation[i], i + 1);
       assert.ok(j > i, `Cannot find ${targetFormation[i]} at >=${i} in ${JSON.stringify(current)}`);
-      await page.click(`[data-battle-action="pick-prep-slot"][data-battle-slot-index="${i}"]`);
-      await page.click(`[data-battle-action="pick-prep-slot"][data-battle-slot-index="${j}"]`);
+      await dragBetween(
+        page,
+        `[data-battle-action="pick-prep-slot"][data-battle-slot-index="${j}"]`,
+        `[data-battle-action="pick-prep-slot"][data-battle-slot-index="${i}"]`
+      );
       current = await readOrder();
     }
     assert.deepEqual(current, targetFormation);
@@ -1035,9 +1055,20 @@ async function runBattleV42Verification(browser, baseUrl, watcherState) {
     assert.ok(prepBoxes.g && prepBoxes.insp && prepBoxes.cta, `${labelBase}: prep grid/inspector/CTA missing`);
     assert.ok(prepBoxes.insp.bottom <= vp.height + 1 && prepBoxes.cta.bottom <= vp.height + 1, `${labelBase}: prep bottom overflow`);
 
-    // Verify clean O6 Detail Sheet + Error Report Clipboard Fallback + Escape focus restore
+    // Verify click-only-inspect in Prep (clicking 2 different slots must NOT swap them) + O6 Detail Sheet + Clipboard Fallback
+    const prepOrderBeforeClicks = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-battle-action="pick-prep-slot"]'))
+        .sort((a, b) => Number(a.getAttribute('data-battle-slot-index')) - Number(b.getAttribute('data-battle-slot-index')))
+        .map((el) => el.getAttribute('data-battle-card-id'))
+    );
+    await page.click('[data-battle-action="pick-prep-slot"][data-battle-slot-index="1"]');
     await page.click('[data-battle-action="pick-prep-slot"][data-battle-slot-index="3"]');
-    await page.click('[data-battle-action="pick-prep-slot"][data-battle-slot-index="3"]');
+    const prepOrderAfterClicks = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-battle-action="pick-prep-slot"]'))
+        .sort((a, b) => Number(a.getAttribute('data-battle-slot-index')) - Number(b.getAttribute('data-battle-slot-index')))
+        .map((el) => el.getAttribute('data-battle-card-id'))
+    );
+    assert.deepEqual(prepOrderAfterClicks, prepOrderBeforeClicks, `${labelBase}: clicking prep slots must ONLY inspect, never swap`);
     await page.click('[data-focus-key="prep-info-story_01"]');
     const sheetInfo = await page.evaluate(() => {
       const sheet = document.querySelector('[data-battle-detail-sheet]');
@@ -1116,11 +1147,18 @@ async function runBattleV42Verification(browser, baseUrl, watcherState) {
     const offers1 = await page.evaluate(() =>
       Array.from(document.querySelectorAll('[data-battle-offer-card]')).map((el) => el.getAttribute('data-battle-offer-card'))
     );
+    // Click candidate & active slot -> MUST only inspect, NOT select swap
     await page.click('[data-battle-offer-card="story_11"]');
+    assert.equal(await page.getAttribute('[data-battle-draft-inspector]', 'data-inspected-card-id'), 'story_11');
     await page.click('[data-battle-draft-slot="2"]');
     const inspectedAfterSlot2 = await page.getAttribute('[data-battle-draft-inspector]', 'data-inspected-card-id');
     const slot2CardId = await page.getAttribute('[data-battle-draft-slot="2"]', 'data-battle-card-id');
     assert.equal(inspectedAfterSlot2, slot2CardId, `${labelBase}: clicking active hand slot in draft must update bottom effect inspector`);
+    assert.equal(await page.locator('[data-battle-draft-screen="card"] .is-selected').count(), 0, `${labelBase}: clicking in swap draft must NOT select`);
+    assert.equal(await page.locator('[data-battle-action="draft-next-step"]').isDisabled(), true, `${labelBase}: CTA stays disabled until dragged`);
+    // Drag candidate card onto active slot #3 (index 2) to stage swap
+    await dragBetween(page, '[data-battle-offer-card="story_11"]', '[data-draft-drop-slot="2"]');
+    await assertBattleClean(page, vp, `${labelBase}:p1_draft1_card_staged`);
     await page.click('[data-battle-action="draft-next-step"]');
     await page.waitForSelector('[data-battle-draft-screen="device"]');
     await assertBattleClean(page, vp, `${labelBase}:p1_draft1_device`);
@@ -1156,8 +1194,7 @@ async function runBattleV42Verification(browser, baseUrl, watcherState) {
       Array.from(document.querySelectorAll('[data-battle-offer-card]')).map((el) => el.getAttribute('data-battle-offer-card'))
     );
     assert.deepEqual(offers1AfterRollback, offers1, `${labelBase}: N2 rollback must restore identical card offers`);
-    await page.click('[data-battle-offer-card="story_11"]');
-    await page.click('[data-battle-draft-slot="2"]');
+    await dragBetween(page, '[data-battle-offer-card="story_11"]', '[data-draft-drop-slot="2"]');
     await page.click('[data-battle-action="draft-next-step"]');
     const devOffers1AfterRollback = await page.evaluate(() =>
       Array.from(document.querySelectorAll('[data-battle-device-offer]')).map((el) => el.getAttribute('data-battle-device-offer'))
@@ -1175,8 +1212,7 @@ async function runBattleV42Verification(browser, baseUrl, watcherState) {
     await page.waitForSelector('[data-battle-outcome="night2_victory"]');
     await page.click('[data-battle-action="go-draft"]');
     await page.waitForSelector('[data-battle-draft-screen="card"]');
-    await page.click('[data-battle-offer-card="story_07"]');
-    await page.click('[data-battle-draft-slot="2"]');
+    await dragBetween(page, '[data-battle-offer-card="story_07"]', '[data-draft-drop-slot="2"]');
     await page.click('[data-battle-action="draft-next-step"]');
     await page.click('[data-battle-device-offer="dev_05"]');
     await page.click('[data-battle-action="confirm-draft"]');
@@ -1229,8 +1265,7 @@ async function runBattleV42Verification(browser, baseUrl, watcherState) {
     const offers2 = await page.evaluate(() =>
       Array.from(document.querySelectorAll('[data-battle-offer-card]')).map((el) => el.getAttribute('data-battle-offer-card'))
     );
-    await page.click('[data-battle-offer-card="story_14"]');
-    await page.click('[data-battle-draft-slot="2"]');
+    await dragBetween(page, '[data-battle-offer-card="story_14"]', '[data-draft-drop-slot="2"]');
     await page.click('[data-battle-action="draft-next-step"]');
     await page.click('[data-battle-device-offer="dev_05"]');
     await page.click('[data-battle-action="confirm-draft"]');
@@ -1247,8 +1282,7 @@ async function runBattleV42Verification(browser, baseUrl, watcherState) {
       Array.from(document.querySelectorAll('[data-battle-offer-card]')).map((el) => el.getAttribute('data-battle-offer-card'))
     );
     assert.deepEqual(offers2AfterRollback, offers2, `${labelBase}: N3 rollback must restore identical card offers`);
-    await page.click('[data-battle-offer-card="story_14"]');
-    await page.click('[data-battle-draft-slot="2"]');
+    await dragBetween(page, '[data-battle-offer-card="story_14"]', '[data-draft-drop-slot="2"]');
     await page.click('[data-battle-action="draft-next-step"]');
     await page.click('[data-battle-device-offer="dev_05"]');
     await page.click('[data-battle-action="confirm-draft"]');
