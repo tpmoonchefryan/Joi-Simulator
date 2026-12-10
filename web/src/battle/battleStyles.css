@@ -481,6 +481,13 @@ button {
   box-shadow: 0 0 0 1px rgba(147, 197, 253, 0.55);
 }
 
+.battle-offer-card.is-kbd-armed {
+  border-style: dashed;
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.16);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+}
+
 .battle-sr-only {
   position: fixed;
   width: 1px;

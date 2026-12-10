@@ -73,6 +73,7 @@ interface BattleUiState {
   draftOfferCardId: BattleCardId | null;
   draftReplaceSlotIdx: number | null;
   draftUpgradeCardId: BattleCardId | null;
+  draftKbdOfferId: BattleCardId | null;
   draftDeviceId: DeviceId | null;
   inspectedDraftCardId: BattleCardId | null;
   inspectedDraftLabel: string | null;
@@ -269,6 +270,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     draftOfferCardId: null,
     draftReplaceSlotIdx: null,
     draftUpgradeCardId: null,
+    draftKbdOfferId: null,
     draftDeviceId: null,
     inspectedDraftCardId: null,
     inspectedDraftLabel: null,
@@ -1032,17 +1034,18 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           const card = BATTLE_CARD_BY_ID[cid];
           const meta = ARCHETYPE_META[card.archetype];
           const isSel = ui.draftMode === 'swap' && ui.draftOfferCardId === cid && ui.draftReplaceSlotIdx !== null;
-          const isInsp = !isSel && ui.inspectedDraftCardId === cid && ui.inspectedDraftLabel === '候选新卡';
-          const targetSlotBadge = isSel && ui.draftReplaceSlotIdx !== null ? `→#${ui.draftReplaceSlotIdx + 1}` : '';
+          const isKbdArmed = ui.draftKbdOfferId === cid;
+          const isInsp = !isSel && !isKbdArmed && ui.inspectedDraftCardId === cid && ui.inspectedDraftLabel === '候选新卡';
+          const targetSlotBadge = isSel && ui.draftReplaceSlotIdx !== null ? `→#${ui.draftReplaceSlotIdx + 1}` : isKbdArmed ? '待换' : '';
           return `
-            <div class="battle-offer-card is-draggable ${isSel ? 'is-selected' : ''} ${isInsp ? 'is-inspected' : ''}" data-asset-slot="cardFrameVariant" data-route="${escapeHtml(card.archetype)}">
+            <div class="battle-offer-card is-draggable ${isSel ? 'is-selected' : ''} ${isKbdArmed ? 'is-kbd-armed' : ''} ${isInsp ? 'is-inspected' : ''}" data-asset-slot="cardFrameVariant" data-route="${escapeHtml(card.archetype)}">
               <button
                 type="button"
                 class="battle-offer-btn"
                 data-battle-action="pick-draft-offer"
                 data-battle-offer-card="${escapeHtml(cid)}"
-                aria-pressed="${isSel ? 'true' : 'false'}"
-                aria-label="候选新卡 ${escapeHtml(card.shortName)}，拖动到下方槽位换卡，点击查看效果"
+                aria-pressed="${isSel || isKbdArmed ? 'true' : 'false'}"
+                aria-label="候选新卡 ${escapeHtml(card.shortName)}，拖动到下方槽位换卡，键盘按 Enter 设为待换入卡，点击查看效果"
               >
                 <div class="battle-offer-top">
                   <span class="battle-tag-badge" data-asset-slot="routeBadgeSlot" data-route="${escapeHtml(card.archetype)}">${escapeHtml(meta.glyph + meta.shortLabel)}</span>
@@ -1068,14 +1071,18 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         .map((id, idx) => renderSlot6Card(id, idx, 'draft'))
         .join('');
 
+      const hasStagedSwap =
+        ui.draftMode === 'swap' &&
+        ui.draftOfferCardId !== null &&
+        ui.draftReplaceSlotIdx !== null;
       const canNext =
-        (ui.draftMode === 'swap' &&
-          ui.draftOfferCardId !== null &&
-          ui.draftReplaceSlotIdx !== null) ||
+        hasStagedSwap ||
         (ui.draftMode === 'upgrade' && ui.draftUpgradeCardId !== null);
 
       let guide = `拖上方候选新卡到下方槽位换卡，或选「现役卡 +${UPGRADE_DELTA}」；点击任意卡片仅查看效果：`;
-      if (ui.draftMode === 'swap') {
+      if (ui.draftKbdOfferId) {
+        guide = `键盘换卡：已选「${BATTLE_CARD_BY_ID[ui.draftKbdOfferId].shortName}」，请 Tab 聚焦下方槽位按 Enter 确认（Esc 取消）。`;
+      } else if (ui.draftMode === 'swap') {
         if (ui.draftOfferCardId && ui.draftReplaceSlotIdx !== null) {
           const oldCard = BATTLE_CARD_BY_ID[game.formation[ui.draftReplaceSlotIdx]];
           guide = `已拖入「${BATTLE_CARD_BY_ID[ui.draftOfferCardId].shortName}」替换 #${ui.draftReplaceSlotIdx + 1}「${oldCard.shortName}」（可重拖调整）。`;
@@ -1137,14 +1144,34 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
             <div class="battle-inspector-detail">${escapeHtml(inspCard.effectDetail)}</div>
           </div>
         </div>
-        <div class="battle-cta-row">
-          <button
-            type="button"
-            class="battle-btn-primary"
-            data-battle-action="draft-next-step"
-            ${canNext ? '' : 'disabled'}
-          >下一步：挑选直播设备 →</button>
-        </div>
+        ${
+          hasStagedSwap || ui.draftKbdOfferId
+            ? `
+              <div class="battle-cta-row is-dual">
+                <button
+                  type="button"
+                  class="battle-btn-secondary"
+                  data-battle-action="cancel-draft-swap"
+                >✕ 取消替换</button>
+                <button
+                  type="button"
+                  class="battle-btn-primary"
+                  data-battle-action="draft-next-step"
+                  ${canNext ? '' : 'disabled'}
+                >下一步：选设备 →</button>
+              </div>
+            `
+            : `
+              <div class="battle-cta-row">
+                <button
+                  type="button"
+                  class="battle-btn-primary"
+                  data-battle-action="draft-next-step"
+                  ${canNext ? '' : 'disabled'}
+                >下一步：挑选直播设备 →</button>
+              </div>
+            `
+        }
       `;
     }
 
@@ -1503,6 +1530,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     ui.draftOfferCardId = null;
     ui.draftReplaceSlotIdx = null;
     ui.draftUpgradeCardId = null;
+    ui.draftKbdOfferId = null;
     ui.draftDeviceId = null;
     ui.inspectedDraftCardId = null;
     ui.inspectedDraftLabel = null;
@@ -1597,6 +1625,72 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
             e.preventDefault();
             closeAuxSheet();
             return;
+          }
+          if (
+            (game.phase === 'post_night1_draft' || game.phase === 'post_night2_draft') &&
+            ui.draftStep === 'card' &&
+            ui.draftKbdOfferId
+          ) {
+            e.preventDefault();
+            const prevOffer = ui.draftKbdOfferId;
+            ui.draftKbdOfferId = null;
+            audio.playTap();
+            render();
+            focusSelector(`[data-battle-offer-card="${prevOffer}"]`);
+            announceLive('已取消键盘待换卡');
+            return;
+          }
+        }
+
+        // P1 Keyboard accessibility: Tab -> Enter on draft offer arms swap, Tab -> Enter on active slot confirms swap
+        if (
+          !hasOpenModal() &&
+          (game.phase === 'post_night1_draft' || game.phase === 'post_night2_draft') &&
+          ui.draftStep === 'card' &&
+          e.key === 'Enter'
+        ) {
+          const focused = document.activeElement as HTMLElement | null;
+          if (focused?.dataset?.battleAction === 'pick-draft-offer') {
+            const cid = (focused.dataset.battleOfferCard || null) as BattleCardId | null;
+            if (cid && BATTLE_CARD_BY_ID[cid]) {
+              e.preventDefault();
+              audio.playTap();
+              ui.inspectedDraftCardId = cid;
+              ui.inspectedDraftLabel = '候选新卡';
+              if (ui.draftKbdOfferId === cid) {
+                ui.draftKbdOfferId = null;
+                render();
+                focusSelector(`[data-battle-offer-card="${cid}"]`);
+                announceLive('已取消键盘待换入卡');
+              } else {
+                ui.draftKbdOfferId = cid;
+                render();
+                focusSelector(`[data-battle-offer-card="${cid}"]`);
+                announceLive(`已选中「${BATTLE_CARD_BY_ID[cid].shortName}」为键盘待换入卡，请按 Tab 聚焦下方槽位按 Enter 确认，Esc 取消`);
+              }
+              return;
+            }
+          }
+          if (focused?.dataset?.battleAction === 'pick-draft-active' && ui.draftKbdOfferId) {
+            const idx = Number.parseInt(focused.dataset.battleSlotIndex || '', 10);
+            if (Number.isInteger(idx) && idx >= 0 && idx <= 5) {
+              e.preventDefault();
+              const incomingId = ui.draftKbdOfferId;
+              const incoming = BATTLE_CARD_BY_ID[incomingId];
+              const outgoing = BATTLE_CARD_BY_ID[game.formation[idx]];
+              ui.draftMode = 'swap';
+              ui.draftUpgradeCardId = null;
+              ui.draftOfferCardId = incomingId;
+              ui.draftReplaceSlotIdx = idx;
+              ui.draftKbdOfferId = null;
+              ui.inspectedDraftCardId = incomingId;
+              ui.inspectedDraftLabel = '候选新卡';
+              audio.playSwap();
+              render();
+              focusSelector(`[data-battle-draft-slot="${idx}"]`);
+              announceLive(`已将「${incoming.shortName}」设为替换第 ${idx + 1} 号位「${outgoing.shortName}」`);
+              return;
+            }
           }
         }
 
@@ -1857,6 +1951,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         const outgoing = BATTLE_CARD_BY_ID[game.formation[targetIdx]];
         ui.draftMode = 'swap';
         ui.draftUpgradeCardId = null;
+        ui.draftKbdOfferId = null;
         ui.draftOfferCardId = drag.offerCardId;
         ui.draftReplaceSlotIdx = targetIdx;
         ui.inspectedDraftCardId = drag.offerCardId;
@@ -2098,6 +2193,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       if (action === 'draft-mode') {
         const mode = actionEl.dataset.draftMode === 'upgrade' ? 'upgrade' : 'swap';
         ui.draftMode = mode;
+        ui.draftKbdOfferId = null;
         if (mode === 'upgrade') {
           ui.draftOfferCardId = null;
           ui.draftReplaceSlotIdx = null;
@@ -2105,6 +2201,17 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           ui.draftUpgradeCardId = null;
         }
         render();
+        return;
+      }
+
+      if (action === 'cancel-draft-swap') {
+        audio.playTap();
+        ui.draftMode = null;
+        ui.draftOfferCardId = null;
+        ui.draftReplaceSlotIdx = null;
+        ui.draftKbdOfferId = null;
+        render();
+        announceLive('已取消待替换设置，恢复未预选状态');
         return;
       }
 

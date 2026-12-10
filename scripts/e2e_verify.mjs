@@ -1156,6 +1156,22 @@ async function runBattleV42Verification(browser, baseUrl, watcherState) {
     assert.equal(inspectedAfterSlot2, slot2CardId, `${labelBase}: clicking active hand slot in draft must update bottom effect inspector`);
     assert.equal(await page.locator('[data-battle-draft-screen="card"] .is-selected').count(), 0, `${labelBase}: clicking in swap draft must NOT select`);
     assert.equal(await page.locator('[data-battle-action="draft-next-step"]').isDisabled(), true, `${labelBase}: CTA stays disabled until dragged`);
+    // P1 Keyboard accessibility: Tab/focus offer -> Enter arms -> Esc cancels -> Enter arms -> focus active slot -> Enter confirms swap
+    await page.focus('[data-battle-offer-card="story_11"]');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('.battle-offer-card.is-kbd-armed').count(), 1, `${labelBase}: Enter on focused offer must arm keyboard swap`);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.battle-offer-card.is-kbd-armed').count(), 0, `${labelBase}: Escape must cancel keyboard pending swap`);
+    await page.focus('[data-battle-offer-card="story_11"]');
+    await page.keyboard.press('Enter');
+    await page.focus('[data-battle-draft-slot="2"]');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('[data-battle-action="draft-next-step"]').isDisabled(), false, `${labelBase}: keyboard Enter on active slot must stage swap`);
+    await assertBattleClean(page, vp, `${labelBase}:p1_draft1_card_kbd_staged`);
+    // P2 Cancel staged swap button restores 0 pre-selection cleanly
+    await page.click('[data-battle-action="cancel-draft-swap"]');
+    assert.equal(await page.locator('[data-battle-draft-screen="card"] .is-selected').count(), 0, `${labelBase}: cancel-draft-swap must restore 0 selection`);
+    assert.equal(await page.locator('[data-battle-action="draft-next-step"]').isDisabled(), true, `${labelBase}: CTA must disable after cancel-draft-swap`);
     // Drag candidate card onto active slot #3 (index 2) to stage swap
     await dragBetween(page, '[data-battle-offer-card="story_11"]', '[data-draft-drop-slot="2"]');
     await assertBattleClean(page, vp, `${labelBase}:p1_draft1_card_staged`);

@@ -21,6 +21,8 @@ playwright/.cache/
 
 # Environment, logs & local runtime state
 .env*
+.dev.vars*
+.wrangler/
 *.log
 npm-debug.log*
 .ether/
