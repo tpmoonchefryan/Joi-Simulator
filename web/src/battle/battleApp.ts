@@ -1,6 +1,7 @@
 import './battleStyles.css';
 import { escapeHtml } from '../assets/assetRegistry.ts';
 import { buildQuoteErrorReport, getBilibiliJumpInfo } from '../lib/quoteCompliance.ts';
+import { BattleAudioSynth } from './battleAudio.ts';
 import {
   BATTLE_CARD_BY_ID,
   BATTLE_DISCLAIMER_NOTE,
@@ -32,8 +33,6 @@ import type {
 } from './battleTypes.ts';
 import type { ToyDanmaku } from '../toy/toyData.ts';
 
-const MUTE_STORAGE_KEY = 'joi_battle_muted_v1';
-
 interface PlaybackSnapshot {
   cursor: number;
   round: 1 | 2;
@@ -49,6 +48,8 @@ interface PlaybackSnapshot {
   incomingCombo: number;
   incomingTargetSlot: number | null;
   finisherShake: boolean;
+  yawnRipple: boolean;
+  barrageFlash: boolean;
   yawnWarningText: string | null;
   fxPills: Array<{ kind: string; fx: string; text: string }>;
   danmaku: Array<{ id: string; round: 1 | 2; text: string }>;
@@ -71,25 +72,43 @@ interface BattleUiState {
 
 function renderBossSvg(bossId: BossId, state: string): string {
   if (bossId === 'boss_cold') {
-    const crackOpacity = state === 'hit' || state === 'defeated' ? '1' : '0.25';
+    const crackOpacity = state === 'hit' || state === 'defeated' ? '1' : '0.28';
+    const frostHalo = state === 'telegraphed' ? '0.95' : '0.45';
     return `
-      <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">
-        <rect x="10" y="14" width="44" height="36" rx="8" fill="#10223b" stroke="#60a5fa" stroke-width="2.5"/>
+      <svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true">
+        <defs>
+          <linearGradient id="coldGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#17345b"/>
+            <stop offset="100%" stop-color="#0c1b33"/>
+          </linearGradient>
+        </defs>
+        <circle cx="32" cy="34" r="26" fill="none" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="3 4" opacity="${frostHalo}"/>
+        <rect x="11" y="15" width="42" height="35" rx="9" fill="url(#coldGrad)" stroke="#60a5fa" stroke-width="2.4"/>
         <path d="M18 25h28M18 32h28" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round"/>
-        <path d="M22 40c3 3 6-3 10 0s7-3 10 0" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
-        <path d="M16 10l6 6M48 10l-6 6M32 7v7" stroke="#bae6fd" stroke-width="2" stroke-linecap="round"/>
-        <path d="M24 20l6 10-5 7" fill="none" stroke="#f8fafc" stroke-width="1.8" opacity="${crackOpacity}"/>
+        <circle cx="24" cy="21" r="2.2" fill="#bae6fd"/>
+        <circle cx="40" cy="21" r="2.2" fill="#bae6fd"/>
+        <path d="M21 40c3 3.5 6-3.5 11 0s8-3.5 11 0" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M15 9l6 6M49 9l-6 6M32 6v8" stroke="#bae6fd" stroke-width="2" stroke-linecap="round"/>
+        <path d="M25 18l5 11-5 8 7 6" fill="none" stroke="#f8fafc" stroke-width="1.8" opacity="${crackOpacity}"/>
       </svg>
     `;
   }
-  const ringOpacity = state === 'telegraphed' ? '0.95' : '0.35';
+  const ringOpacity = state === 'telegraphed' ? '0.98' : '0.35';
+  const shatterOpacity = state === 'hit' || state === 'defeated' ? '0.95' : '0.2';
   return `
-    <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">
-      <circle cx="32" cy="34" r="20" fill="#1e1638" stroke="#c084fc" stroke-width="2.5"/>
-      <path d="M37 21a12 12 0 1 0 11 16 10 10 0 1 1-11-16z" fill="#e9d5ff" opacity="0.9"/>
-      <path d="M32 34V25M32 34l6 4" stroke="#f472b6" stroke-width="2.4" stroke-linecap="round"/>
-      <circle cx="32" cy="34" r="26" fill="none" stroke="#a855f7" stroke-width="1.8" stroke-dasharray="4 4" opacity="${ringOpacity}"/>
-      <text x="45" y="16" fill="#ddd6fe" font-size="10" font-weight="bold">zZ</text>
+    <svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true">
+      <defs>
+        <linearGradient id="sleepGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#2c1b4d"/>
+          <stop offset="100%" stop-color="#15102b"/>
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="34" r="25" fill="none" stroke="#a855f7" stroke-width="1.8" stroke-dasharray="4 4" opacity="${ringOpacity}"/>
+      <circle cx="32" cy="34" r="19.5" fill="url(#sleepGrad)" stroke="#c084fc" stroke-width="2.4"/>
+      <path d="M36 21a11 11 0 1 0 10 15 9 9 0 1 1-10-15z" fill="#e9d5ff" opacity="0.92"/>
+      <path d="M32 34v-9M32 34l7 4" stroke="#f472b6" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M23 43l5-4 4 4 6-5" fill="none" stroke="#f9a8d4" stroke-width="1.7" opacity="${shatterOpacity}"/>
+      <text x="44" y="16" fill="#ddd6fe" font-size="10" font-weight="bold">03:00</text>
     </svg>
   `;
 }
@@ -98,27 +117,27 @@ function getEventDelayMs(ev: BattleEvent, speed: 1 | 2): number {
   const factor = speed === 2 ? 0.5 : 1;
   switch (ev.type) {
     case 'round_start':
-      return Math.round(220 * factor);
+      return Math.round(240 * factor);
     case 'slot_start':
-      return Math.round(280 * factor);
+      return Math.round(290 * factor);
     case 'buff_consumed':
     case 'boss1_chill':
-      return Math.round(240 * factor);
+      return Math.round(260 * factor);
     case 'main_attack':
-      return Math.round((ev.finisherDouble ? 520 : 420) * factor);
+      return Math.round((ev.finisherDouble ? 540 : 420) * factor);
     case 'danmaku_burst':
-      return Math.round(320 * factor);
-    case 'barrage_attack':
       return Math.round(360 * factor);
+    case 'barrage_attack':
+      return Math.round(380 * factor);
     case 'state_updated':
-      return Math.round(220 * factor);
+      return Math.round(240 * factor);
     case 'echo_retrigger':
-      return Math.round(480 * factor);
+      return Math.round(500 * factor);
     case 'yawn_warning':
       return Math.round(500 * factor);
     case 'yawn_blocked':
     case 'yawn_hit':
-      return Math.round(440 * factor);
+      return Math.round(450 * factor);
     case 'battle_end':
       return Math.round(450 * factor);
   }
@@ -128,13 +147,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   appRoot.className = 'battle-root-mode';
   const controller = new AbortController();
   const { signal } = controller;
-
-  let initialMuted = false;
-  try {
-    initialMuted = window.localStorage.getItem(MUTE_STORAGE_KEY) === '1';
-  } catch {
-    initialMuted = false;
-  }
+  const audio = new BattleAudioSynth();
 
   let game: BattleRunState = createInitialRunState();
   let playbackTimerId: number | null = null;
@@ -148,7 +161,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     rewardSlotIdx: null,
     rewardUpgradeId: null,
     speed: 1,
-    muted: initialMuted,
+    muted: audio.isMuted(),
     detailCardId: null,
     errorReportCardId: null,
     errorNote: '',
@@ -186,6 +199,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     incomingCombo: 0,
     incomingTargetSlot: null,
     finisherShake: false,
+    yawnRipple: false,
+    barrageFlash: false,
     yawnWarningText: null,
     fxPills: [],
     danmaku: [],
@@ -194,6 +209,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   const applyEventToPlayback = (pb: PlaybackSnapshot, ev: BattleEvent) => {
     pb.bossState = 'idle';
     pb.finisherShake = false;
+    pb.yawnRipple = false;
+    pb.barrageFlash = false;
     pb.echoTargetSlot = null;
 
     switch (ev.type) {
@@ -202,6 +219,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         pb.doneSlots = new Set<number>();
         pb.activeSlot = null;
         pb.yawnWarningText = null;
+        pb.danmaku = [];
         pb.fxPills = [{ kind: 'is-dmg', fx: 'round-start', text: `第 ${ev.round}/2 轮开播` }];
         break;
       case 'slot_start':
@@ -210,6 +228,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         pb.yawnWarningText = null;
         pb.fxPills = [];
         pb.danmaku = [];
+        audio.playSlotActivate(ev.slot);
         break;
       case 'buff_consumed':
         pb.combo = ev.comboAfterConsume;
@@ -228,6 +247,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           fx: 'boss1-chill',
           text: '❄️ 开场冷气压：本槽主伤减半',
         });
+        audio.playColdChill();
         break;
       case 'main_attack':
         pb.bossHp = ev.bossHpAfter;
@@ -239,12 +259,14 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
             fx: 'finisher-double',
             text: `⚡ 高光暴击 ×2！-${ev.dmg}`,
           });
+          audio.playFinisherDouble();
         } else {
           pb.fxPills.push({
             kind: 'is-dmg',
             fx: 'float-dmg',
             text: `💥 -${ev.dmg}`,
           });
+          audio.playHit(pb.combo);
         }
         break;
       case 'danmaku_burst':
@@ -257,11 +279,13 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       case 'barrage_attack':
         pb.bossHp = ev.bossHpAfter;
         pb.bossState = ev.bossHpAfter === 0 ? 'defeated' : 'hit';
+        pb.barrageFlash = true;
         pb.fxPills.push({
           kind: 'is-gold',
           fx: 'barrage-darts',
-          text: `🎯 捡弹幕追击 -${ev.dmg}`,
+          text: `🎯 捡弹幕飞矢追击 -${ev.dmg}`,
         });
+        audio.playBarrage();
         break;
       case 'state_updated':
         pb.mood = ev.moodAfter;
@@ -280,27 +304,39 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
                 ? `🔥 铺垫充能 → #${pb.incomingTargetSlot} (+${ev.queuedNextDmg}伤)`
                 : `🔥 铺垫充能 → #${pb.incomingTargetSlot} (+${ev.queuedNextCombo.toFixed(1)}×)`,
           });
+          audio.playChainCharge();
         }
         break;
       case 'echo_retrigger':
         pb.bossHp = ev.bossHpAfter;
         pb.bossState = ev.bossHpAfter === 0 ? 'defeated' : 'hit';
         pb.echoTargetSlot = ev.targetSlot;
-        pb.fxPills.push({
-          kind: 'is-echo',
-          fx: 'echo-loop',
-          text: `↺ 回响联动 #${ev.targetSlot} -${ev.dmg}`,
-        });
-        pb.fxPills.push({
-          kind: 'is-echo',
-          fx: 'echo-bubble',
-          text: '🔁 回响复发！',
-        });
+        pb.danmaku = [];
+        pb.fxPills = [
+          {
+            kind: 'is-echo',
+            fx: 'echo-loop',
+            text: `↺ 回响联动 #${ev.targetSlot}`,
+          },
+          {
+            kind: 'is-echo',
+            fx: 'echo-bubble',
+            text: '🔁 回响复发！',
+          },
+          {
+            kind: 'is-dmg',
+            fx: 'float-dmg',
+            text: `💥 -${ev.dmg}`,
+          },
+        ];
+        audio.playEchoRetrigger();
         break;
       case 'yawn_warning':
         pb.bossState = 'telegraphed';
         pb.yawnWarningText = ev.text;
+        pb.danmaku = [];
         pb.fxPills = [{ kind: 'is-yawn', fx: 'yawn-warning', text: ev.text }];
+        audio.playYawnWarning();
         break;
       case 'yawn_blocked':
         pb.yawnWarningText = null;
@@ -311,12 +347,14 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           {
             kind: 'is-shield',
             fx: 'shield-counter',
-            text: `🛡️ 水瓶盾碎裂挡下哈欠波！倍率反升至 ×${ev.comboAfter.toFixed(1)}`,
+            text: `🛡️ 水瓶盾碎裂挡下哈欠波！倍率反升 +0.5× → ×${ev.comboAfter.toFixed(1)}`,
           },
         ];
+        audio.playShieldCounter();
         break;
       case 'yawn_hit':
         pb.yawnWarningText = null;
+        pb.yawnRipple = true;
         pb.mood = ev.moodAfter;
         pb.combo = ev.comboAfter;
         pb.fxPills = [
@@ -326,16 +364,21 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
             text: '💤 哈欠波命中！气氛重置回 安静 ×1.0',
           },
         ];
+        audio.playYawnHit();
         break;
       case 'battle_end':
         pb.activeSlot = null;
         pb.bossState = ev.win ? 'defeated' : 'idle';
+        if (ev.win) audio.playVictory();
+        else audio.playDefeat();
         break;
     }
   };
 
   const finishPlaybackNow = () => {
     clearPlaybackTimer();
+    if (game.lastResult?.win) audio.playVictory();
+    else if (game.lastResult) audio.playDefeat();
     ui.playback = null;
     game = completeBattlePlayback(game);
     render();
@@ -551,8 +594,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           data-battle-action="${actionName}"
           data-battle-slot-index="${slotIndex}"
           data-battle-card-id="${escapeHtml(card.id)}"
-          ${mode === 'reward' && ui.rewardMode === 'upgrade' ? `data-battle-upgrade-card="${escapeHtml(card.id)}"` : ''}
-          ${mode === 'reward' ? `data-battle-reward-slot="${slotIndex}"` : ''}
+          ${mode === 'reward' ? `data-battle-reward-slot="${slotIndex}" data-battle-upgrade-card="${escapeHtml(card.id)}"` : ''}
           aria-pressed="${ariaPressed}"
           ${mode === 'battle' ? 'disabled' : ''}
         >
@@ -645,10 +687,12 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       `
       : '';
 
+    const yawnClass = pb?.yawnWarningText ? 'is-yawn-active' : '';
+
     return `
       ${renderBossPanel()}
       <div class="battle-main">
-        <div class="battle-fx-stage">
+        <div class="battle-fx-stage ${yawnClass}">
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#93c5fd;font-weight:700;">
             <span>自动连携回放中 · ${escapeHtml(roundText)}</span>
             <span>点击「⏩ 快进」可直达结算</span>
@@ -752,11 +796,11 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
               data-battle-pool="${escapeHtml(card.id)}"
               aria-pressed="${isSel ? 'true' : 'false'}"
             >
-              <div class="battle-pool-name">${escapeHtml(card.shortName)}</div>
-              <div style="display:flex;align-items:center;gap:4px;">
+              <div class="battle-pool-top-row">
                 <span class="battle-tag-badge" data-asset-slot="routeBadgeSlot" data-route="${escapeHtml(card.tag)}">${escapeHtml(card.tagLabel)}</span>
                 <span class="battle-dmg-badge">${card.baseDmg}</span>
               </div>
+              <div class="battle-pool-name">${escapeHtml(card.shortName)}</div>
               <div class="battle-card-sub">${escapeHtml(card.chainHint)}</div>
             </button>
             <button
@@ -957,10 +1001,16 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       bodyHtml = renderOutcomeScreen();
     }
 
-    const shakeClass = ui.playback?.finisherShake ? 'is-finisher-shake' : '';
+    const fxClasses = [
+      ui.playback?.finisherShake ? 'is-finisher-shake' : '',
+      ui.playback?.yawnRipple ? 'is-yawn-ripple' : '',
+      ui.playback?.barrageFlash ? 'is-barrage-flash' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
 
     appRoot.innerHTML = `
-      <main class="battle-shell ${shakeClass}" data-battle-night="${game.night}">
+      <main class="battle-shell ${fxClasses}" data-battle-night="${game.night}">
         ${renderHud()}
         ${bodyHtml}
       </main>
@@ -1064,6 +1114,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         e.stopPropagation();
         const cardId = (actionEl.dataset.cardId || null) as BattleCardId | null;
         if (cardId && BATTLE_CARD_BY_ID[cardId]) {
+          audio.playTap();
           const fk = actionEl.dataset.focusKey;
           detailReturnFocusSelector = fk
             ? `[data-focus-key="${fk}"]`
@@ -1076,11 +1127,13 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'close-detail') {
+        audio.playTap();
         closeDetailSheet();
         return;
       }
 
       if (action === 'open-error-report') {
+        audio.playTap();
         errorReturnFocusSelector =
           '[data-battle-detail-sheet] [data-battle-action="open-error-report"]';
         ui.errorReportCardId = (actionEl.dataset.cardId || ui.detailCardId) as BattleCardId | null;
@@ -1092,6 +1145,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'close-error-report') {
+        audio.playTap();
         closeErrorSheet();
         return;
       }
@@ -1128,12 +1182,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'toggle-mute') {
-        ui.muted = !ui.muted;
-        try {
-          window.localStorage.setItem(MUTE_STORAGE_KEY, ui.muted ? '1' : '0');
-        } catch {
-          // Ignore storage error
-        }
+        ui.muted = audio.toggleMute();
         render();
         return;
       }
@@ -1141,6 +1190,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       if (action === 'set-speed') {
         const sp = actionEl.dataset.battleSpeed === '2' ? 2 : 1;
         ui.speed = sp;
+        audio.playTap();
         render();
         return;
       }
@@ -1150,17 +1200,21 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         if (!Number.isInteger(idx) || idx < 0 || idx > 3) return;
         if (ui.selectedPrepSlot === null) {
           ui.selectedPrepSlot = idx;
+          audio.playTap();
         } else if (ui.selectedPrepSlot === idx) {
           ui.selectedPrepSlot = null;
+          audio.playTap();
         } else {
           game = swapFormationSlots(game, ui.selectedPrepSlot, idx);
           ui.selectedPrepSlot = null;
+          audio.playSwap();
         }
         render();
         return;
       }
 
       if (action === 'start-battle') {
+        audio.playTap();
         ui.selectedPrepSlot = null;
         game = startBattle(game);
         ui.playback = initPlaybackSnapshot(game.night === 1 ? 'boss_cold' : 'boss_sleep');
@@ -1175,6 +1229,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'retry-prep') {
+        audio.playTap();
         game = retryCurrentNightPrep(game);
         ui.selectedPrepSlot = null;
         render();
@@ -1182,6 +1237,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'go-reward') {
+        audio.playTap();
         game = proceedToPostNight1Reward(game);
         ui.rewardMode = null;
         ui.rewardPoolId = null;
@@ -1192,6 +1248,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'rollback-reward') {
+        audio.playSwap();
         game = returnToPostNight1RewardWithRollback(game);
         ui.rewardMode = null;
         ui.rewardPoolId = null;
@@ -1203,6 +1260,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'reward-mode') {
+        audio.playTap();
         const mode = actionEl.dataset.rewardMode === 'upgrade' ? 'upgrade' : 'swap';
         ui.rewardMode = mode;
         if (mode === 'upgrade') {
@@ -1218,6 +1276,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       if (action === 'pick-reward-pool') {
         const poolId = (actionEl.dataset.battlePool || null) as BattleCardId | null;
         if (!poolId || !BATTLE_CARD_BY_ID[poolId]) return;
+        audio.playTap();
         ui.rewardMode = 'swap';
         ui.rewardUpgradeId = null;
         ui.rewardPoolId = ui.rewardPoolId === poolId ? null : poolId;
@@ -1229,6 +1288,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         const slotIdx = Number.parseInt(actionEl.dataset.battleSlotIndex || '', 10);
         const cardId = (actionEl.dataset.battleCardId || null) as BattleCardId | null;
         if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx > 3 || !cardId) return;
+        audio.playTap();
         if (ui.rewardMode === 'upgrade') {
           ui.rewardUpgradeId = ui.rewardUpgradeId === cardId ? null : cardId;
         } else {
@@ -1251,6 +1311,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         } else {
           return;
         }
+        audio.playSwap();
         ui.rewardMode = null;
         ui.rewardPoolId = null;
         ui.rewardSlotIdx = null;
@@ -1262,6 +1323,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
 
       if (action === 'restart-run') {
         clearPlaybackTimer();
+        audio.playTap();
         game = createInitialRunState();
         ui.selectedPrepSlot = null;
         ui.rewardMode = null;
@@ -1279,6 +1341,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
 
   return () => {
     clearPlaybackTimer();
+    audio.dispose();
     controller.abort();
     appRoot.className = '';
     appRoot.innerHTML = '';

@@ -535,30 +535,19 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
     }
   };
 
-  // Verify `/` lands on `/toy` AND dynamic splitting prevents legacyApp chunk from loading on `/toy`
+  // Verify `/toy-v40` lands on archived v4.0 cleanly
   {
-    const loadedJs = [];
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
     attachNetworkAndErrorWatchers(page, watcherState);
-    page.on('response', (res) => {
-      if (res.url().endsWith('.js')) loadedJs.push(new URL(res.url()).pathname);
-    });
-    await page.goto(baseUrl, { waitUntil: 'networkidle' });
-    assert.ok(new URL(page.url()).pathname.startsWith('/toy'), `Expected / to resolve to /toy, got ${page.url()}`);
-    assert.equal(
-      loadedJs.some((p) => /legacyApp/i.test(p)),
-      false,
-      `Expected /toy not to load legacyApp chunk, loaded: ${JSON.stringify(loadedJs)}`
-    );
-    const distJsFiles = fs.readdirSync(path.join(DIST_DIR, 'assets')).filter((f) => f.endsWith('.js'));
-    assert.ok(distJsFiles.length >= 3, `Expected route-split JS chunks (>=3), got ${JSON.stringify(distJsFiles)}`);
+    await page.goto(`${baseUrl}/toy-v40`, { waitUntil: 'networkidle' });
+    assert.ok((await page.locator('.toy-shell').count()) === 1, 'Expected /toy-v40 to mount .toy-shell');
     await ctx.close();
   }
 
   const results = {};
   for (const vp of viewports) {
-    for (const modeRoute of ['/toy/a', '/toy/b']) {
+    for (const modeRoute of ['/toy-v40/a', '/toy-v40/b']) {
       const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
       const page = await ctx.newPage();
       attachNetworkAndErrorWatchers(page, watcherState);
@@ -572,7 +561,7 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
       await page.keyboard.press('Enter');
       const kbSelected = await page.getAttribute('[data-toy-hand="story_02"]', 'aria-pressed');
       assert.equal(kbSelected, 'true', `${labelBase}: Enter key must select focused hand card`);
-      if (modeRoute === '/toy/b') {
+      if (modeRoute.endsWith('/b')) {
         await page.focus('[data-toy-hand="story_02"]');
         await page.keyboard.press('Enter');
         const kbDeselected = await page.getAttribute('[data-toy-hand="story_02"]', 'aria-pressed');
@@ -653,7 +642,7 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
       await page.click('[data-toy-action="toggle-mute"]');
 
       // Play Segment 1 -> observe 5-beat performance + 3 real danmaku + tap-to-speed-up + supply locked
-      if (modeRoute === '/toy/a') {
+      if (modeRoute.endsWith('/a')) {
         await page.click('[data-toy-hand="story_01"]');
         await page.click('[data-toy-action="pick-host-action"][data-host-action="deadpan_save"]');
       } else {
@@ -699,7 +688,7 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
       assert.equal(await page.locator('[data-toy-hand]').count(), 4);
       await page.click('[data-toy-action="switch-mode"]');
       const switchedMode = await page.getAttribute('.toy-shell', 'data-toy-mode');
-      assert.equal(switchedMode, modeRoute === '/toy/a' ? 'toy_b' : 'toy_a');
+      assert.equal(switchedMode, modeRoute.endsWith('/a') ? 'toy_b' : 'toy_a');
 
       results[labelBase] = 'ok (zero scroll + atomic swap + O6 sheet + a11y + clipboard fallback + early-finish confirm + 5-beat)';
       await ctx.close();
@@ -711,7 +700,7 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
     attachNetworkAndErrorWatchers(page, watcherState);
-    await page.goto(`${baseUrl}/toy/a`, { waitUntil: 'networkidle' });
+    await page.goto(`${baseUrl}/toy-v40/a`, { waitUntil: 'networkidle' });
 
     const playToyASeg = async (cardId, action) => {
       await page.click(`[data-toy-hand="${cardId}"]`);
@@ -752,7 +741,7 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
     attachNetworkAndErrorWatchers(page, watcherState);
-    await page.goto(`${baseUrl}/toy/b`, { waitUntil: 'networkidle' });
+    await page.goto(`${baseUrl}/toy-v40/b`, { waitUntil: 'networkidle' });
 
     const playToyBSeg = async (c1, c2) => {
       await page.click(`[data-toy-hand="${c1}"]`);
@@ -795,6 +784,365 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
     await ctx.close();
   }
   return results;
+}
+
+async function runBattleV41Verification(browser, baseUrl, watcherState) {
+  const viewports = [
+    { name: 'mobile390x844', width: 390, height: 844 },
+    { name: 'mobile375x667', width: 375, height: 667 },
+  ];
+
+  const forbiddenTerms = [
+    '客观事迹摘要',
+    '真实录播原话',
+    '再说遍',
+    '高光没',
+    'moodBefore',
+    'comboMult',
+    'roomMood',
+    'boss1ChillPenalty',
+    'nextSlotDmgBonus',
+    'RNG',
+  ];
+
+  const seenAssetSlots = new Set();
+
+  // Verify `/` lands on `/toy` AND dynamic splitting prevents legacyApp / toyApp chunks from loading on `/toy`
+  {
+    const loadedJs = [];
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    attachNetworkAndErrorWatchers(page, watcherState);
+    page.on('response', (res) => {
+      if (res.url().endsWith('.js')) loadedJs.push(new URL(res.url()).pathname);
+    });
+    await page.goto(baseUrl, { waitUntil: 'networkidle' });
+    assert.ok(new URL(page.url()).pathname.startsWith('/toy'), `Expected / to resolve to /toy, got ${page.url()}`);
+    assert.equal(
+      loadedJs.some((p) => /legacyApp|toyApp/i.test(p)),
+      false,
+      `Expected /toy not to load legacyApp/toyApp chunks, loaded: ${JSON.stringify(loadedJs)}`
+    );
+    const distJsFiles = fs.readdirSync(path.join(DIST_DIR, 'assets')).filter((f) => f.endsWith('.js'));
+    assert.ok(distJsFiles.length >= 4, `Expected >=4 route-split JS chunks, got ${JSON.stringify(distJsFiles)}`);
+    await ctx.close();
+  }
+
+  const assertBattleClean = async (page, vp, label) => {
+    const metrics = await page.evaluate((banned) => {
+      const docEl = document.documentElement;
+      const shell = document.querySelector('.battle-shell');
+      const smallTargets = Array.from(
+        document.querySelectorAll('.battle-shell button, .battle-shell [role="button"]')
+      )
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            text: (el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 20),
+            w: r.width,
+            h: r.height,
+          };
+        })
+        .filter((t) => t.w > 0 && t.h > 0 && (t.w < 43.5 || t.h < 43.5));
+
+      const nestedButtons = document.querySelectorAll(
+        '.battle-shell button button, .battle-shell [role="button"] button, .battle-shell button [role="button"]'
+      ).length;
+
+      const clippedTexts = [];
+      const textEls = Array.from(
+        document.querySelectorAll(
+          '.battle-shell .battle-card-name, .battle-shell .battle-pool-name, .battle-shell .battle-card-sub, .battle-shell .battle-boss-rule, .battle-shell .battle-guide-line, .battle-shell .battle-diagnosis-box, .battle-shell .battle-dm-item'
+        )
+      );
+      for (const el of textEls) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        const st = window.getComputedStyle(el);
+        if (st.textOverflow === 'ellipsis') {
+          clippedTexts.push({ cls: el.className, reason: 'ellipsis' });
+        }
+        if (el.scrollWidth > el.clientWidth + 2) {
+          clippedTexts.push({
+            cls: el.className,
+            reason: `scrollW=${el.scrollWidth}>clientW=${el.clientWidth}`,
+            text: (el.textContent || '').trim().slice(0, 24),
+          });
+        }
+        if (st.overflowY === 'hidden' && el.scrollHeight > el.clientHeight + 2) {
+          clippedTexts.push({
+            cls: el.className,
+            reason: `scrollH=${el.scrollHeight}>clientH=${el.clientHeight}`,
+          });
+        }
+      }
+
+      const assetSlots = Array.from(document.querySelectorAll('[data-asset-slot]'))
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return { slot: el.getAttribute('data-asset-slot'), w: r.width, h: r.height };
+        })
+        .filter((item) => item.slot && item.w > 0 && item.h > 0)
+        .map((item) => item.slot);
+
+      const appText = document.getElementById('app')?.innerText || '';
+      const hitForbidden = banned.filter((term) => appText.includes(term));
+
+      return {
+        docScrollW: docEl.scrollWidth,
+        docScrollH: docEl.scrollHeight,
+        shellScrollH: shell ? shell.scrollHeight : 0,
+        shellClientH: shell ? shell.clientHeight : 0,
+        smallTargets,
+        nestedButtons,
+        clippedTexts,
+        assetSlots,
+        hitForbidden,
+      };
+    }, forbiddenTerms);
+
+    assert.ok(metrics.docScrollW <= vp.width, `${label}: horizontal overflow ${metrics.docScrollW} > ${vp.width}`);
+    assert.ok(metrics.docScrollH <= vp.height, `${label}: vertical overflow ${metrics.docScrollH} > ${vp.height}`);
+    assert.ok(
+      metrics.shellScrollH <= metrics.shellClientH + 1,
+      `${label}: .battle-shell internal scroll ${metrics.shellScrollH} > ${metrics.shellClientH}`
+    );
+    assert.equal(
+      metrics.smallTargets.length,
+      0,
+      `${label}: touch targets < 44px: ${JSON.stringify(metrics.smallTargets)}`
+    );
+    assert.equal(metrics.nestedButtons, 0, `${label}: nested buttons=${metrics.nestedButtons}`);
+    assert.equal(
+      metrics.clippedTexts.length,
+      0,
+      `${label}: clipped texts: ${JSON.stringify(metrics.clippedTexts)}`
+    );
+    assert.equal(
+      metrics.hitForbidden.length,
+      0,
+      `${label}: forbidden terms rendered: ${JSON.stringify(metrics.hitForbidden)}`
+    );
+    for (const s of metrics.assetSlots) {
+      seenAssetSlots.add(s);
+    }
+  };
+
+  const installFxRecorder = async (page) => {
+    await page.evaluate(() => {
+      const store = {
+        fx: [],
+        danmakuByRound: { 1: [], 2: [] },
+        echoHasDanmaku: false,
+      };
+      const scan = () => {
+        for (const el of document.querySelectorAll('[data-battle-fx]')) {
+          const fx = el.getAttribute('data-battle-fx');
+          if (fx && !store.fx.includes(fx)) store.fx.push(fx);
+        }
+        const echoBubble = document.querySelector('[data-battle-fx="echo-bubble"]');
+        if (echoBubble && document.querySelector('[data-battle-danmaku-stage]')) {
+          store.echoHasDanmaku = true;
+        }
+        for (const el of document.querySelectorAll('[data-danmaku-id]')) {
+          const id = el.getAttribute('data-danmaku-id');
+          const r = Number(el.getAttribute('data-danmaku-round') || 0);
+          if (id && (r === 1 || r === 2) && !store.danmakuByRound[r].includes(id)) {
+            store.danmakuByRound[r].push(id);
+          }
+        }
+      };
+      window.__battleFxRec = store;
+      if (window.__battleFxObs) window.__battleFxObs.disconnect();
+      const target = document.getElementById('app') || document.body;
+      window.__battleFxObs = new MutationObserver(scan);
+      window.__battleFxObs.observe(target, { childList: true, subtree: true });
+      scan();
+    });
+  };
+
+  const readFxRecorder = async (page) =>
+    page.evaluate(() => {
+      if (window.__battleFxObs) {
+        window.__battleFxObs.disconnect();
+        window.__battleFxObs = null;
+      }
+      return window.__battleFxRec;
+    });
+
+  const vpSummary = {};
+  for (const vp of viewports) {
+    const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+    const page = await ctx.newPage();
+    attachNetworkAndErrorWatchers(page, watcherState);
+    const labelBase = `${vp.name}:v41`;
+
+    await page.goto(`${baseUrl}/toy`, { waitUntil: 'networkidle' });
+    await assertBattleClean(page, vp, `${labelBase}:prep_n1`);
+
+    // Verify clean Detail Bottom Sheet (NO audit headings, AI disclaimer, O6 jump & error report, Escape focus restore)
+    await page.click('[data-focus-key="prep-info-story_01"]');
+    const sheetInfo = await page.evaluate(() => {
+      const sheet = document.querySelector('[data-battle-detail-sheet]');
+      const st = sheet ? window.getComputedStyle(sheet) : null;
+      return {
+        exists: Boolean(sheet),
+        overscrollY: st?.overscrollBehaviorY,
+        text: sheet?.textContent || '',
+        jumpHref: sheet?.querySelector('a[href^="https://www.bilibili.com/video/"]')?.getAttribute('href') || '',
+        focusInSheet: Boolean(sheet && sheet.contains(document.activeElement)),
+      };
+    });
+    assert.equal(sheetInfo.exists, true, `${labelBase}: detail sheet missing`);
+    assert.equal(sheetInfo.overscrollY, 'contain', `${labelBase}: detail sheet scroll isolation missing`);
+    assert.equal(sheetInfo.focusInSheet, true, `${labelBase}: detail sheet focus trap failed`);
+    assert.equal(sheetInfo.text.includes('客观事迹摘要'), false, `${labelBase}: banned heading 客观事迹摘要`);
+    assert.equal(sheetInfo.text.includes('真实录播原话'), false, `${labelBase}: banned heading 真实录播原话`);
+    assert.ok(sheetInfo.text.includes('战斗效果'), `${labelBase}: 战斗效果 heading missing`);
+    assert.ok(sheetInfo.text.includes('*筛选由AI完成，可能存在不准确的情况'), `${labelBase}: AI disclaimer missing`);
+    assert.ok(sheetInfo.jumpHref.includes('BV1TvqAB2EMm') && sheetInfo.jumpHref.includes('t=4739'), `${labelBase}: jump URL invalid`);
+
+    await page.click('[data-battle-action="open-error-report"]');
+    const errPayload = JSON.parse((await page.textContent('[data-battle-error-sheet] .battle-pre-json')) || '{}');
+    assert.equal(errPayload.pack_version, 'v4.1-battle-toy');
+    assert.equal(errPayload.quote_id, 'q_c13');
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: () => Promise.reject(new Error('denied')) },
+      });
+    });
+    await page.click('[data-battle-action="copy-error-report"]');
+    const copyLabel = await page.textContent('[data-battle-action="copy-error-report"]');
+    assert.equal(Boolean(copyLabel && copyLabel.includes('已复制')), false, `${labelBase}: must not claim 已复制 on fail`);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    const restoredKey = await page.evaluate(() => document.activeElement?.getAttribute('data-focus-key') || '');
+    assert.equal(restoredKey, 'prep-info-story_01', `${labelBase}: Escape must restore focus`);
+
+    // Mute toggle
+    await page.click('[data-battle-action="toggle-mute"]');
+    assert.equal((await page.textContent('[data-battle-action="toggle-mute"]'))?.trim(), '🔇');
+    await page.click('[data-battle-action="toggle-mute"]');
+
+    // PATH A: Night 1 default 02->06->04->01 fail (observe FX & danmaku rotation & 0-danmaku echo)
+    await installFxRecorder(page);
+    await page.click('[data-battle-action="start-battle"]');
+    await assertBattleClean(page, vp, `${labelBase}:battle_n1_live`);
+    await page.click('[data-battle-speed="2"]');
+    await page.waitForSelector('[data-battle-outcome="night1_defeat"]', { timeout: 15000 });
+    const fxA1 = await readFxRecorder(page);
+    for (const reqFx of ['setup-charge', 'echo-loop', 'echo-bubble', 'float-dmg']) {
+      assert.ok(fxA1.fx.includes(reqFx), `${labelBase}: missing FX "${reqFx}" in N1 battle: ${JSON.stringify(fxA1.fx)}`);
+    }
+    assert.equal(fxA1.echoHasDanmaku, false, `${labelBase}: echo_retrigger must emit 0 danmaku`);
+    assert.ok(fxA1.danmakuByRound[1].length >= 4 && fxA1.danmakuByRound[2].length >= 4, `${labelBase}: R1/R2 danmaku rotation incomplete`);
+    const diffR2 = fxA1.danmakuByRound[2].filter((id) => !fxA1.danmakuByRound[1].includes(id));
+    assert.ok(diffR2.length >= 2, `${labelBase}: R2 must rotate to slot [2,0] new danmaku`);
+    await assertBattleClean(page, vp, `${labelBase}:night1_defeat`);
+    const diagText = await page.textContent('[data-battle-diagnosis]');
+    assert.ok(diagText && diagText.includes('261') && diagText.includes('39'), `${labelBase}: N1 defeat diagnosis mismatch`);
+
+    // Retry Night 1 -> reorder via taps to ['story_01','story_02','story_06','story_04'] -> win
+    await page.click('[data-battle-action="retry-prep"]');
+    const tapSwap = async (i, j) => {
+      await page.click(`[data-battle-action="pick-prep-slot"][data-battle-slot-index="${i}"]`);
+      await page.click(`[data-battle-action="pick-prep-slot"][data-battle-slot-index="${j}"]`);
+    };
+    await tapSwap(0, 3);
+    await tapSwap(1, 3);
+    await tapSwap(2, 3);
+    await assertBattleClean(page, vp, `${labelBase}:prep_n1_reordered`);
+    await installFxRecorder(page);
+    await page.click('[data-battle-action="start-battle"]');
+    await page.click('[data-battle-speed="2"]');
+    await page.waitForSelector('[data-battle-outcome="night1_victory"]', { timeout: 15000 });
+    const fxA2 = await readFxRecorder(page);
+    assert.ok(fxA2.fx.includes('finisher-double'), `${labelBase}: story_06 finisher-double FX missing`);
+    await assertBattleClean(page, vp, `${labelBase}:night1_victory`);
+
+    // Post-Night-1 Reward: assert 0 pre-selection -> swap story_03 for slot 0 -> Night 2 shield counter win
+    await page.click('[data-battle-action="go-reward"]');
+    await assertBattleClean(page, vp, `${labelBase}:reward_screen`);
+    const preSelCount = await page.locator('[data-battle-reward-screen] .is-selected').count();
+    assert.equal(preSelCount, 0, `${labelBase}: reward screen must have 0 pre-selections`);
+    assert.equal(await page.locator('[data-battle-action="confirm-reward"]').isDisabled(), true);
+    await page.click('[data-battle-pool="story_03"]');
+    await page.click('[data-battle-reward-slot="0"]');
+    await page.click('[data-battle-action="confirm-reward"]');
+    await assertBattleClean(page, vp, `${labelBase}:prep_n2_pathA`);
+
+    await installFxRecorder(page);
+    await page.click('[data-battle-action="start-battle"]');
+    await page.click('[data-battle-speed="2"]');
+    await page.waitForSelector('[data-battle-outcome="final_victory"]', { timeout: 15000 });
+    const fxA3 = await readFxRecorder(page);
+    assert.ok(fxA3.fx.includes('yawn-warning'), `${labelBase}: Boss 2 yawn-warning missing`);
+    assert.ok(fxA3.fx.includes('shield-counter'), `${labelBase}: Boss 2 shield-counter missing`);
+    const winAText = await page.textContent('[data-battle-outcome="final_victory"]');
+    assert.ok(winAText && winAText.includes('495') && winAText.includes('晚安喜欢你'), `${labelBase}: Path A victory mismatch`);
+    await assertBattleClean(page, vp, `${labelBase}:final_victory_pathA`);
+
+    // PATH B: Restart -> N1 fast-forward win -> +6 upgrade challenge -> N2 defeat (yawn-hit) -> atomic rollback -> swap story_07 -> N2 win (barrage-darts)
+    await page.click('[data-battle-action="restart-run"]');
+    await tapSwap(0, 3);
+    await tapSwap(1, 3);
+    await tapSwap(2, 3);
+    await page.click('[data-battle-action="start-battle"]');
+    await page.click('[data-battle-action="fast-forward"]');
+    await page.click('[data-battle-action="go-reward"]');
+
+    await page.click('[data-battle-action="reward-mode"][data-reward-mode="upgrade"]');
+    await page.click('[data-battle-upgrade-card="story_06"]');
+    await page.click('[data-battle-action="confirm-reward"]');
+    const n2UpgradeText = await page.textContent('.battle-main');
+    assert.ok(n2UpgradeText && n2UpgradeText.includes('+6'), `${labelBase}: expected +6 badge on upgraded card`);
+
+    await installFxRecorder(page);
+    await page.click('[data-battle-action="start-battle"]');
+    await page.click('[data-battle-speed="2"]');
+    await page.waitForSelector('[data-battle-outcome="night2_defeat"]', { timeout: 15000 });
+    const fxB1 = await readFxRecorder(page);
+    assert.ok(fxB1.fx.includes('yawn-hit'), `${labelBase}: unshielded yawn-hit FX missing`);
+    await assertBattleClean(page, vp, `${labelBase}:night2_defeat`);
+
+    // Atomic rollback to post-Night-1 reward: verify zero +6 remnants & zero pre-selection
+    await page.click('[data-battle-action="rollback-reward"]');
+    assert.equal(await page.locator('[data-battle-reward-screen] .is-selected').count(), 0);
+    const rewardHtmlAfterRollback = await page.textContent('[data-battle-reward-screen]');
+    assert.equal(Boolean(rewardHtmlAfterRollback && rewardHtmlAfterRollback.includes('(+6)')), false, `${labelBase}: (+6) leaked after rollback`);
+
+    await page.click('[data-battle-pool="story_07"]');
+    await page.click('[data-battle-reward-slot="1"]');
+    await page.click('[data-battle-action="confirm-reward"]');
+    const n2AfterSwapText = await page.textContent('.battle-main');
+    assert.equal(Boolean(n2AfterSwapText && n2AfterSwapText.includes('(+6)')), false, `${labelBase}: (+6) stacked with swap after rollback`);
+
+    // Reorder [01, 07, 06, 04] -> [01, 04, 07, 06] (B2-5 = 433)
+    await tapSwap(1, 3);
+    await tapSwap(2, 3);
+    await installFxRecorder(page);
+    await page.click('[data-battle-action="start-battle"]');
+    await page.click('[data-battle-speed="2"]');
+    await page.waitForSelector('[data-battle-outcome="final_victory"]', { timeout: 15000 });
+    const fxB2 = await readFxRecorder(page);
+    assert.ok(fxB2.fx.includes('barrage-darts'), `${labelBase}: story_07 barrage-darts FX missing`);
+    const winBText = await page.textContent('[data-battle-outcome="final_victory"]');
+    assert.ok(winBText && winBText.includes('433'), `${labelBase}: Path B victory total mismatch`);
+
+    vpSummary[vp.name] = 'ok (Path A 495W + Path B rollback & 433W + 0 scroll + 0 clip + O6 + 6 FX)';
+    await ctx.close();
+  }
+
+  for (const requiredSlot of ['avatarSlot', 'bossBannerSlot', 'routeBadgeSlot', 'cardFrameVariant', 'deviceIconSlot']) {
+    assert.ok(seenAssetSlots.has(requiredSlot), `v4.1 missing data-asset-slot: ${requiredSlot}`);
+  }
+
+  return {
+    routesSplitOk: true,
+    seenSlots: Array.from(seenAssetSlots).sort(),
+    viewports: vpSummary,
+  };
 }
 
 async function runBrowserW1DeterminismFlow(browser, baseUrl, seed, watcherState, withReloadAtWorkbench) {
@@ -1219,8 +1567,9 @@ async function main() {
     await desktopCtx.close();
 
     // -------------------------------------------------------------------------
-    // Check F: v4.0 60s Playable Toy (/toy, /toy/a, /toy/b) at 390x844 & 375x667
+    // Check F: v4.1 2-Night Playable Battle Toy (/ & /toy) + v4.0 (/toy-v40) at 390x844 & 375x667
     // -------------------------------------------------------------------------
+    const battleV41Results = await runBattleV41Verification(browser, baseUrl, watcherState);
     const toyV4Results = await runToyV4Verification(browser, baseUrl, watcherState);
 
     // -------------------------------------------------------------------------
@@ -1303,7 +1652,8 @@ async function main() {
               nicknameTotal: hygieneDist.nicknames?.total ?? null,
               nicknameChecked: hygieneDist.nicknames?.checked ?? null,
             },
-            toyV4: toyV4Results,
+            battleV41: battleV41Results,
+            toyV40: toyV4Results,
           },
         },
         null,
