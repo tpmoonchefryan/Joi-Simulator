@@ -3,27 +3,18 @@ import test from 'node:test';
 
 import {
   ALL_BATTLE_CARD_IDS,
+  ALL_DEVICE_IDS,
+  BASE_4_CARDS,
   BATTLE_CARD_BY_ID,
   BATTLE_CARDS,
   BOSSES,
-  DEFAULT_FORMATION_NIGHT1,
-  INITIAL_POOL_IDS,
+  STARTER_PACKS,
 } from './battleData.ts';
 import {
-  applyRewardSwap,
-  applyRewardUpgrade,
-  completeBattlePlayback,
-  createInitialRunState,
   getDanmakuForRound,
   getDefeatCausalDiagnosis,
-  proceedToPostNight1Reward,
-  retryCurrentNightPrep,
-  returnToPostNight1RewardWithRollback,
   simulateBattle,
-  startBattle,
-  swapFormationSlots,
 } from './battleEngine.ts';
-import { TOY_CARD_BY_ID } from '../toy/toyData.ts';
 
 function permutations(arr) {
   if (arr.length <= 1) return [arr.slice()];
@@ -35,353 +26,191 @@ function permutations(arr) {
   return out;
 }
 
-function combinations(arr, k) {
-  const out = [];
-  function dfs(start, cur) {
-    if (cur.length === k) {
-      out.push(cur.slice());
-      return;
-    }
-    for (let i = start; i <= arr.length - (k - cur.length); i++) {
-      cur.push(arr[i]);
-      dfs(i + 1, cur);
-      cur.pop();
-    }
-  }
-  dfs(0, []);
-  return out;
-}
+test('20 cards, 60 unique XML danmaku, O6 permissions, and 4 starter packs are exact', () => {
+  assert.equal(BATTLE_CARDS.length, 20);
+  assert.equal(ALL_BATTLE_CARD_IDS.length, 20);
+  assert.equal(new Set(ALL_BATTLE_CARD_IDS).size, 20);
+  assert.equal(ALL_DEVICE_IDS.length, 6);
+  assert.deepEqual(BASE_4_CARDS, ['story_08', 'story_04', 'story_02', 'story_01']);
 
-test('7-card battle dataset maps strictly by stable card ID with 5-7 char short names', () => {
-  assert.equal(BATTLE_CARDS.length, 7);
-  assert.deepEqual(ALL_BATTLE_CARD_IDS, [
-    'story_01',
-    'story_02',
-    'story_03',
-    'story_04',
-    'story_05',
-    'story_06',
-    'story_07',
-  ]);
+  assert.equal(BATTLE_CARD_BY_ID.story_08.quote_id, 'q_c03');
+  assert.equal(BATTLE_CARD_BY_ID.story_08.shortName, '冬季特卖买点啥');
+  assert.equal(BATTLE_CARD_BY_ID.story_19.quote_id, 'q_c12');
+  assert.equal(BATTLE_CARD_BY_ID.story_19.shortName, '丢人当节目效果');
 
-  const expectedShortNames = {
-    story_01: '脱口秀替人尴尬',
-    story_03: '拧瓶盖当逗号',
-    story_02: '聊八卦走神了',
-    story_05: '3D排练硬假笑',
-    story_04: '没听见再说一遍',
-    story_06: '高光功能没了',
-    story_07: '讲完卡组捡弹幕',
-  };
+  assert.deepEqual(STARTER_PACKS.pack_barrage.addCards, ['story_09', 'story_10']);
+  assert.deepEqual(STARTER_PACKS.pack_echo.addCards, ['story_12', 'story_13']);
+  assert.deepEqual(STARTER_PACKS.pack_amp.addCards, ['story_05', 'story_06']);
+  assert.deepEqual(STARTER_PACKS.pack_guard.addCards, ['story_03', 'story_18']);
 
-  let totalDanmaku = 0;
+  const xmlIds = new Set();
+  const forbiddenNames = ['再说遍', '高光没'];
   for (const id of ALL_BATTLE_CARD_IDS) {
-    const card = BATTLE_CARD_BY_ID[id];
-    const source = TOY_CARD_BY_ID[id];
-    assert.ok(card && source, `Missing card ${id}`);
-    assert.equal(card.shortName, expectedShortNames[id]);
+    const c = BATTLE_CARD_BY_ID[id];
+    assert.ok(c, `Missing card ${id}`);
     assert.ok(
-      card.shortName.length >= 5 && card.shortName.length <= 7,
-      `${id} shortName length must be 5..7, got "${card.shortName}" (${card.shortName.length})`
+      c.shortName.length >= 5 && c.shortName.length <= 8,
+      `Card ${id} shortName length invalid: "${c.shortName}" (${c.shortName.length})`
     );
-    assert.equal(card.quote_id, source.quote_id);
-    assert.equal(card.verbatim_quote, source.verbatim_quote);
-    assert.equal(card.hms, source.hms);
-    assert.equal(card.danmaku.length, 3);
-    totalDanmaku += card.danmaku.length;
-
+    for (const bad of forbiddenNames) {
+      assert.equal(c.shortName.includes(bad), false);
+    }
+    assert.equal(c.allow_bilibili_jump, true);
+    assert.equal(c.askbox_state, 'streamer_self_statement');
+    assert.equal(c.danmaku.length, 3);
+    for (const dm of c.danmaku) {
+      assert.equal(xmlIds.has(dm.danmakuSourceId), false, `Duplicate XML ID: ${dm.danmakuSourceId}`);
+      xmlIds.add(dm.danmakuSourceId);
+    }
     const r1 = getDanmakuForRound(id, 1);
     const r2 = getDanmakuForRound(id, 2);
     assert.deepEqual(
-      r1.map((d) => d.danmakuSourceId),
-      [source.danmaku[0].danmakuSourceId, source.danmaku[1].danmakuSourceId]
+      r1.map((x) => x.danmakuSourceId),
+      [c.danmaku[0].danmakuSourceId, c.danmaku[1].danmakuSourceId]
     );
     assert.deepEqual(
-      r2.map((d) => d.danmakuSourceId),
-      [source.danmaku[2].danmakuSourceId, source.danmaku[0].danmakuSourceId]
+      r2.map((x) => x.danmakuSourceId),
+      [c.danmaku[2].danmakuSourceId, c.danmaku[0].danmakuSourceId]
     );
   }
-  assert.equal(totalDanmaku, 21);
-
-  const forbiddenNames = ['再说遍', '高光没'];
-  for (const card of BATTLE_CARDS) {
-    for (const bad of forbiddenNames) {
-      assert.equal(card.shortName.includes(bad), false);
-    }
-  }
+  assert.equal(xmlIds.size, 60);
 });
 
-test('Boss 1 7-card first-slot matrix and Step 3 timing rules are exact', () => {
-  const matrixExpectations = [
+test('Golden T3-1..T3-5 match v4.2_battle_math_audit.json 100% including P0-4 trace closure', () => {
+  const goldens = [
     {
-      slot1: 'story_01',
-      formation: ['story_01', 'story_02', 'story_04', 'story_06'],
-      chilled: false,
-      mainDmg: 34,
-      moodAfter: 'warm',
-      comboAfter: 1.5,
-      queuedDmg: 0,
-      queuedCombo: 0,
+      code: 'T3-1',
+      devices: ['dev_01', 'dev_06'],
+      formation: ['story_10', 'story_08', 'story_09', 'story_11', 'story_07', 'story_04'],
+      totalDmg: 813,
+      cardSum: 813,
+      bossEvSum: 0,
+      killRound: 2,
+      killSlot: 4,
+      dmgByType: {
+        normal_main: 237,
+        barrage_hit: 531,
+        echo_hit: 45,
+        echo_finisher: 0,
+        amp_highlight: 0,
+        guard_pierce: 0,
+        guard_reflect: 0,
+        guard_burst: 0,
+      },
     },
     {
-      slot1: 'story_03',
-      formation: ['story_03', 'story_02', 'story_04', 'story_06'],
-      chilled: false,
-      mainDmg: 18,
-      moodAfter: 'warm',
-      comboAfter: 1.5,
-      queuedDmg: 0,
-      queuedCombo: 0,
+      code: 'T3-2',
+      devices: ['dev_02', 'dev_05'],
+      formation: ['story_12', 'story_04', 'story_13', 'story_15', 'story_14', 'story_02'],
+      totalDmg: 926,
+      cardSum: 926,
+      bossEvSum: 0,
+      killRound: 2,
+      killSlot: 4,
+      dmgByType: {
+        normal_main: 280,
+        barrage_hit: 78,
+        echo_hit: 370,
+        echo_finisher: 198,
+        amp_highlight: 0,
+        guard_pierce: 0,
+        guard_reflect: 0,
+        guard_burst: 0,
+      },
     },
     {
-      slot1: 'story_02',
-      formation: ['story_02', 'story_01', 'story_04', 'story_06'],
-      chilled: true,
-      mainDmg: 9,
-      moodAfter: 'quiet',
-      comboAfter: 1.0,
-      queuedDmg: 12,
-      queuedCombo: 0,
+      code: 'T3-3',
+      devices: ['dev_03', 'dev_06'],
+      formation: ['story_16', 'story_01', 'story_05', 'story_06', 'story_02', 'story_17'],
+      totalDmg: 810,
+      cardSum: 810,
+      bossEvSum: 0,
+      killRound: 2,
+      killSlot: 4,
+      dmgByType: {
+        normal_main: 435,
+        barrage_hit: 0,
+        echo_hit: 0,
+        echo_finisher: 0,
+        amp_highlight: 375,
+        guard_pierce: 0,
+        guard_reflect: 0,
+        guard_burst: 0,
+      },
     },
     {
-      slot1: 'story_05',
-      formation: ['story_05', 'story_01', 'story_04', 'story_06'],
-      chilled: true,
-      mainDmg: 10,
-      moodAfter: 'quiet',
-      comboAfter: 1.0,
-      queuedDmg: 0,
-      queuedCombo: 0,
+      code: 'T3-4',
+      devices: ['dev_04', 'dev_06'],
+      formation: ['story_01', 'story_03', 'story_18', 'story_20', 'story_19', 'story_04'],
+      totalDmg: 831,
+      cardSum: 726,
+      bossEvSum: 105,
+      killRound: 2,
+      killSlot: 4,
+      dmgByType: {
+        normal_main: 280,
+        barrage_hit: 0,
+        echo_hit: 40,
+        echo_finisher: 0,
+        amp_highlight: 0,
+        guard_pierce: 112,
+        guard_reflect: 195,
+        guard_burst: 204,
+      },
     },
     {
-      slot1: 'story_04',
-      formation: ['story_04', 'story_01', 'story_02', 'story_06'],
-      chilled: true,
-      mainDmg: 7,
-      moodAfter: 'quiet',
-      comboAfter: 1.0,
-      queuedDmg: 0,
-      queuedCombo: 0,
-    },
-    {
-      slot1: 'story_06',
-      formation: ['story_06', 'story_01', 'story_02', 'story_04'],
-      chilled: true,
-      mainDmg: 11,
-      moodAfter: 'quiet',
-      comboAfter: 1.0,
-      queuedDmg: 0,
-      queuedCombo: 0,
-    },
-    {
-      slot1: 'story_07',
-      formation: ['story_07', 'story_01', 'story_02', 'story_06'],
-      chilled: true,
-      mainDmg: 10,
-      moodAfter: 'quiet',
-      comboAfter: 1.0,
-      queuedDmg: 0,
-      queuedCombo: 0,
+      code: 'T3-5',
+      devices: ['dev_02', 'dev_01'],
+      formation: ['story_12', 'story_04', 'story_10', 'story_11', 'story_13', 'story_08'],
+      totalDmg: 872,
+      cardSum: 872,
+      bossEvSum: 0,
+      killRound: 2,
+      killSlot: 5,
+      dmgByType: {
+        normal_main: 256,
+        barrage_hit: 346,
+        echo_hit: 270,
+        echo_finisher: 0,
+        amp_highlight: 0,
+        guard_pierce: 0,
+        guard_reflect: 0,
+        guard_burst: 0,
+      },
     },
   ];
 
-  for (const item of matrixExpectations) {
-    const res = simulateBattle(item.formation, 'boss_cold');
-    const r1s1 = res.trace[0];
-    assert.equal(r1s1.cardId, item.slot1);
-    assert.equal(r1s1.boss1ChillPenalty, item.chilled);
-    assert.equal(r1s1.mainDmg, item.mainDmg);
-    assert.equal(r1s1.barrageDmg, 0);
-    assert.equal(r1s1.echoDmg, 0);
-    assert.equal(r1s1.moodAfter, item.moodAfter);
-    assert.equal(r1s1.comboAfter, item.comboAfter);
-    assert.equal(r1s1.queuedNextDmg, item.queuedDmg);
-    assert.equal(r1s1.queuedNextCombo, item.queuedCombo);
-  }
+  for (const g of goldens) {
+    const res = simulateBattle({
+      formation: g.formation,
+      bossId: 'boss_3',
+      devices: g.devices,
+    });
+    assert.equal(res.win, true, `${g.code} should win`);
+    assert.equal(res.remainingHp, 0, `${g.code} remainingHp`);
+    assert.equal(res.totalDmg, g.totalDmg, `${g.code} totalDmg`);
+    assert.equal(res.killRound, g.killRound, `${g.code} killRound`);
+    assert.equal(res.killSlot, g.killSlot, `${g.code} killSlot`);
+    assert.deepEqual(res.dmgByType, g.dmgByType, `${g.code} dmgByType`);
+    assert.ok(res.maxEchoDepthObserved <= 1, `${g.code} echoDepth`);
 
-  // Step 3 timing: story_06 in R2.S1 with hyped & >= 1.5x applies x2 FIRST then floor(x0.5) => 33,
-  // and Step 1 consumes R1.S4's queued +12/+1.0x without Step 3 revoking it.
-  {
-    // story_06 at S1, story_07 at S3 pushes mood=hyped and combo=2.0 -> R2.S1 story_06 has hyped & 2.0:
-    // round(22*2.0)=44 -> x2=88 -> floor(88*0.5)=44
-    // And with R1.S4 story_01 (+0.5?) Wait: let's test R2.S1 combo=1.5 exactly -> 33!
-    // Use ['story_06', 'story_03', 'story_07', 'story_02']:
-    // S1 story_06: 11, quiet/1.0 -> S2 story_03: 18, warm/1.5, shield ->
-    // Wait: let's build quiet->warm(+0.5=1.5)->hyped via story_02!
-    // ['story_06', 'story_01', 'story_02', 'story_05'] -> wait: story_05 queues +1.0x so R2.S1 gets 2.5x!
-    // What gets R2.S1 exact moodBefore='hyped', comboBefore=1.5? ['story_06', 'story_01', 'story_04', 'story_02']!
-    // S1 story_06: quiet/1.0; S2 story_01: warm/1.5; S3 story_04: warm/1.5; S4 story_02: hyped/1.5 + queueNextDmg=12!
-    // Wait: then R2.S1 receives consumedDmg=12 -> raw=22+12=34 -> round(34*1.5)=51 -> x2=102 -> floor(102*0.5)=51!
-    // Let's also verify exact 33 with ['story_06', 'story_01', 'story_02', 'story_04']:
-    // S1 story_06 (11), S2 story_01 (warm, 1.5), S3 story_02 (hyped, 1.5, +12), S4 story_04 (hyped, 1.5, consumes +12 -> 0 queued)!
-    // Then R2.S1 story_06 has moodBefore='hyped', comboBefore=1.5, consumedDmg=0 => round(22*1.5)=33 -> x2=66 -> floor(66*0.5)=33!
-    const exact33Res = simulateBattle(['story_06', 'story_01', 'story_02', 'story_04'], 'boss_cold');
-    const r2s1 = exact33Res.trace.find((s) => s.round === 2 && s.slot === 1);
-    assert.ok(r2s1);
-    assert.equal(r2s1.moodBefore, 'hyped');
-    assert.equal(r2s1.comboBefore, 1.5);
-    assert.equal(r2s1.boss1ChillPenalty, true);
-    assert.equal(r2s1.finisherDouble, true);
-    assert.equal(r2s1.mainDmg, 33);
-
-    // Step 1 + Step 3 cross-round conservation: story_02 in S4 -> R2.S1 consumes +12 BEFORE chill penalty
-    const carryDmgRes = simulateBattle(['story_06', 'story_01', 'story_04', 'story_02'], 'boss_cold');
-    const carryR2S1 = carryDmgRes.trace.find((s) => s.round === 2 && s.slot === 1);
-    assert.equal(carryR2S1.consumedDmg, 12);
-    assert.equal(carryR2S1.finisherDouble, true);
-    assert.equal(carryR2S1.mainDmg, 51); // Math.floor(Math.round((22 + 12) * 1.5) * 2 * 0.5) = 51
-
-    // Step 1 + Step 3 cross-round combo conservation: story_05 in S4 -> R2.S1 consumes +1.0x BEFORE chill penalty
-    const carryComboRes = simulateBattle(['story_06', 'story_01', 'story_04', 'story_05'], 'boss_cold');
-    const carryComboR2S1 = carryComboRes.trace.find((s) => s.round === 2 && s.slot === 1);
-    assert.equal(carryComboR2S1.consumedCombo, 1.0);
-    assert.equal(carryComboR2S1.comboBefore, 2.5);
-    assert.equal(carryComboR2S1.boss1ChillPenalty, true);
-    assert.equal(carryComboR2S1.finisherDouble, true);
-    assert.equal(carryComboR2S1.mainDmg, 55); // Math.floor(Math.round(22 * 2.5) * 2 * 0.5) = 55
-  }
-});
-
-test('Boss 2 Yawn Wave shield counter, cross-round shield, and queued buff preservation work cleanly', () => {
-  // Unshielded S2 (story_02) queues +12 before Yawn Wave; Yawn Wave resets mood/combo to quiet/1.0
-  // but MUST preserve queuedNextDmg=12 for S3!
-  const unshielded = simulateBattle(['story_01', 'story_02', 'story_06', 'story_04'], 'boss_sleep');
-  const s2 = unshielded.trace[1];
-  const s3 = unshielded.trace[2];
-  assert.equal(s2.bossAction, 'yawn_hit');
-  assert.equal(s2.moodAfter, 'quiet');
-  assert.equal(s2.comboAfter, 1.0);
-  assert.equal(s2.queuedNextDmg, 12);
-  assert.equal(s3.consumedDmg, 12);
-  assert.equal(s3.mainDmg, 34); // 22 + 12 at quiet/1.0
-
-  // Cross-round shield: story_03 at Slot 4 in R1 grants shield that survives into R2.S2 yawn!
-  const crossShield = simulateBattle(['story_01', 'story_02', 'story_06', 'story_03'], 'boss_sleep');
-  const r1s4 = crossShield.trace[3];
-  const r2s2 = crossShield.trace[5];
-  assert.equal(r1s4.shieldAfter, true);
-  assert.equal(crossShield.trace[4].shieldAfter, true);
-  assert.equal(r2s2.bossAction, 'yawn_blocked');
-  assert.equal(r2s2.shieldAfter, false);
-});
-
-test('All 9 frozen v4.1 benchmark formations match exact totals and end slots', () => {
-  const benchmarks = [
-    {
-      name: 'B1-1',
-      formation: ['story_02', 'story_06', 'story_04', 'story_01'],
-      bossId: 'boss_cold',
-      upgraded: null,
-      win: false,
-      totalDamage: 261,
-      remainingHp: 39,
-      endRound: 2,
-      endSlot: 4,
-    },
-    {
-      name: 'B1-2',
-      formation: ['story_01', 'story_02', 'story_06', 'story_04'],
-      bossId: 'boss_cold',
-      upgraded: null,
-      win: true,
-      round1Damage: 217,
-      totalDamage: 376,
-      remainingHp: 0,
-      endRound: 2,
-      endSlot: 3,
-    },
-    {
-      name: 'B1-3',
-      formation: ['story_01', 'story_05', 'story_02', 'story_06'],
-      bossId: 'boss_cold',
-      upgraded: null,
-      win: true,
-      round1Damage: 279,
-      totalDamage: 329,
-      remainingHp: 0,
-      endRound: 2,
-      endSlot: 1,
-    },
-    {
-      name: 'B2-1',
-      formation: ['story_01', 'story_02', 'story_06', 'story_04'],
-      bossId: 'boss_sleep',
-      upgraded: null,
-      win: false,
-      totalDamage: 262,
-      remainingHp: 98,
-      endRound: 2,
-      endSlot: 4,
-    },
-    {
-      name: 'B2-2',
-      formation: ['story_01', 'story_02', 'story_06', 'story_03'],
-      bossId: 'boss_sleep',
-      upgraded: null,
-      win: false,
-      totalDamage: 342,
-      remainingHp: 18,
-      endRound: 2,
-      endSlot: 4,
-    },
-    {
-      name: 'B2-3',
-      formation: ['story_03', 'story_02', 'story_06', 'story_04'],
-      bossId: 'boss_sleep',
-      upgraded: null,
-      win: true,
-      totalDamage: 495,
-      remainingHp: 0,
-      endRound: 2,
-      endSlot: 3,
-    },
-    {
-      name: 'B2-4',
-      formation: ['story_05', 'story_06', 'story_01', 'story_04'],
-      bossId: 'boss_sleep',
-      upgraded: null,
-      win: true,
-      totalDamage: 374,
-      remainingHp: 0,
-      endRound: 2,
-      endSlot: 4,
-    },
-    {
-      name: 'B2-5',
-      formation: ['story_01', 'story_04', 'story_07', 'story_06'],
-      bossId: 'boss_sleep',
-      upgraded: null,
-      win: true,
-      totalDamage: 433,
-      remainingHp: 0,
-      endRound: 2,
-      endSlot: 4,
-    },
-    {
-      name: 'B2-6',
-      formation: ['story_02', 'story_06', 'story_01', 'story_04'],
-      bossId: 'boss_sleep',
-      upgraded: 'story_01',
-      win: true,
-      totalDamage: 381,
-      remainingHp: 0,
-      endRound: 2,
-      endSlot: 4,
-    },
-  ];
-
-  for (const b of benchmarks) {
-    const res = simulateBattle(b.formation, b.bossId, b.upgraded);
-    assert.equal(res.win, b.win, `${b.name} win mismatch`);
-    assert.equal(res.totalDamage, b.totalDamage, `${b.name} totalDamage mismatch`);
-    assert.equal(res.remainingHp, b.remainingHp, `${b.name} remainingHp mismatch`);
-    assert.equal(res.endRound, b.endRound, `${b.name} endRound mismatch`);
-    assert.equal(res.endSlot, b.endSlot, `${b.name} endSlot mismatch`);
-    if (b.round1Damage !== undefined) {
-      assert.equal(res.round1Damage, b.round1Damage, `${b.name} round1Damage mismatch`);
+    // P0-4 trace arithmetic closure
+    const sumCard = res.trace.reduce((s, x) => s + x.cardDamage, 0);
+    const sumBossEv = res.trace.reduce((s, x) => s + x.bossEventDamage, 0);
+    const sumSlotTotal = res.trace.reduce((s, x) => s + x.slotTotalDamage, 0);
+    const sumR1 = res.trace.filter((x) => x.round === 1).reduce((s, x) => s + x.slotTotalDamage, 0);
+    const sumR2 = res.trace.filter((x) => x.round === 2).reduce((s, x) => s + x.slotTotalDamage, 0);
+    assert.equal(sumCard, g.cardSum, `${g.code} cardDamage sum`);
+    assert.equal(sumBossEv, g.bossEvSum, `${g.code} bossEventDamage sum`);
+    assert.equal(sumSlotTotal, g.totalDmg, `${g.code} slotTotalDamage sum`);
+    assert.equal(sumR1, res.round1Dmg, `${g.code} round1Dmg closure`);
+    assert.equal(sumR2, res.round2Dmg, `${g.code} round2Dmg closure`);
+    for (const row of res.trace) {
+      assert.equal(row.cardDamage, row.mainDealt + row.extraDmg);
+      assert.equal(row.slotTotalDamage, row.cardDamage + row.bossEventDamage);
     }
 
-    // Echo retrigger events must carry 0 danmaku
+    // Echo events must carry 0 danmaku
     for (const ev of res.events) {
       if (ev.type === 'echo_retrigger') {
         assert.deepEqual(ev.danmaku, []);
@@ -393,155 +222,164 @@ test('All 9 frozen v4.1 benchmark formations match exact totals and end slots', 
   }
 });
 
-test('Full enumeration counts match v4.1 math audit report 100%', () => {
-  const defaultHand = ['story_01', 'story_02', 'story_04', 'story_06'];
+test('Boss shield block covers all 4 combinations (0 / 45 / 15 / 60) and P0-1 lethal stop', () => {
+  // 1) No story_19, no dev_04 -> 0 reflect
+  const c0 = simulateBattle({
+    formation: ['story_03', 'story_08', 'story_09', 'story_04', 'story_02', 'story_06'],
+    bossId: 'boss_2',
+    devices: [],
+  });
+  assert.equal(c0.trace[2].bossEventDamage, 0);
+  assert.equal(c0.dmgByType.guard_reflect, 0);
+  assert.equal(c0.trace[2].comboAfter, 2.0); // 1.0 + 0.5(story_03) + 0.5(shield block)
 
-  // Scope A: Night 1 reachable (24)
-  const n1Reachable = permutations(defaultHand).map((p) => simulateBattle(p, 'boss_cold'));
-  assert.equal(n1Reachable.filter((r) => r.win).length, 7);
-  assert.equal(n1Reachable.filter((r) => r.round1Damage >= BOSSES.boss_cold.maxHp).length, 0);
-  assert.equal(
-    Math.max(...n1Reachable.map((r) => r.round1Damage)),
-    217
-  );
+  // 2) story_19 present, no dev_04 -> 45 reflect
+  const c45 = simulateBattle({
+    formation: ['story_03', 'story_19', 'story_09', 'story_04', 'story_02', 'story_06'],
+    bossId: 'boss_2',
+    devices: [],
+  });
+  assert.equal(c45.trace[2].bossEventDamage, 45);
+  assert.equal(c45.dmgByType.guard_reflect, 90); // 45 in R1.S3 + 45 in R2.S3
 
-  // Scope B: Boss 1 all 7-card theoretical P(7,4) = 840
-  const n1Theo = [];
-  for (const combo4 of combinations(ALL_BATTLE_CARD_IDS, 4)) {
-    for (const p of permutations(combo4)) {
-      n1Theo.push(simulateBattle(p, 'boss_cold'));
-    }
-  }
-  assert.equal(n1Theo.length, 840);
-  assert.equal(n1Theo.filter((r) => r.win).length, 471);
-  assert.equal(n1Theo.filter((r) => r.round1Damage >= BOSSES.boss_cold.maxHp).length, 0);
-  assert.equal(
-    Math.max(...n1Theo.map((r) => r.round1Damage)),
-    279
-  );
+  // 3) no story_19, dev_04 equipped -> 15 reflect
+  const c15 = simulateBattle({
+    formation: ['story_03', 'story_08', 'story_09', 'story_04', 'story_02', 'story_06'],
+    bossId: 'boss_2',
+    devices: ['dev_04'],
+  });
+  assert.equal(c15.trace[2].bossEventDamage, 15);
+  assert.equal(c15.dmgByType.guard_reflect, 30); // 15 in R1.S3 + 15 in R2.S3
 
-  // Scope C0: Night 2 no-reward (24)
-  const n2NoReward = permutations(defaultHand).map((p) => simulateBattle(p, 'boss_sleep'));
-  assert.equal(n2NoReward.filter((r) => r.win).length, 0);
+  // 4) Both story_19 & dev_04 -> 60 reflect at Boss 2 S3 and Boss 3A S4
+  const c60B2 = simulateBattle({
+    formation: ['story_03', 'story_19', 'story_09', 'story_04', 'story_02', 'story_06'],
+    bossId: 'boss_2',
+    devices: ['dev_04'],
+  });
+  assert.equal(c60B2.trace[2].bossEventDamage, 60);
+  const c60B3 = simulateBattle({
+    formation: ['story_03', 'story_19', 'story_09', 'story_08', 'story_02', 'story_06'],
+    bossId: 'boss_3',
+    devices: ['dev_04'],
+  });
+  assert.equal(c60B3.trace[3].bossEventDamage, 60);
 
-  // Scope C1: Night 2 +6 upgrade (96)
-  const n2Upgrade = [];
-  for (const upg of defaultHand) {
-    for (const p of permutations(defaultHand)) {
-      n2Upgrade.push(simulateBattle(p, 'boss_sleep', upg));
-    }
-  }
-  assert.equal(n2Upgrade.length, 96);
-  assert.equal(n2Upgrade.filter((r) => r.win).length, 5);
-  assert.equal(n2Upgrade.filter((r) => r.round1Damage >= BOSSES.boss_sleep.maxHp).length, 0);
-
-  // Scope C2: Night 2 4+3 swap (288: story_03=35/96, story_05=21/96, story_07=19/96)
-  const swapWinsByPool = {};
-  const swapAll = [];
-  for (const poolId of INITIAL_POOL_IDS) {
-    const runs = [];
-    for (let i = 0; i < defaultHand.length; i++) {
-      const deck = defaultHand.slice();
-      deck[i] = poolId;
-      for (const p of permutations(deck)) {
-        runs.push(simulateBattle(p, 'boss_sleep'));
-      }
-    }
-    swapWinsByPool[poolId] = runs.filter((r) => r.win).length;
-    swapAll.push(...runs);
-  }
-  assert.equal(swapAll.length, 288);
-  assert.deepEqual(swapWinsByPool, { story_03: 35, story_05: 21, story_07: 19 });
-  assert.equal(swapAll.filter((r) => r.win).length, 75);
-  assert.equal(swapAll.filter((r) => r.round1Damage >= BOSSES.boss_sleep.maxHp).length, 0);
-  assert.equal(
-    Math.max(...swapAll.map((r) => r.round1Damage)),
-    253
-  );
+  // P0-1 lethal stop during Boss shield block: if story_19's 45 kills Boss, dev_04 (+15) & +0.5x combo MUST be skipped!
+  const probe = simulateBattle({
+    formation: ['story_03', 'story_19', 'story_08', 'story_04', 'story_02', 'story_06'],
+    bossId: 'boss_2',
+    devices: ['dev_04'],
+  });
+  const dmgBeforeS3Event =
+    probe.trace[0].slotTotalDamage + probe.trace[1].slotTotalDamage + probe.trace[2].cardDamage;
+  const comboBeforeBlock = probe.trace[1].comboAfter; // story_08 skipped quiet check so combo stays 1.5
+  const lethalOn45 = simulateBattle({
+    formation: ['story_03', 'story_19', 'story_08', 'story_04', 'story_02', 'story_06'],
+    bossId: 'boss_2',
+    devices: ['dev_04'],
+    overrideBossHp: dmgBeforeS3Event + 20, // 45 kills Boss!
+  });
+  assert.equal(lethalOn45.win, true);
+  assert.equal(lethalOn45.killRound, 1);
+  assert.equal(lethalOn45.killSlot, 3);
+  assert.equal(lethalOn45.trace[2].bossEventDamage, 45); // only 45, dev_04's 15 skipped!
+  assert.equal(lethalOn45.finalState.combo, comboBeforeBlock); // +0.5x skipped!
 });
 
-test('State machine, retry isolation, Night 1 snapshot atomic rollback, and anti-stacking hold', () => {
-  let s = createInitialRunState();
-  assert.equal(s.phase, 'prep_night1');
-  assert.deepEqual(s.formation, DEFAULT_FORMATION_NIGHT1);
-  assert.deepEqual(s.pool, INITIAL_POOL_IDS);
-
-  // Night 1 blocks reward/swap
-  assert.throws(() => applyRewardSwap(s, 'story_03', 0));
-  assert.throws(() => applyRewardUpgrade(s, 'story_01'));
-
-  // Run default suboptimal Night 1 formation -> lose cleanly with diagnosis
-  s = startBattle(s);
-  assert.equal(s.lastResult?.win, false);
-  assert.equal(s.lastResult?.totalDamage, 261);
-  const diag = getDefeatCausalDiagnosis(s.lastResult);
-  assert.ok(diag.includes('开场冷气压') && diag.includes('39'));
-  s = completeBattlePlayback(s);
-  assert.equal(s.phase, 'night1_defeat');
-
-  // Retry prep -> reorder to B1-2 ['story_01', 'story_02', 'story_06', 'story_04'] -> win Night 1
-  s = retryCurrentNightPrep(s);
-  assert.equal(s.phase, 'prep_night1');
-  assert.equal(s.lastResult, null);
-  s = swapFormationSlots(s, 0, 3); // [01, 06, 04, 02]
-  s = swapFormationSlots(s, 1, 3); // [01, 02, 04, 06]
-  s = swapFormationSlots(s, 2, 3); // [01, 02, 06, 04]
-  assert.deepEqual(s.formation, ['story_01', 'story_02', 'story_06', 'story_04']);
-
-  s = startBattle(s);
-  assert.equal(s.lastResult?.win, true);
-  s = completeBattlePlayback(s);
-  assert.equal(s.phase, 'night1_victory');
-  assert.deepEqual(s.night1PostVictorySnapshot, {
-    formation: ['story_01', 'story_02', 'story_06', 'story_04'],
-    pool: ['story_03', 'story_05', 'story_07'],
-    upgradedCardId: null,
+test('P0-1 mid-batch lethal, P0-3 carryCombo*0.5, P1-4 dev_02->dev_01, dev_06 4+2 vs junk, and Boss 3A armor hold', () => {
+  // P0-1 mid-batch lethal on story_11 with dev_01
+  const probe = simulateBattle({
+    formation: ['story_08', 'story_09', 'story_11', 'story_04', 'story_02', 'story_01'],
+    bossId: 'boss_1',
+    devices: ['dev_01'],
   });
+  const s1s2 = probe.trace[0].slotTotalDamage + probe.trace[1].slotTotalDamage;
+  const s3Main = probe.trace[2].mainDealt;
+  const midKill = simulateBattle({
+    formation: ['story_08', 'story_09', 'story_11', 'story_04', 'story_02', 'story_01'],
+    bossId: 'boss_1',
+    devices: ['dev_01'],
+    overrideBossHp: s1s2 + s3Main + 5,
+  });
+  assert.equal(midKill.win, true);
+  assert.equal(midKill.finalState.barrageHits, 4); // shot 2 stopped cleanly
+  assert.equal(midKill.finalState.mood, 'warm'); // dev_01 did NOT push warm->hyped after lethal
 
-  s = proceedToPostNight1Reward(s);
-  assert.equal(s.phase, 'post_night1_reward');
+  // P0-3 Boss 2 unshielded Yawn Wave halves carryCombo (0.5 -> 0.25) and keeps carryDmg
+  const yawnCarry = simulateBattle({
+    formation: ['story_08', 'story_05', 'story_02', 'story_04', 'story_09', 'story_06'],
+    bossId: 'boss_2',
+    devices: [],
+  });
+  assert.equal(yawnCarry.trace[3].effCombo, 1.25);
+  assert.equal(yawnCarry.trace[3].carryDmgBefore, 5);
 
-  // Cycle 1: choose swap story_05 for story_01 -> lose Night 2 intentionally -> rollback
-  s = applyRewardSwap(s, 'story_05', 0); // [05, 02, 06, 04], pool [03, 01, 07]
-  assert.equal(s.phase, 'prep_night2');
-  assert.equal(s.upgradedCardId, null);
-  s = startBattle(s);
-  assert.equal(s.lastResult?.win, false);
-  s = completeBattlePlayback(s);
-  assert.equal(s.phase, 'night2_defeat');
+  // P1-4 dev_02 echo barrage immediately increments barrageHits to 4 and advances mood via dev_01
+  // story_08 (1 hit) + story_09 (2 hits) => 3 hits, mood='warm'; story_04 (dev_02 adds 1 hit) => 4 hits => mood='hyped' immediately!
+  const dev02Bridge = simulateBattle({
+    formation: ['story_08', 'story_09', 'story_04', 'story_12', 'story_02', 'story_06'],
+    bossId: 'boss_1',
+    devices: ['dev_01', 'dev_02'],
+  });
+  assert.equal(dev02Bridge.trace[2].barrageHits, 4);
+  assert.equal(dev02Bridge.trace[2].moodAfter, 'hyped');
 
-  s = returnToPostNight1RewardWithRollback(s);
-  assert.equal(s.phase, 'post_night1_reward');
-  assert.deepEqual(s.formation, ['story_01', 'story_02', 'story_06', 'story_04']);
-  assert.deepEqual(s.pool, ['story_03', 'story_05', 'story_07']);
-  assert.equal(s.upgradedCardId, null);
+  // dev_06 4+2 dual trigger (+4 base then S6 x1.25) vs 2+2+1+1 junk (0 trigger)
+  const dev06FourTwo = simulateBattle({
+    formation: ['story_08', 'story_09', 'story_10', 'story_07', 'story_04', 'story_12'], // 4 barrage + 2 echo
+    bossId: 'boss_3',
+    devices: ['dev_06'],
+  });
+  // S6 is story_12 (baseDmg 24 + dev_06 mix +4 = 28) at slot 6 with x1.25 mono -> check S6 math > base 24
+  const s6 = dev06FourTwo.trace[5];
+  assert.equal(s6.mainDealt, Math.round(Math.round(28 * s6.effCombo * 1.25) * 0.7));
 
-  // Cycle 2: choose upgrade story_06 -> assert pool NOT stacked with swap -> lose Night 2 -> rollback
-  s = applyRewardUpgrade(s, 'story_06');
-  assert.equal(s.phase, 'prep_night2');
-  assert.equal(s.upgradedCardId, 'story_06');
-  assert.deepEqual(s.formation, ['story_01', 'story_02', 'story_06', 'story_04']);
-  assert.deepEqual(s.pool, ['story_03', 'story_05', 'story_07']);
+  const dev06Junk = simulateBattle({
+    formation: ['story_08', 'story_09', 'story_04', 'story_12', 'story_02', 'story_01'], // 2+2+1+1 (3+ archetypes)
+    bossId: 'boss_3',
+    devices: ['dev_06'],
+  });
+  // S6 is story_01 (baseDmg 18, no +4 dev_06, no x1.25 dev_06) receiving carryDmg=5 from S5 story_02 -> (18+5)*1.5=35 -> *0.7=25
+  assert.equal(dev06Junk.trace[5].mainDealt, 25);
 
-  s = startBattle(s);
-  assert.equal(s.lastResult?.win, false);
-  s = completeBattlePlayback(s);
-  assert.equal(s.phase, 'night2_defeat');
+  // story_20 burst + dev_04 never triggers story_19 reflect; Boss 3A armor shatter event emitted once
+  const armorShatterTest = simulateBattle({
+    formation: ['story_01', 'story_03', 'story_18', 'story_20', 'story_19', 'story_04'],
+    bossId: 'boss_3',
+    devices: ['dev_04', 'dev_06'],
+  });
+  assert.equal(
+    armorShatterTest.events.filter((e) => e.type === 'armor_shatter').length,
+    1
+  );
+  assert.ok(armorShatterTest.armorMitigatedTotal > 0);
+  const diag = getDefeatCausalDiagnosis(yawnCarry);
+  assert.ok(diag.includes(`差 ${yawnCarry.remainingHp} 点热度`));
+});
 
-  s = returnToPostNight1RewardWithRollback(s);
-  assert.equal(s.upgradedCardId, null);
-  assert.deepEqual(s.formation, ['story_01', 'story_02', 'story_06', 'story_04']);
-  assert.deepEqual(s.pool, ['story_03', 'story_05', 'story_07']);
+test('All 4 starter packs Night 1 720-permutation win rates match design audit exactly (0 R1 kills)', () => {
+  const expected = {
+    pack_barrage: { wins: 402, winRate: 55.8 },
+    pack_echo: { wins: 254, winRate: 35.3 },
+    pack_amp: { wins: 353, winRate: 49.0 },
+    pack_guard: { wins: 266, winRate: 36.9 },
+  };
 
-  // Cycle 3: swap story_03 in for story_01 -> ZERO lingering +6 upgrade, B2-3 wins Night 2!
-  s = applyRewardSwap(s, 'story_03', 0);
-  assert.equal(s.upgradedCardId, null);
-  assert.deepEqual(s.formation, ['story_03', 'story_02', 'story_06', 'story_04']);
-  assert.deepEqual(s.pool, ['story_01', 'story_05', 'story_07']);
-
-  s = startBattle(s);
-  assert.equal(s.lastResult?.win, true);
-  assert.equal(s.lastResult?.totalDamage, 495);
-  s = completeBattlePlayback(s);
-  assert.equal(s.phase, 'final_victory');
+  for (const [packId, exp] of Object.entries(expected)) {
+    const cards6 = [...BASE_4_CARDS, ...STARTER_PACKS[packId].addCards];
+    const perms = permutations(cards6);
+    assert.equal(perms.length, 720);
+    let wins = 0;
+    let r1Kills = 0;
+    for (const p of perms) {
+      const r = simulateBattle({ formation: p, bossId: 'boss_1' });
+      if (r.win) wins += 1;
+      if (r.round1Kill) r1Kills += 1;
+    }
+    const rate = Number(((wins / 720) * 100).toFixed(1));
+    assert.equal(wins, exp.wins, `${packId} wins`);
+    assert.equal(rate, exp.winRate, `${packId} winRate`);
+    assert.equal(r1Kills, 0, `${packId} r1Kills`);
+  }
 });
