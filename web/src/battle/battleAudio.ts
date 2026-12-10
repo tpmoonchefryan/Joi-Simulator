@@ -2,6 +2,10 @@ const MUTE_STORAGE_KEY = 'joi_battle_muted_v1';
 
 type AudioCtor = typeof AudioContext;
 
+/**
+ * Pure Web Audio synthesizer for v4.2 Battle Toy cues.
+ * Gracefully degrades to a silent no-op when AudioContext is unavailable.
+ */
 export class BattleAudioSynth {
   private ctx: AudioContext | null = null;
   private muted = false;
@@ -20,13 +24,17 @@ export class BattleAudioSynth {
     return this.muted;
   }
 
-  public toggleMute(): boolean {
-    this.muted = !this.muted;
+  public setMuted(next: boolean): void {
+    this.muted = next;
     try {
-      window.localStorage.setItem(MUTE_STORAGE_KEY, this.muted ? '1' : '0');
+      window.localStorage.setItem(MUTE_STORAGE_KEY, next ? '1' : '0');
     } catch {
-      // Ignore storage failures in private browsing
+      // Ignore storage errors in private browsing
     }
+  }
+
+  public toggleMute(): boolean {
+    this.setMuted(!this.muted);
     if (!this.muted) {
       this.playTap();
     }
@@ -59,7 +67,7 @@ export class BattleAudioSynth {
     freqEnd: number,
     durationSec: number,
     type: OscillatorType = 'sine',
-    gainPeak = 0.05,
+    gainPeak = 0.055,
     delaySec = 0
   ): void {
     const ctx = this.ensureCtx();
@@ -71,10 +79,13 @@ export class BattleAudioSynth {
       osc.type = type;
       osc.frequency.setValueAtTime(freqStart, startAt);
       if (freqEnd !== freqStart) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), startAt + durationSec);
+        osc.frequency.exponentialRampToValueAtTime(
+          Math.max(40, freqEnd),
+          startAt + durationSec
+        );
       }
       gain.gain.setValueAtTime(0.0001, startAt);
-      gain.gain.linearRampToValueAtTime(gainPeak, startAt + 0.012);
+      gain.gain.linearRampToValueAtTime(gainPeak, startAt + 0.01);
       gain.gain.exponentialRampToValueAtTime(0.0001, startAt + durationSec);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -85,13 +96,13 @@ export class BattleAudioSynth {
           osc.disconnect();
           gain.disconnect();
         } catch {
-          // Ignore cleanup errors on closed context
+          // Ignore disconnect errors after disposal
         }
       };
       osc.start(startAt);
       osc.stop(startAt + durationSec + 0.02);
     } catch {
-      // Non-blocking Web Audio synth guard
+      // Non-blocking audio synth guard
     }
   }
 
@@ -102,7 +113,7 @@ export class BattleAudioSynth {
         osc.stop();
         osc.disconnect();
       } catch {
-        // Ignore already stopped oscillators
+        // Ignore already-stopped oscillators
       }
     }
     this.activeOscs.clear();
@@ -114,13 +125,13 @@ export class BattleAudioSynth {
           void ctx.close().catch(() => {});
         }
       } catch {
-        // Ignore AudioContext close error
+        // Ignore AudioContext close errors
       }
     }
   }
 
   public playTap(): void {
-    this.tone(520, 610, 0.06, 'triangle', 0.04);
+    this.tone(540, 640, 0.055, 'triangle', 0.04);
   }
 
   public playSwap(): void {
@@ -128,62 +139,66 @@ export class BattleAudioSynth {
     this.tone(523.25, 659.25, 0.09, 'sine', 0.045, 0.06);
   }
 
-  public playSlotActivate(slotIdx: number): void {
-    const base = 360 + Math.max(0, slotIdx - 1) * 45;
-    this.tone(base, base * 1.15, 0.09, 'triangle', 0.04);
+  public playSlotActivate(): void {
+    this.tone(440, 493.88, 0.09, 'triangle', 0.04);
   }
 
-  public playHit(comboMult: number): void {
-    const scale = 0.88 + Math.min(3.0, Math.max(1.0, comboMult)) * 0.2;
-    this.tone(420 * scale, 540 * scale, 0.12, 'triangle', 0.055, 0);
+  public playHit(isHighlight = false): void {
+    if (isHighlight) {
+      this.tone(523.25, 783.99, 0.14, 'triangle', 0.06, 0);
+      this.tone(783.99, 987.77, 0.12, 'sine', 0.05, 0.06);
+    } else {
+      this.tone(330, 440, 0.09, 'triangle', 0.045, 0);
+    }
   }
 
-  public playChainCharge(): void {
-    this.tone(493.88, 659.25, 0.12, 'sine', 0.045, 0);
-    this.tone(659.25, 783.99, 0.12, 'sine', 0.04, 0.07);
+  public playBarrageVolley(): void {
+    this.tone(740, 980, 0.05, 'square', 0.03, 0);
+    this.tone(880, 1140, 0.05, 'square', 0.03, 0.045);
   }
 
   public playEchoRetrigger(): void {
-    this.tone(587.33, 587.33, 0.09, 'sine', 0.045, 0);
-    this.tone(783.99, 880, 0.14, 'triangle', 0.05, 0.08);
-  }
-
-  public playBarrage(): void {
-    this.tone(659.25, 880, 0.08, 'square', 0.03, 0);
-    this.tone(783.99, 1046.5, 0.12, 'triangle', 0.045, 0.06);
+    this.tone(587.33, 659.25, 0.1, 'sine', 0.045, 0);
+    this.tone(659.25, 880, 0.12, 'sine', 0.035, 0.07);
   }
 
   public playFinisherDouble(): void {
-    this.tone(523.25, 523.25, 0.1, 'triangle', 0.055, 0);
-    this.tone(659.25, 659.25, 0.12, 'triangle', 0.06, 0.07);
-    this.tone(783.99, 1046.5, 0.22, 'sine', 0.07, 0.14);
+    this.tone(523.25, 587.33, 0.11, 'triangle', 0.055, 0);
+    this.tone(659.25, 783.99, 0.12, 'triangle', 0.055, 0.07);
+    this.tone(783.99, 1046.5, 0.2, 'sine', 0.065, 0.14);
   }
 
-  public playColdChill(): void {
-    this.tone(240, 140, 0.18, 'sawtooth', 0.032, 0);
+  public playShieldGain(): void {
+    this.tone(349.23, 440, 0.1, 'sine', 0.045, 0);
+    this.tone(440, 523.25, 0.11, 'triangle', 0.04, 0.06);
   }
 
-  public playYawnWarning(): void {
-    this.tone(330, 261.63, 0.22, 'sine', 0.045, 0);
+  public playGuardReflect(): void {
+    this.tone(493.88, 740, 0.11, 'triangle', 0.055, 0);
+    this.tone(740, 932.33, 0.14, 'sine', 0.05, 0.06);
   }
 
-  public playYawnHit(): void {
-    this.tone(261.63, 130.81, 0.28, 'sine', 0.05, 0);
+  public playArmorShatter(): void {
+    this.tone(220, 110, 0.14, 'sawtooth', 0.065, 0);
+    this.tone(587.33, 1174.66, 0.22, 'triangle', 0.07, 0.06);
   }
 
-  public playShieldCounter(): void {
-    this.tone(523.25, 783.99, 0.1, 'triangle', 0.055, 0);
-    this.tone(783.99, 1046.5, 0.18, 'sine', 0.06, 0.08);
+  public playBossWarning(): void {
+    this.tone(293.66, 261.63, 0.14, 'sawtooth', 0.04, 0);
+  }
+
+  public playBossDisruptionHit(): void {
+    this.tone(220, 130, 0.18, 'sawtooth', 0.045, 0);
   }
 
   public playVictory(): void {
-    this.tone(523.25, 523.25, 0.12, 'sine', 0.045, 0);
-    this.tone(659.25, 659.25, 0.14, 'sine', 0.045, 0.1);
-    this.tone(783.99, 1046.5, 0.24, 'sine', 0.055, 0.2);
+    this.tone(523.25, 523.25, 0.14, 'triangle', 0.05, 0);
+    this.tone(659.25, 659.25, 0.16, 'triangle', 0.055, 0.1);
+    this.tone(783.99, 1046.5, 0.26, 'sine', 0.06, 0.2);
   }
 
   public playDefeat(): void {
-    this.tone(293.66, 220, 0.2, 'triangle', 0.04, 0);
-    this.tone(220, 164.81, 0.24, 'sine', 0.04, 0.14);
+    this.tone(311.13, 277.18, 0.16, 'sine', 0.045, 0);
+    this.tone(261.63, 196, 0.24, 'triangle', 0.045, 0.14);
   }
 }

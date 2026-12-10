@@ -786,7 +786,7 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
   return results;
 }
 
-async function runBattleV41Verification(browser, baseUrl, watcherState) {
+async function runBattleV42Verification(browser, baseUrl, watcherState) {
   const viewports = [
     { name: 'mobile390x844', width: 390, height: 844 },
     { name: 'mobile375x667', width: 375, height: 667 },
@@ -797,11 +797,17 @@ async function runBattleV41Verification(browser, baseUrl, watcherState) {
     '真实录播原话',
     '再说遍',
     '高光没',
+    'Boss 1',
+    'Boss 2',
+    'Boss 3',
+    'round(',
     'moodBefore',
     'comboMult',
     'roomMood',
-    'boss1ChillPenalty',
-    'nextSlotDmgBonus',
+    'carryDmg',
+    'carryCombo',
+    'barrageHits',
+    'echoCount',
     'RNG',
   ];
 
@@ -852,7 +858,7 @@ async function runBattleV41Verification(browser, baseUrl, watcherState) {
       const clippedTexts = [];
       const textEls = Array.from(
         document.querySelectorAll(
-          '.battle-shell .battle-card-name, .battle-shell .battle-pool-name, .battle-shell .battle-card-sub, .battle-shell .battle-boss-rule, .battle-shell .battle-guide-line, .battle-shell .battle-diagnosis-box, .battle-shell .battle-dm-item'
+          '.battle-shell .battle-card-name, .battle-shell .battle-offer-name, .battle-shell .battle-offer-hint, .battle-shell .battle-starter-name, .battle-shell .battle-starter-adds, .battle-shell .battle-starter-desc, .battle-shell .battle-inspector-title, .battle-shell .battle-inspector-rule, .battle-shell .battle-boss-rule, .battle-shell .battle-guide-line, .battle-shell .battle-diagnosis-box, .battle-shell .battle-dm-item'
         )
       );
       for (const el of textEls) {
@@ -970,17 +976,68 @@ async function runBattleV41Verification(browser, baseUrl, watcherState) {
       return window.__battleFxRec;
     });
 
+  const startWithSeed = async (page, seed) => {
+    await page.click('[data-battle-action="open-seed"]');
+    await page.waitForSelector('[data-battle-seed-sheet]');
+    await page.fill('#battle-seed-input', String(seed));
+    await page.click('[data-battle-seed-sheet] [data-battle-action="restart-new-seed"]');
+    await page.waitForSelector('[data-battle-start-draft]');
+  };
+
+  const reorderFormation = async (page, targetFormation) => {
+    const readOrder = () =>
+      page.evaluate(() =>
+        Array.from(document.querySelectorAll('[data-battle-action="pick-prep-slot"]'))
+          .sort((a, b) => Number(a.getAttribute('data-battle-slot-index')) - Number(b.getAttribute('data-battle-slot-index')))
+          .map((el) => el.getAttribute('data-battle-card-id'))
+      );
+
+    let current = await readOrder();
+    for (let i = 0; i < 6; i += 1) {
+      if (current[i] === targetFormation[i]) continue;
+      const j = current.indexOf(targetFormation[i], i + 1);
+      assert.ok(j > i, `Cannot find ${targetFormation[i]} at >=${i} in ${JSON.stringify(current)}`);
+      await page.click(`[data-battle-action="pick-prep-slot"][data-battle-slot-index="${i}"]`);
+      await page.click(`[data-battle-action="pick-prep-slot"][data-battle-slot-index="${j}"]`);
+      current = await readOrder();
+    }
+    assert.deepEqual(current, targetFormation);
+  };
+
   const vpSummary = {};
   for (const vp of viewports) {
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
     const page = await ctx.newPage();
     attachNetworkAndErrorWatchers(page, watcherState);
-    const labelBase = `${vp.name}:v41`;
+    const labelBase = `${vp.name}:v42`;
 
     await page.goto(`${baseUrl}/toy`, { waitUntil: 'networkidle' });
-    await assertBattleClean(page, vp, `${labelBase}:prep_n1`);
+    await page.waitForSelector('[data-battle-start-draft]');
+    await assertBattleClean(page, vp, `${labelBase}:start_draft`);
+    assert.equal(await page.locator('[data-battle-start-draft] .is-selected').count(), 0, `${labelBase}: start draft must have 0 pre-selection`);
+    assert.equal(await page.locator('[data-battle-action="confirm-starter"]').isDisabled(), true);
 
-    // Verify clean Detail Bottom Sheet (NO audit headings, AI disclaimer, O6 jump & error report, Escape focus restore)
+    // Path 1: Seed 100001 (pack_barrage), 3-night win with Night 2 defeat -> atomic rollback -> Boss 3A armor shatter
+    await startWithSeed(page, 100001);
+    await assertBattleClean(page, vp, `${labelBase}:seed100001_start_draft`);
+    await page.click('[data-battle-starter="pack_barrage"]');
+    await page.click('[data-battle-action="confirm-starter"]');
+    await page.waitForSelector('.battle-grid-6');
+    await assertBattleClean(page, vp, `${labelBase}:p1_prep_n1`);
+
+    // Verify Prep co-visibility of 2x3 grid + bottom inspector + CTA within viewport
+    const prepBoxes = await page.evaluate(() => {
+      const g = document.querySelector('.battle-grid-6')?.getBoundingClientRect();
+      const insp = document.querySelector('[data-battle-inspector]')?.getBoundingClientRect();
+      const cta = document.querySelector('[data-battle-action="start-battle"]')?.getBoundingClientRect();
+      return { g, insp, cta };
+    });
+    assert.ok(prepBoxes.g && prepBoxes.insp && prepBoxes.cta, `${labelBase}: prep grid/inspector/CTA missing`);
+    assert.ok(prepBoxes.insp.bottom <= vp.height + 1 && prepBoxes.cta.bottom <= vp.height + 1, `${labelBase}: prep bottom overflow`);
+
+    // Verify clean O6 Detail Sheet + Error Report Clipboard Fallback + Escape focus restore
+    await page.click('[data-battle-action="pick-prep-slot"][data-battle-slot-index="3"]');
+    await page.click('[data-battle-action="pick-prep-slot"][data-battle-slot-index="3"]');
     await page.click('[data-focus-key="prep-info-story_01"]');
     const sheetInfo = await page.evaluate(() => {
       const sheet = document.querySelector('[data-battle-detail-sheet]');
@@ -998,15 +1055,13 @@ async function runBattleV41Verification(browser, baseUrl, watcherState) {
     assert.equal(sheetInfo.focusInSheet, true, `${labelBase}: detail sheet focus trap failed`);
     assert.equal(sheetInfo.text.includes('客观事迹摘要'), false, `${labelBase}: banned heading 客观事迹摘要`);
     assert.equal(sheetInfo.text.includes('真实录播原话'), false, `${labelBase}: banned heading 真实录播原话`);
-    assert.equal(sheetInfo.text.includes('Boss 1'), false, `${labelBase}: banned dev copy Boss 1`);
-    assert.equal(sheetInfo.text.includes('round('), false, `${labelBase}: banned dev copy round(`);
     assert.ok(sheetInfo.text.includes('战斗效果'), `${labelBase}: 战斗效果 heading missing`);
     assert.ok(sheetInfo.text.includes('*筛选由AI完成，可能存在不准确的情况'), `${labelBase}: AI disclaimer missing`);
     assert.ok(sheetInfo.jumpHref.includes('BV1TvqAB2EMm') && sheetInfo.jumpHref.includes('t=4739'), `${labelBase}: jump URL invalid`);
 
     await page.click('[data-battle-action="open-error-report"]');
     const errPayload = JSON.parse((await page.textContent('[data-battle-error-sheet] .battle-pre-json')) || '{}');
-    assert.equal(errPayload.pack_version, 'v4.1-battle-toy');
+    assert.equal(errPayload.pack_version, 'v4.2-battle-deck');
     assert.equal(errPayload.quote_id, 'q_c13');
     await page.evaluate(() => {
       Object.defineProperty(navigator, 'clipboard', {
@@ -1015,6 +1070,7 @@ async function runBattleV41Verification(browser, baseUrl, watcherState) {
       });
     });
     await page.click('[data-battle-action="copy-error-report"]');
+    await page.waitForSelector('.battle-copy-fallback-note');
     const copyLabel = await page.textContent('[data-battle-action="copy-error-report"]');
     assert.equal(Boolean(copyLabel && copyLabel.includes('已复制')), false, `${labelBase}: must not claim 已复制 on fail`);
     await page.keyboard.press('Escape');
@@ -1027,123 +1083,182 @@ async function runBattleV41Verification(browser, baseUrl, watcherState) {
     assert.equal((await page.textContent('[data-battle-action="toggle-mute"]'))?.trim(), '🔇');
     await page.click('[data-battle-action="toggle-mute"]');
 
-    // PATH A: Night 1 default 02->06->04->01 fail (observe FX & danmaku rotation & 0-danmaku echo)
+    // N1 battle with Seed 100001 pack_barrage (observe barrage-darts + R1/R2 danmaku rotation)
     await installFxRecorder(page);
     await page.click('[data-battle-action="start-battle"]');
-    await assertBattleClean(page, vp, `${labelBase}:battle_n1_live`);
+    await assertBattleClean(page, vp, `${labelBase}:p1_battle_n1_live`);
     await page.click('[data-battle-speed="2"]');
-    await page.waitForSelector('[data-battle-outcome="night1_defeat"]', { timeout: 15000 });
-    const fxA1 = await readFxRecorder(page);
-    for (const reqFx of ['setup-charge', 'echo-loop', 'echo-bubble', 'float-dmg']) {
-      assert.ok(fxA1.fx.includes(reqFx), `${labelBase}: missing FX "${reqFx}" in N1 battle: ${JSON.stringify(fxA1.fx)}`);
-    }
-    assert.equal(fxA1.echoHasDanmaku, false, `${labelBase}: echo_retrigger must emit 0 danmaku`);
-    assert.ok(fxA1.danmakuByRound[1].length >= 4 && fxA1.danmakuByRound[2].length >= 4, `${labelBase}: R1/R2 danmaku rotation incomplete`);
-    const diffR2 = fxA1.danmakuByRound[2].filter((id) => !fxA1.danmakuByRound[1].includes(id));
-    assert.ok(diffR2.length >= 2, `${labelBase}: R2 must rotate to slot [2,0] new danmaku`);
-    await assertBattleClean(page, vp, `${labelBase}:night1_defeat`);
-    const defeatHpAttr = await page.getAttribute('[data-battle-boss-hp]', 'data-battle-boss-hp');
-    assert.equal(defeatHpAttr, '39', `${labelBase}: N1 defeat Boss HP bar must show 39, got ${defeatHpAttr}`);
-    const diagText = await page.textContent('[data-battle-diagnosis]');
-    assert.ok(diagText && diagText.includes('261') && diagText.includes('39'), `${labelBase}: N1 defeat diagnosis mismatch`);
-
-    // Retry Night 1 -> reorder via taps to ['story_01','story_02','story_06','story_04'] -> win
-    await page.click('[data-battle-action="retry-prep"]');
-    const tapSwap = async (i, j) => {
-      await page.click(`[data-battle-action="pick-prep-slot"][data-battle-slot-index="${i}"]`);
-      await page.click(`[data-battle-action="pick-prep-slot"][data-battle-slot-index="${j}"]`);
-    };
-    await tapSwap(0, 3);
-    await tapSwap(1, 3);
-    await tapSwap(2, 3);
-    await assertBattleClean(page, vp, `${labelBase}:prep_n1_reordered`);
-    await installFxRecorder(page);
-    await page.click('[data-battle-action="start-battle"]');
-    await page.click('[data-battle-speed="2"]');
-    await page.waitForSelector('[data-battle-outcome="night1_victory"]', { timeout: 15000 });
-    const fxA2 = await readFxRecorder(page);
-    assert.ok(fxA2.fx.includes('finisher-double'), `${labelBase}: story_06 finisher-double FX missing`);
-    await assertBattleClean(page, vp, `${labelBase}:night1_victory`);
+    await page.waitForSelector('[data-battle-outcome="night1_victory"]', { timeout: 25000 });
+    const fxP1N1 = await readFxRecorder(page);
+    assert.ok(fxP1N1.fx.includes('barrage-darts'), `${labelBase}: barrage-darts FX missing in P1 N1: ${JSON.stringify(fxP1N1.fx)}`);
+    assert.ok(fxP1N1.danmakuByRound[1].length >= 4 && fxP1N1.danmakuByRound[2].length >= 4, `${labelBase}: R1/R2 danmaku rotation incomplete`);
+    const diffP1R2 = fxP1N1.danmakuByRound[2].filter((id) => !fxP1N1.danmakuByRound[1].includes(id));
+    assert.ok(diffP1R2.length >= 2, `${labelBase}: R2 must rotate to slot [2,0] new danmaku`);
     assert.equal(await page.getAttribute('[data-battle-boss-hp]', 'data-battle-boss-hp'), '0', `${labelBase}: N1 victory Boss HP must be 0`);
-    assert.equal(await page.getAttribute('[data-battle-boss-svg]', 'data-boss-state'), 'defeated', `${labelBase}: N1 victory Boss SVG must be defeated`);
+    assert.equal(await page.getAttribute('[data-battle-boss-svg]', 'data-boss-state'), 'defeated');
+    await assertBattleClean(page, vp, `${labelBase}:p1_night1_victory`);
 
-    // Post-Night-1 Reward: assert 0 pre-selection -> swap story_03 for slot 0 -> Night 2 shield counter win
-    await page.click('[data-battle-action="go-reward"]');
-    await assertBattleClean(page, vp, `${labelBase}:reward_screen`);
-    const preSelCount = await page.locator('[data-battle-reward-screen] .is-selected').count();
-    assert.equal(preSelCount, 0, `${labelBase}: reward screen must have 0 pre-selections`);
-    assert.equal(await page.locator('[data-battle-action="confirm-reward"]').isDisabled(), true);
-    await page.click('[data-battle-pool="story_03"]');
-    await page.click('[data-battle-reward-slot="0"]');
-    await page.click('[data-battle-action="confirm-reward"]');
-    await assertBattleClean(page, vp, `${labelBase}:prep_n2_pathA`);
+    // Post-Night 1 Draft (assert 0 pre-selection in both Step A and Step B)
+    await page.click('[data-battle-action="go-draft"]');
+    await page.waitForSelector('[data-battle-draft-screen="card"]');
+    await assertBattleClean(page, vp, `${labelBase}:p1_draft1_card`);
+    assert.equal(await page.locator('[data-battle-draft-screen="card"] .is-selected').count(), 0);
+    assert.equal(await page.locator('[data-battle-action="draft-next-step"]').isDisabled(), true);
+    const offers1 = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-battle-offer-card]')).map((el) => el.getAttribute('data-battle-offer-card'))
+    );
+    await page.click('[data-battle-offer-card="story_11"]');
+    await page.click('[data-battle-draft-slot="2"]');
+    await page.click('[data-battle-action="draft-next-step"]');
+    await page.waitForSelector('[data-battle-draft-screen="device"]');
+    await assertBattleClean(page, vp, `${labelBase}:p1_draft1_device`);
+    assert.equal(await page.locator('[data-battle-draft-screen="device"] .is-selected').count(), 0);
+    assert.equal(await page.locator('[data-battle-action="confirm-draft"]').isDisabled(), true);
+    const devOffers1 = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-battle-device-offer]')).map((el) => el.getAttribute('data-battle-device-offer'))
+    );
+    await page.click('[data-battle-device-offer="dev_02"]');
+    await page.click('[data-battle-action="confirm-draft"]');
+    await assertBattleClean(page, vp, `${labelBase}:p1_prep_n2`);
 
-    await installFxRecorder(page);
-    await page.click('[data-battle-action="start-battle"]');
-    await page.click('[data-battle-speed="2"]');
-    await page.waitForSelector('[data-battle-outcome="final_victory"]', { timeout: 15000 });
-    const fxA3 = await readFxRecorder(page);
-    assert.ok(fxA3.fx.includes('yawn-warning'), `${labelBase}: Boss 2 yawn-warning missing`);
-    assert.ok(fxA3.fx.includes('shield-counter'), `${labelBase}: Boss 2 shield-counter missing`);
-    const winAText = await page.textContent('[data-battle-outcome="final_victory"]');
-    assert.ok(winAText && winAText.includes('495') && winAText.includes('晚安喜欢你'), `${labelBase}: Path A victory mismatch`);
-    await assertBattleClean(page, vp, `${labelBase}:final_victory_pathA`);
-    assert.equal(await page.getAttribute('[data-battle-boss-hp]', 'data-battle-boss-hp'), '0', `${labelBase}: Path A final victory Boss HP must be 0`);
-    assert.equal(await page.getAttribute('[data-battle-boss-svg]', 'data-boss-state'), 'defeated', `${labelBase}: Path A final victory Boss SVG must be defeated`);
+    // Device Sheet check
+    await page.click('[data-battle-action="open-devices"]');
+    await page.waitForSelector('[data-battle-device-sheet]');
+    const devSheetTitle = await page.textContent('[data-battle-device-sheet] .battle-sheet-title');
+    assert.ok(devSheetTitle && devSheetTitle.includes('1 / 2'), `${labelBase}: expected 1 / 2 device count`);
+    await page.keyboard.press('Escape');
 
-    // PATH B: Restart -> N1 fast-forward win -> +6 upgrade challenge -> N2 defeat (yawn-hit) -> atomic rollback -> swap story_07 -> N2 win (barrage-darts)
-    await page.click('[data-battle-action="restart-run"]');
-    await tapSwap(0, 3);
-    await tapSwap(1, 3);
-    await tapSwap(2, 3);
+    // Intentional Night 2 Defeat -> Atomic Rollback to Post-Night 1 Draft (verify identical offers + 0 device stacking)
+    await reorderFormation(page, ['story_04', 'story_08', 'story_11', 'story_01', 'story_09', 'story_10']);
     await page.click('[data-battle-action="start-battle"]');
     await page.click('[data-battle-action="fast-forward"]');
-    await page.click('[data-battle-action="go-reward"]');
+    await page.waitForSelector('[data-battle-outcome="night2_defeat"]');
+    await assertBattleClean(page, vp, `${labelBase}:p1_night2_defeat`);
+    const diagN2 = await page.textContent('[data-battle-diagnosis]');
+    assert.ok(diagN2 && diagN2.length > 10, `${labelBase}: expected N2 defeat causal diagnosis`);
 
-    await page.click('[data-battle-action="reward-mode"][data-reward-mode="upgrade"]');
-    await page.click('[data-battle-upgrade-card="story_06"]');
-    await page.click('[data-battle-action="confirm-reward"]');
-    const n2UpgradeText = await page.textContent('.battle-main');
-    assert.ok(n2UpgradeText && n2UpgradeText.includes('+6'), `${labelBase}: expected +6 badge on upgraded card`);
+    await page.click('[data-battle-action="rollback-draft"]');
+    await page.waitForSelector('[data-battle-draft-screen="card"]');
+    assert.equal(await page.locator('[data-battle-draft-screen="card"] .is-selected').count(), 0);
+    const offers1AfterRollback = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-battle-offer-card]')).map((el) => el.getAttribute('data-battle-offer-card'))
+    );
+    assert.deepEqual(offers1AfterRollback, offers1, `${labelBase}: N2 rollback must restore identical card offers`);
+    await page.click('[data-battle-offer-card="story_11"]');
+    await page.click('[data-battle-draft-slot="2"]');
+    await page.click('[data-battle-action="draft-next-step"]');
+    const devOffers1AfterRollback = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-battle-device-offer]')).map((el) => el.getAttribute('data-battle-device-offer'))
+    );
+    assert.deepEqual(devOffers1AfterRollback, devOffers1, `${labelBase}: N2 rollback must restore identical device offers`);
+    await page.click('[data-battle-device-offer="dev_02"]');
+    await page.click('[data-battle-action="confirm-draft"]');
+    await page.click('[data-battle-action="open-devices"]');
+    assert.ok(((await page.textContent('[data-battle-device-sheet] .battle-sheet-title')) || '').includes('1 / 2'), `${labelBase}: device stacked after rollback!`);
+    await page.keyboard.press('Escape');
 
+    // Win Night 2 directly -> Post-Night 2 Draft -> Win Night 3 with Boss 3A armor shatter
+    await page.click('[data-battle-action="start-battle"]');
+    await page.click('[data-battle-action="fast-forward"]');
+    await page.waitForSelector('[data-battle-outcome="night2_victory"]');
+    await page.click('[data-battle-action="go-draft"]');
+    await page.waitForSelector('[data-battle-draft-screen="card"]');
+    await page.click('[data-battle-offer-card="story_07"]');
+    await page.click('[data-battle-draft-slot="2"]');
+    await page.click('[data-battle-action="draft-next-step"]');
+    await page.click('[data-battle-device-offer="dev_05"]');
+    await page.click('[data-battle-action="confirm-draft"]');
+
+    await reorderFormation(page, ['story_01', 'story_10', 'story_04', 'story_07', 'story_09', 'story_08']);
+    await assertBattleClean(page, vp, `${labelBase}:p1_prep_n3`);
     await installFxRecorder(page);
     await page.click('[data-battle-action="start-battle"]');
     await page.click('[data-battle-speed="2"]');
-    await page.waitForSelector('[data-battle-outcome="night2_defeat"]', { timeout: 15000 });
-    const fxB1 = await readFxRecorder(page);
-    assert.ok(fxB1.fx.includes('yawn-hit'), `${labelBase}: unshielded yawn-hit FX missing`);
-    await assertBattleClean(page, vp, `${labelBase}:night2_defeat`);
+    await page.waitForSelector('[data-battle-outcome="run_victory"]', { timeout: 25000 });
+    const fxP1N3 = await readFxRecorder(page);
+    assert.ok(fxP1N3.fx.includes('armor-shatter'), `${labelBase}: Boss 3A armor-shatter FX missing: ${JSON.stringify(fxP1N3.fx)}`);
+    assert.equal(await page.getAttribute('[data-battle-armor]', 'data-battle-armor'), 'broken');
+    assert.equal(await page.getAttribute('[data-battle-boss-hp]', 'data-battle-boss-hp'), '0');
+    assert.equal(await page.getAttribute('[data-battle-boss-svg]', 'data-boss-state'), 'defeated');
+    const p1WinText = await page.textContent('[data-battle-outcome="run_victory"]');
+    assert.ok(p1WinText && p1WinText.includes('#100001') && p1WinText.includes('晚安喜欢你'), `${labelBase}: P1 run_victory text mismatch`);
+    await assertBattleClean(page, vp, `${labelBase}:p1_run_victory`);
 
-    // Atomic rollback to post-Night-1 reward: verify zero +6 remnants & zero pre-selection
-    await page.click('[data-battle-action="rollback-reward"]');
-    assert.equal(await page.locator('[data-battle-reward-screen] .is-selected').count(), 0);
-    const rewardHtmlAfterRollback = await page.textContent('[data-battle-reward-screen]');
-    assert.equal(Boolean(rewardHtmlAfterRollback && rewardHtmlAfterRollback.includes('(+6)')), false, `${labelBase}: (+6) leaked after rollback`);
+    // Path 2: Seed 100002 (pack_echo), +8 Upgrade + Echo no-danmaku playback + Night 3 defeat rollback + 3-night clear
+    await startWithSeed(page, 100002);
+    await page.click('[data-battle-starter="pack_echo"]');
+    await page.click('[data-battle-action="confirm-starter"]');
+    await reorderFormation(page, ['story_08', 'story_02', 'story_04', 'story_01', 'story_12', 'story_13']);
+    await page.click('[data-battle-action="start-battle"]');
+    await page.click('[data-battle-action="fast-forward"]');
+    await page.waitForSelector('[data-battle-outcome="night1_victory"]');
 
-    await page.click('[data-battle-pool="story_07"]');
-    await page.click('[data-battle-reward-slot="1"]');
-    await page.click('[data-battle-action="confirm-reward"]');
-    const n2AfterSwapText = await page.textContent('.battle-main');
-    assert.equal(Boolean(n2AfterSwapText && n2AfterSwapText.includes('(+6)')), false, `${labelBase}: (+6) stacked with swap after rollback`);
+    // Draft 1: Upgrade mode (+8 on story_08)
+    await page.click('[data-battle-action="go-draft"]');
+    await page.click('[data-battle-action="draft-mode"][data-draft-mode="upgrade"]');
+    await page.click('[data-battle-upgrade-card="story_08"]');
+    await page.click('[data-battle-action="draft-next-step"]');
+    await page.click('[data-battle-device-offer="dev_02"]');
+    await page.click('[data-battle-action="confirm-draft"]');
+    assert.ok(((await page.textContent('.battle-main')) || '').includes('+8'), `${labelBase}: expected +8 badge after Draft 1 upgrade`);
 
-    // Reorder [01, 07, 06, 04] -> [01, 04, 07, 06] (B2-5 = 433)
-    await tapSwap(1, 3);
-    await tapSwap(2, 3);
+    // Night 2 Echo playback check (echo-loop / echo-bubble with 0 danmaku)
     await installFxRecorder(page);
     await page.click('[data-battle-action="start-battle"]');
     await page.click('[data-battle-speed="2"]');
-    await page.waitForSelector('[data-battle-outcome="final_victory"]', { timeout: 15000 });
-    const fxB2 = await readFxRecorder(page);
-    assert.ok(fxB2.fx.includes('barrage-darts'), `${labelBase}: story_07 barrage-darts FX missing`);
-    const winBText = await page.textContent('[data-battle-outcome="final_victory"]');
-    assert.ok(winBText && winBText.includes('433'), `${labelBase}: Path B victory total mismatch`);
+    await page.waitForSelector('[data-battle-outcome="night2_victory"]', { timeout: 25000 });
+    const fxP2N2 = await readFxRecorder(page);
+    assert.ok(fxP2N2.fx.includes('echo-loop') && fxP2N2.fx.includes('echo-bubble'), `${labelBase}: echo FX missing in P2 N2: ${JSON.stringify(fxP2N2.fx)}`);
+    assert.equal(fxP2N2.echoHasDanmaku, false, `${labelBase}: echo_retrigger must emit 0 danmaku`);
 
-    vpSummary[vp.name] = 'ok (Path A 495W + Path B rollback & 433W + 0 scroll + 0 clip + O6 + 6 FX)';
+    // Draft 2 -> Intentional Night 3 Defeat -> Atomic Rollback to Draft 2 -> Reorder & Win Night 3
+    await page.click('[data-battle-action="go-draft"]');
+    await page.waitForSelector('[data-battle-draft-screen="card"]');
+    const offers2 = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-battle-offer-card]')).map((el) => el.getAttribute('data-battle-offer-card'))
+    );
+    await page.click('[data-battle-offer-card="story_14"]');
+    await page.click('[data-battle-draft-slot="2"]');
+    await page.click('[data-battle-action="draft-next-step"]');
+    await page.click('[data-battle-device-offer="dev_05"]');
+    await page.click('[data-battle-action="confirm-draft"]');
+
+    await page.click('[data-battle-action="start-battle"]');
+    await page.click('[data-battle-action="fast-forward"]');
+    await page.waitForSelector('[data-battle-outcome="night3_defeat"]');
+    await assertBattleClean(page, vp, `${labelBase}:p2_night3_defeat`);
+
+    await page.click('[data-battle-action="rollback-draft"]');
+    await page.waitForSelector('[data-battle-draft-screen="card"]');
+    assert.equal(await page.locator('[data-battle-draft-screen="card"] .is-selected').count(), 0);
+    const offers2AfterRollback = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-battle-offer-card]')).map((el) => el.getAttribute('data-battle-offer-card'))
+    );
+    assert.deepEqual(offers2AfterRollback, offers2, `${labelBase}: N3 rollback must restore identical card offers`);
+    await page.click('[data-battle-offer-card="story_14"]');
+    await page.click('[data-battle-draft-slot="2"]');
+    await page.click('[data-battle-action="draft-next-step"]');
+    await page.click('[data-battle-device-offer="dev_05"]');
+    await page.click('[data-battle-action="confirm-draft"]');
+
+    await page.click('[data-battle-action="open-devices"]');
+    assert.ok(((await page.textContent('[data-battle-device-sheet] .battle-sheet-title')) || '').includes('2 / 2'), `${labelBase}: expected 2 / 2 device count after N3 rollback`);
+    await page.keyboard.press('Escape');
+
+    await reorderFormation(page, ['story_12', 'story_01', 'story_08', 'story_02', 'story_14', 'story_13']);
+    await page.click('[data-battle-action="start-battle"]');
+    await page.click('[data-battle-action="fast-forward"]');
+    await page.waitForSelector('[data-battle-outcome="run_victory"]');
+    assert.equal(await page.getAttribute('[data-battle-boss-hp]', 'data-battle-boss-hp'), '0');
+    assert.equal(await page.getAttribute('[data-battle-armor]', 'data-battle-armor'), 'broken');
+    await assertBattleClean(page, vp, `${labelBase}:p2_run_victory`);
+
+    vpSummary[vp.name] = 'ok (Seed 100001 Barrage N2 rollback+3N clear + Seed 100002 Echo upgrade+N3 rollback+3N clear + 0 scroll + 0 clip + O6)';
     await ctx.close();
   }
 
   for (const requiredSlot of ['avatarSlot', 'bossBannerSlot', 'routeBadgeSlot', 'cardFrameVariant', 'deviceIconSlot']) {
-    assert.ok(seenAssetSlots.has(requiredSlot), `v4.1 missing data-asset-slot: ${requiredSlot}`);
+    assert.ok(seenAssetSlots.has(requiredSlot), `v4.2 missing data-asset-slot: ${requiredSlot}`);
   }
 
   return {
@@ -1575,9 +1690,9 @@ async function main() {
     await desktopCtx.close();
 
     // -------------------------------------------------------------------------
-    // Check F: v4.1 2-Night Playable Battle Toy (/ & /toy) + v4.0 (/toy-v40) at 390x844 & 375x667
+    // Check F: v4.2 6-Slot x 4-Archetype x 3-Night Playable Battle Toy (/ & /toy) + v4.0 (/toy-v40) at 390x844 & 375x667
     // -------------------------------------------------------------------------
-    const battleV41Results = await runBattleV41Verification(browser, baseUrl, watcherState);
+    const battleV42Results = await runBattleV42Verification(browser, baseUrl, watcherState);
     const toyV4Results = await runToyV4Verification(browser, baseUrl, watcherState);
 
     // -------------------------------------------------------------------------
@@ -1660,7 +1775,7 @@ async function main() {
               nicknameTotal: hygieneDist.nicknames?.total ?? null,
               nicknameChecked: hygieneDist.nicknames?.checked ?? null,
             },
-            battleV41: battleV41Results,
+            battleV42: battleV42Results,
             toyV40: toyV4Results,
           },
         },

@@ -1,6 +1,7 @@
 import './battleStyles.css';
 import { escapeHtml } from '../assets/assetRegistry.ts';
 import { buildQuoteErrorReport, getBilibiliJumpInfo } from '../lib/quoteCompliance.ts';
+import { BattleAudioSynth } from './battleAudio.ts';
 import {
   ARCHETYPE_META,
   BASE_4_CARDS,
@@ -39,8 +40,6 @@ import type {
   RoomMood,
   StarterPackId,
 } from './battleTypes.ts';
-
-const MUTE_STORAGE_KEY = 'joi_battle_muted_v1';
 
 interface PlaybackSnapshot {
   cursor: number;
@@ -199,13 +198,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   appRoot.className = 'battle-root-mode';
   const controller = new AbortController();
   const { signal } = controller;
-
-  let initialMuted = false;
-  try {
-    initialMuted = window.localStorage.getItem(MUTE_STORAGE_KEY) === '1';
-  } catch {
-    initialMuted = false;
-  }
+  const audio = new BattleAudioSynth();
 
   let game: BattleRunState = createNewRun();
   let playbackTimerId: number | null = null;
@@ -224,7 +217,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     draftUpgradeCardId: null,
     draftDeviceId: null,
     speed: 1,
-    muted: initialMuted,
+    muted: audio.isMuted(),
     showDeviceSheet: false,
     showSeedSheet: false,
     customSeedInput: '',
@@ -292,6 +285,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         pb.fxPills = [{ kind: 'is-dmg', fx: 'round-start', text: `第 ${ev.round}/2 轮开播` }];
         break;
       case 'slot_start':
+        audio.playSlotActivate();
         pb.round = ev.round;
         pb.activeSlot = ev.slot;
         pb.yawnWarningText = null;
@@ -307,13 +301,16 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         pb.bossHp = ev.bossHpAfter;
         pb.bossState = ev.bossHpAfter === 0 ? 'defeated' : 'hit';
         if (ev.highlight) {
+          audio.playFinisherDouble();
           pb.finisherShake = true;
           pb.fxPills.push({ kind: 'is-gold', fx: 'finisher-double', text: `⚡ 高光×2(穿甲) -${ev.dmg}` });
         } else {
+          audio.playHit(false);
           pb.fxPills.push({ kind: 'is-dmg', fx: 'float-dmg', text: `💥 -${ev.dmg}` });
         }
         break;
       case 'armor_shatter':
+        audio.playArmorShatter();
         pb.armorShatterFlash = true;
         pb.fxPills.push({ kind: 'is-armor', fx: 'armor-shatter', text: '🛡️ 魔像护甲碎裂！常规主攻恢复全额伤害' });
         break;
@@ -325,6 +322,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         }));
         break;
       case 'barrage_hit':
+        audio.playBarrageVolley();
         pb.bossHp = ev.bossHpAfter;
         pb.bossState = ev.bossHpAfter === 0 ? 'defeated' : 'hit';
         pb.barrageHits = ev.barrageHitsTotal;
@@ -349,14 +347,19 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         }
         break;
       case 'shield_change':
+        if (ev.shieldsAfter > pb.shields) {
+          audio.playShieldGain();
+        }
         pb.shields = ev.shieldsAfter;
         break;
       case 'guard_pierce':
+        audio.playHit(false);
         pb.bossHp = ev.bossHpAfter;
         pb.bossState = ev.bossHpAfter === 0 ? 'defeated' : 'hit';
         pb.fxPills.push({ kind: 'is-shield', fx: 'guard-pierce', text: `💧 护盾穿甲 -${ev.dmg}` });
         break;
       case 'guard_burst':
+        audio.playHit(true);
         pb.bossHp = ev.bossHpAfter;
         pb.bossState = ev.bossHpAfter === 0 ? 'defeated' : 'hit';
         pb.mood = ev.moodAfter;
@@ -368,6 +371,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         });
         break;
       case 'echo_retrigger':
+        audio.playEchoRetrigger();
         pb.bossHp = ev.bossHpAfter;
         pb.bossState = ev.bossHpAfter === 0 ? 'defeated' : 'hit';
         pb.echoTargetSlot = ev.targetSlot;
@@ -388,6 +392,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         });
         break;
       case 'echo_finisher':
+        audio.playFinisherDouble();
         pb.bossHp = ev.bossHpAfter;
         pb.bossState = ev.bossHpAfter === 0 ? 'defeated' : 'hit';
         pb.fxPills.push({
@@ -397,15 +402,18 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         });
         break;
       case 'echo_boost_armed':
+        audio.playTap();
         pb.fxPills.push({ kind: 'is-echo', fx: 'echo-boost', text: '🔁 下槽复发 ×1.6/+6 蓄能中' });
         break;
       case 'boss_warning':
+        audio.playBossWarning();
         pb.bossState = 'telegraphed';
         pb.yawnWarningText = ev.text;
         pb.danmaku = [];
         pb.fxPills = [{ kind: 'is-yawn', fx: 'yawn-warning', text: ev.text }];
         break;
       case 'boss_shield_block':
+        audio.playGuardReflect();
         pb.yawnWarningText = null;
         pb.shields = ev.shieldsAfter;
         pb.combo = ev.comboAfter;
@@ -420,6 +428,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         ];
         break;
       case 'boss_disruption_hit':
+        audio.playBossDisruptionHit();
         pb.yawnWarningText = null;
         pb.yawnRipple = true;
         pb.mood = ev.moodAfter;
@@ -430,6 +439,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         pb.carryDmg = ev.carryDmg;
         break;
       case 'battle_end':
+        if (ev.win) audio.playVictory();
+        else audio.playDefeat();
         pb.activeSlot = null;
         pb.bossState = ev.win ? 'defeated' : 'idle';
         break;
@@ -451,6 +462,11 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     clearPlaybackTimer();
     ui.playback = null;
     game = completeNightBattle(game);
+    if (game.lastResult?.win) {
+      audio.playVictory();
+    } else if (game.lastResult) {
+      audio.playDefeat();
+    }
     render();
   };
 
@@ -1574,17 +1590,13 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'toggle-mute') {
-        ui.muted = !ui.muted;
-        try {
-          window.localStorage.setItem(MUTE_STORAGE_KEY, ui.muted ? '1' : '0');
-        } catch {
-          // Ignore storage error
-        }
+        ui.muted = audio.toggleMute();
         render();
         return;
       }
 
       if (action === 'set-speed') {
+        audio.playTap();
         ui.speed = actionEl.dataset.battleSpeed === '2' ? 2 : 1;
         render();
         return;
@@ -1593,6 +1605,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       if (action === 'pick-starter') {
         const pid = (actionEl.dataset.battleStarter || null) as StarterPackId | null;
         if (!pid || !STARTER_PACKS[pid]) return;
+        audio.playTap();
         ui.selectedStarterPackId = ui.selectedStarterPackId === pid ? null : pid;
         render();
         return;
@@ -1600,6 +1613,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
 
       if (action === 'confirm-starter') {
         if (!ui.selectedStarterPackId) return;
+        audio.playSwap();
         game = chooseStarterPack(game, ui.selectedStarterPackId);
         ui.selectedStarterPackId = null;
         ui.selectedPrepSwapSlot = null;
@@ -1613,10 +1627,13 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         if (!Number.isInteger(idx) || idx < 0 || idx > 5) return;
         ui.inspectedPrepSlot = idx;
         if (ui.selectedPrepSwapSlot === null) {
+          audio.playTap();
           ui.selectedPrepSwapSlot = idx;
         } else if (ui.selectedPrepSwapSlot === idx) {
+          audio.playTap();
           ui.selectedPrepSwapSlot = null;
         } else {
+          audio.playSwap();
           game = swapRunSlots(game, ui.selectedPrepSwapSlot, idx);
           ui.selectedPrepSwapSlot = null;
         }
@@ -1729,6 +1746,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           ui.draftOfferCardId !== null &&
           ui.draftReplaceSlotIdx !== null
         ) {
+          audio.playSwap();
           game = applyDraftReward(game, {
             cardChoice: {
               kind: 'swap',
@@ -1738,6 +1756,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
             deviceId: ui.draftDeviceId,
           });
         } else if (ui.draftMode === 'upgrade' && ui.draftUpgradeCardId !== null) {
+          audio.playSwap();
           game = applyDraftReward(game, {
             cardChoice: { kind: 'upgrade', cardId: ui.draftUpgradeCardId },
             deviceId: ui.draftDeviceId,
@@ -1791,6 +1810,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
 
   return () => {
     clearPlaybackTimer();
+    audio.dispose();
     controller.abort();
     appRoot.className = '';
     appRoot.innerHTML = '';
