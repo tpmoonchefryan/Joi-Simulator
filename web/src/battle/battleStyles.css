@@ -442,6 +442,61 @@ button {
   box-shadow: 0 0 0 2px rgba(92, 200, 255, 0.45);
 }
 
+.battle-slot6-draft-wrap {
+  display: flex;
+  align-items: stretch;
+  min-height: 58px;
+  border-radius: 11px;
+  background: #161f32;
+  border: 1px solid #314060;
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.battle-slot6-draft-wrap[data-route='barrage'] {
+  border-color: rgba(56, 189, 248, 0.36);
+}
+
+.battle-slot6-draft-wrap[data-route='echo'] {
+  border-color: rgba(192, 132, 252, 0.36);
+}
+
+.battle-slot6-draft-wrap[data-route='amp'] {
+  border-color: rgba(251, 191, 36, 0.36);
+}
+
+.battle-slot6-draft-wrap[data-route='guard'] {
+  border-color: rgba(52, 211, 153, 0.36);
+}
+
+.battle-slot6-draft-wrap.is-selected {
+  border-color: #5cc8ff;
+  background: rgba(92, 200, 255, 0.17);
+  box-shadow: 0 0 0 2px rgba(92, 200, 255, 0.45);
+}
+
+.battle-slot6-btn.is-draft-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 56px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 6px 4px 6px 7px;
+  box-shadow: none;
+}
+
+.battle-slot6-info-btn {
+  flex: 0 0 44px;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-left: 1px solid rgba(53, 68, 104, 0.45);
+  color: #9aa7c7;
+}
+
 .battle-slot6-btn[data-battle-slot-state='active'] {
   border-color: #fbbf24;
   background: rgba(251, 191, 36, 0.16);
@@ -1136,6 +1191,31 @@ button {
     min-height: 52px;
     padding: 5px 7px;
     gap: 2px;
+  }
+  .battle-slot6-draft-wrap {
+    min-height: 50px;
+  }
+  .battle-slot6-btn.is-draft-main {
+    min-height: 48px;
+    padding: 4px 3px 4px 6px;
+    gap: 2px;
+  }
+  .battle-slot6-btn.is-draft-main .battle-slot6-top {
+    gap: 2px;
+  }
+  .battle-slot6-btn.is-draft-main .battle-tag-badge {
+    font-size: 9.5px;
+    padding: 1px 4px;
+  }
+  .battle-slot6-btn.is-draft-main .battle-dmg-badge {
+    font-size: 10.5px;
+  }
+  .battle-slot6-btn.is-draft-main .battle-card-name {
+    font-size: 11px;
+  }
+  .battle-inspector.is-draft {
+    min-height: 58px;
+    padding: 5px 8px;
   }
   .battle-card-name {
     font-size: 11.5px;

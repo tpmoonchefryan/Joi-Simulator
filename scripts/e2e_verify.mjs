@@ -1098,17 +1098,29 @@ async function runBattleV42Verification(browser, baseUrl, watcherState) {
     assert.equal(await page.getAttribute('[data-battle-boss-svg]', 'data-boss-state'), 'defeated');
     await assertBattleClean(page, vp, `${labelBase}:p1_night1_victory`);
 
-    // Post-Night 1 Draft (assert 0 pre-selection in both Step A and Step B)
+    // Post-Night 1 Draft (assert 0 pre-selection in both Step A and Step B + active hand inspection)
     await page.click('[data-battle-action="go-draft"]');
     await page.waitForSelector('[data-battle-draft-screen="card"]');
     await assertBattleClean(page, vp, `${labelBase}:p1_draft1_card`);
     assert.equal(await page.locator('[data-battle-draft-screen="card"] .is-selected').count(), 0);
     assert.equal(await page.locator('[data-battle-action="draft-next-step"]').isDisabled(), true);
+    const draftInspectorInit = await page.textContent('[data-battle-draft-inspector] .battle-inspector-detail');
+    assert.ok(draftInspectorInit && draftInspectorInit.trim().length >= 8, `${labelBase}: draft active hand inspector must show effect detail`);
+    // Clicking active hand card sibling ⓘ opens O6 detail sheet without triggering swap selection
+    await page.click('[data-focus-key="draft-active-info-1"]');
+    await page.waitForSelector('[data-battle-detail-sheet]');
+    const activeDetailText = await page.textContent('[data-battle-detail-sheet]');
+    assert.ok(activeDetailText && activeDetailText.includes('战斗效果'), `${labelBase}: active hand ⓘ sheet must show effect detail`);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('[data-battle-draft-screen="card"] .is-selected').count(), 0);
     const offers1 = await page.evaluate(() =>
       Array.from(document.querySelectorAll('[data-battle-offer-card]')).map((el) => el.getAttribute('data-battle-offer-card'))
     );
     await page.click('[data-battle-offer-card="story_11"]');
     await page.click('[data-battle-draft-slot="2"]');
+    const inspectedAfterSlot2 = await page.getAttribute('[data-battle-draft-inspector]', 'data-inspected-card-id');
+    const slot2CardId = await page.getAttribute('[data-battle-draft-slot="2"]', 'data-battle-card-id');
+    assert.equal(inspectedAfterSlot2, slot2CardId, `${labelBase}: clicking active hand slot in draft must update bottom effect inspector`);
     await page.click('[data-battle-action="draft-next-step"]');
     await page.waitForSelector('[data-battle-draft-screen="device"]');
     await assertBattleClean(page, vp, `${labelBase}:p1_draft1_device`);

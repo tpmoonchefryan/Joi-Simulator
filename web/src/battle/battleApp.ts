@@ -75,6 +75,8 @@ interface BattleUiState {
   draftReplaceSlotIdx: number | null;
   draftUpgradeCardId: BattleCardId | null;
   draftDeviceId: DeviceId | null;
+  inspectedDraftCardId: BattleCardId | null;
+  inspectedDraftLabel: string | null;
   speed: 1 | 2;
   muted: boolean;
   showDeviceSheet: boolean;
@@ -216,6 +218,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     draftReplaceSlotIdx: null,
     draftUpgradeCardId: null,
     draftDeviceId: null,
+    inspectedDraftCardId: null,
+    inspectedDraftLabel: null,
     speed: 1,
     muted: audio.isMuted(),
     showDeviceSheet: false,
@@ -731,6 +735,43 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           ? 'pick-draft-active'
           : 'noop-slot';
 
+    if (mode === 'draft') {
+      return `
+        <div
+          class="battle-slot6-draft-wrap ${extraClass}"
+          data-asset-slot="cardFrameVariant"
+          data-route="${escapeHtml(card.archetype)}"
+        >
+          <button
+            type="button"
+            class="battle-slot6-btn is-draft-main"
+            data-route="${escapeHtml(card.archetype)}"
+            data-battle-action="${actionName}"
+            data-battle-slot-index="${slotIndex}"
+            data-battle-card-id="${escapeHtml(card.id)}"
+            data-battle-draft-slot="${slotIndex}"
+            data-battle-upgrade-card="${escapeHtml(card.id)}"
+            aria-pressed="${ariaPressed}"
+          >
+            <div class="battle-slot6-top">
+              <span class="battle-slot-idx">${escapeHtml(stateGlyph)}</span>
+              <span class="battle-tag-badge" data-asset-slot="routeBadgeSlot" data-route="${escapeHtml(card.archetype)}">${escapeHtml(meta.glyph + meta.shortLabel)}</span>
+              <span class="battle-dmg-badge ${growthBonus > 0 ? 'is-grown' : ''}" data-battle-card-dmg="${effectiveDmg}">${effectiveDmg}${upgCount > 0 ? `(+${upgCount * UPGRADE_DELTA})` : ''}</span>
+            </div>
+            <div class="battle-card-name">${escapeHtml(card.shortName)}</div>
+          </button>
+          <button
+            type="button"
+            class="battle-slot6-info-btn"
+            data-battle-action="open-detail"
+            data-card-id="${escapeHtml(card.id)}"
+            data-focus-key="draft-active-info-${slotIndex}"
+            aria-label="查看现役 #${slotNum} ${escapeHtml(card.shortName)} 详情"
+          ><span class="battle-info-circle">ⓘ</span></button>
+        </div>
+      `;
+    }
+
     return `
       <button
         type="button"
@@ -740,7 +781,6 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         data-battle-action="${actionName}"
         data-battle-slot-index="${slotIndex}"
         data-battle-card-id="${escapeHtml(card.id)}"
-        ${mode === 'draft' ? `data-battle-draft-slot="${slotIndex}" data-battle-upgrade-card="${escapeHtml(card.id)}"` : ''}
         ${slotStateAttr}
         aria-pressed="${ariaPressed}"
         ${mode === 'battle' ? 'disabled' : ''}
@@ -991,6 +1031,17 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           : `请点选下方任意 1 张现役卡使其永久 +${UPGRADE_DELTA} 基础伤（可叠加）。`;
       }
 
+      const inspectedDraftId: BattleCardId =
+        ui.inspectedDraftCardId && BATTLE_CARD_BY_ID[ui.inspectedDraftCardId]
+          ? ui.inspectedDraftCardId
+          : game.formation[0];
+      const inspCard = BATTLE_CARD_BY_ID[inspectedDraftId];
+      const inspMeta = ARCHETYPE_META[inspCard.archetype];
+      const inspLabel = ui.inspectedDraftCardId
+        ? ui.inspectedDraftLabel || '手卡预览'
+        : '现役 #1';
+      const inspUpg = game.upgrades[inspCard.id] || 0;
+
       return `
         <div class="battle-main" data-battle-draft-screen="card">
           <div class="battle-guide-line">${escapeHtml(guide)}</div>
@@ -1012,6 +1063,22 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           </div>
           <div class="battle-offer-3">${offersHtml}</div>
           <div class="battle-grid-6">${activeGridHtml}</div>
+          <div class="battle-inspector is-draft" data-battle-draft-inspector="true" data-inspected-card-id="${escapeHtml(inspCard.id)}">
+            <div class="battle-inspector-top">
+              <div>
+                <span class="battle-inspector-title">${escapeHtml(inspLabel)} · ${escapeHtml(inspCard.shortName)}</span>
+                <span class="battle-inspector-sub">${escapeHtml(inspMeta.shortLabel)} · ${escapeHtml(inspCard.effectTitle)}${inspUpg > 0 ? ` (+${inspUpg * UPGRADE_DELTA})` : ''}</span>
+              </div>
+              <button
+                type="button"
+                class="battle-inspector-btn"
+                data-battle-action="open-detail"
+                data-card-id="${escapeHtml(inspCard.id)}"
+                data-focus-key="draft-inspector-detail"
+              >📖 详情/原话</button>
+            </div>
+            <div class="battle-inspector-detail">${escapeHtml(inspCard.effectDetail)}</div>
+          </div>
         </div>
         <div class="battle-cta-row">
           <button
@@ -1380,6 +1447,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     ui.draftReplaceSlotIdx = null;
     ui.draftUpgradeCardId = null;
     ui.draftDeviceId = null;
+    ui.inspectedDraftCardId = null;
+    ui.inspectedDraftLabel = null;
   };
 
   const closeAuxSheet = () => {
@@ -1531,6 +1600,14 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
             ? `[data-focus-key="${fk}"]`
             : `[data-battle-action="open-detail"][data-card-id="${cardId}"]`;
           ui.detailCardId = cardId;
+          if (
+            (game.phase === 'post_night1_draft' || game.phase === 'post_night2_draft') &&
+            ui.draftStep === 'card'
+          ) {
+            const activeIdx = game.formation.indexOf(cardId);
+            ui.inspectedDraftCardId = cardId;
+            ui.inspectedDraftLabel = activeIdx >= 0 ? `现役 #${activeIdx + 1}` : '候选新卡';
+          }
           render();
           focusSelector('[data-battle-detail-sheet] [data-battle-action="close-detail"]');
         }
@@ -1699,6 +1776,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         ui.draftMode = 'swap';
         ui.draftUpgradeCardId = null;
         ui.draftOfferCardId = ui.draftOfferCardId === cid ? null : cid;
+        ui.inspectedDraftCardId = cid;
+        ui.inspectedDraftLabel = '候选新卡';
         render();
         return;
       }
@@ -1707,6 +1786,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         const idx = Number.parseInt(actionEl.dataset.battleSlotIndex || '', 10);
         const cid = (actionEl.dataset.battleCardId || null) as BattleCardId | null;
         if (!Number.isInteger(idx) || idx < 0 || idx > 5 || !cid) return;
+        ui.inspectedDraftCardId = cid;
+        ui.inspectedDraftLabel = `现役 #${idx + 1}`;
         if (ui.draftMode === 'upgrade') {
           ui.draftUpgradeCardId = ui.draftUpgradeCardId === cid ? null : cid;
         } else {
