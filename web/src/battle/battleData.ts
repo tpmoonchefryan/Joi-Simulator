@@ -33,7 +33,7 @@ const BATTLE_CARD_SPECS: Record<BattleCardId, BattleCardSpec> = {
     tagLabel: '🧊 破冰',
     baseDmg: 20,
     effectTitle: '破冰暖场',
-    effectDetail: '开场前气氛为「安静」时：额外 +14 伤害，升温至「暖场」且倍率 +0.5×（可跨 Boss 1 首槽冷场）。',
+    effectDetail: '开场前气氛为「安静」时：额外 +14 伤害，升温至「暖场」且倍率 +0.5×（可破除首槽冷场）。',
     chainHint: '安静开场 +14 并升暖场 +0.5×',
   },
   story_03: {
@@ -93,7 +93,7 @@ const BATTLE_CARD_SPECS: Record<BattleCardId, BattleCardSpec> = {
     tagLabel: '⚡ 爆点',
     baseDmg: 20,
     effectTitle: '捡弹幕追击',
-    effectDetail: '置于第 3/4 号位时，主攻后再追击 round(12 × 当前倍率) 点弹幕伤害，并将气氛直推「刷屏」、倍率 +1.0×。',
+    effectDetail: '置于第 3/4 号位时，主攻后再追击 12 × 当前倍率 点弹幕伤害，并将气氛直推「刷屏」、倍率 +1.0×。',
     chainHint: '3/4号位追击并推满刷屏 +1.0×',
   },
 };

@@ -329,8 +329,8 @@ button {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 7px;
+  justify-content: flex-start;
+  gap: 9px;
   overflow: hidden;
 }
 
@@ -534,15 +534,16 @@ button {
 /* Playback Overlay & Danmaku Stage */
 .battle-fx-stage {
   position: relative;
-  min-height: 88px;
+  flex: 1 1 auto;
+  min-height: 92px;
   border-radius: 12px;
   background: #0e1320;
   border: 1px solid #2b3652;
-  padding: 7px 10px;
+  padding: 9px 11px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 5px;
+  justify-content: flex-start;
+  gap: 8px;
   overflow: hidden;
 }
 
@@ -636,12 +637,12 @@ button {
 
 /* Outcome & Reward Cards */
 .battle-outcome-card {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 12px;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 14px 12px;
   border-radius: 14px;
   background: #141b2c;
   border: 1px solid #324061;

@@ -108,7 +108,7 @@ function renderBossSvg(bossId: BossId, state: string): string {
       <path d="M36 21a11 11 0 1 0 10 15 9 9 0 1 1-10-15z" fill="#e9d5ff" opacity="0.92"/>
       <path d="M32 34v-9M32 34l7 4" stroke="#f472b6" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M23 43l5-4 4 4 6-5" fill="none" stroke="#f9a8d4" stroke-width="1.7" opacity="${shatterOpacity}"/>
-      <text x="44" y="16" fill="#ddd6fe" font-size="10" font-weight="bold">03:00</text>
+      <text x="34" y="12" fill="#ddd6fe" font-size="8.5" font-weight="bold">03:00</text>
     </svg>
   `;
 }
@@ -476,12 +476,28 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     const bossId: BossId = game.night === 1 ? 'boss_cold' : 'boss_sleep';
     const boss = BOSSES[bossId];
     const pb = ui.playback;
-    const hp = pb ? pb.bossHp : boss.maxHp;
+    const isOutcome =
+      game.phase === 'night1_victory' ||
+      game.phase === 'night1_defeat' ||
+      game.phase === 'final_victory' ||
+      game.phase === 'night2_defeat';
+    const outcomeRes = isOutcome ? game.lastResult : null;
+    const lastTrace =
+      outcomeRes && outcomeRes.trace.length > 0
+        ? outcomeRes.trace[outcomeRes.trace.length - 1]
+        : null;
+    const hp = pb ? pb.bossHp : outcomeRes ? outcomeRes.remainingHp : boss.maxHp;
     const pct = Math.max(0, Math.min(100, (hp / boss.maxHp) * 100));
-    const bossState = pb ? pb.bossState : 'idle';
-    const mood: RoomMood = pb ? pb.mood : 'quiet';
-    const combo = pb ? pb.combo : 1.0;
-    const shield = pb ? pb.shield : false;
+    const bossState = pb
+      ? pb.bossState
+      : outcomeRes
+        ? outcomeRes.win
+          ? 'defeated'
+          : 'idle'
+        : 'idle';
+    const mood: RoomMood = pb ? pb.mood : lastTrace ? lastTrace.moodAfter : 'quiet';
+    const combo = pb ? pb.combo : lastTrace ? lastTrace.comboAfter : 1.0;
+    const shield = pb ? pb.shield : lastTrace ? lastTrace.shieldAfter : false;
     const moodClass = mood === 'hyped' ? 'is-hyped' : mood === 'warm' ? 'is-warm' : '';
 
     return `
@@ -851,7 +867,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
             data-battle-action="reward-mode"
             data-reward-mode="swap"
             aria-pressed="${ui.rewardMode === 'swap' ? 'true' : 'false'}"
-          >🔄 换入 1 张新卡（4+3 互斥）</button>
+          >🔄 换入 1 张新卡</button>
           <button
             type="button"
             class="battle-tab-btn ${ui.rewardMode === 'upgrade' ? 'is-selected' : ''}"

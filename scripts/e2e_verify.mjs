@@ -998,6 +998,8 @@ async function runBattleV41Verification(browser, baseUrl, watcherState) {
     assert.equal(sheetInfo.focusInSheet, true, `${labelBase}: detail sheet focus trap failed`);
     assert.equal(sheetInfo.text.includes('客观事迹摘要'), false, `${labelBase}: banned heading 客观事迹摘要`);
     assert.equal(sheetInfo.text.includes('真实录播原话'), false, `${labelBase}: banned heading 真实录播原话`);
+    assert.equal(sheetInfo.text.includes('Boss 1'), false, `${labelBase}: banned dev copy Boss 1`);
+    assert.equal(sheetInfo.text.includes('round('), false, `${labelBase}: banned dev copy round(`);
     assert.ok(sheetInfo.text.includes('战斗效果'), `${labelBase}: 战斗效果 heading missing`);
     assert.ok(sheetInfo.text.includes('*筛选由AI完成，可能存在不准确的情况'), `${labelBase}: AI disclaimer missing`);
     assert.ok(sheetInfo.jumpHref.includes('BV1TvqAB2EMm') && sheetInfo.jumpHref.includes('t=4739'), `${labelBase}: jump URL invalid`);
@@ -1040,6 +1042,8 @@ async function runBattleV41Verification(browser, baseUrl, watcherState) {
     const diffR2 = fxA1.danmakuByRound[2].filter((id) => !fxA1.danmakuByRound[1].includes(id));
     assert.ok(diffR2.length >= 2, `${labelBase}: R2 must rotate to slot [2,0] new danmaku`);
     await assertBattleClean(page, vp, `${labelBase}:night1_defeat`);
+    const defeatHpAttr = await page.getAttribute('[data-battle-boss-hp]', 'data-battle-boss-hp');
+    assert.equal(defeatHpAttr, '39', `${labelBase}: N1 defeat Boss HP bar must show 39, got ${defeatHpAttr}`);
     const diagText = await page.textContent('[data-battle-diagnosis]');
     assert.ok(diagText && diagText.includes('261') && diagText.includes('39'), `${labelBase}: N1 defeat diagnosis mismatch`);
 
@@ -1060,6 +1064,8 @@ async function runBattleV41Verification(browser, baseUrl, watcherState) {
     const fxA2 = await readFxRecorder(page);
     assert.ok(fxA2.fx.includes('finisher-double'), `${labelBase}: story_06 finisher-double FX missing`);
     await assertBattleClean(page, vp, `${labelBase}:night1_victory`);
+    assert.equal(await page.getAttribute('[data-battle-boss-hp]', 'data-battle-boss-hp'), '0', `${labelBase}: N1 victory Boss HP must be 0`);
+    assert.equal(await page.getAttribute('[data-battle-boss-svg]', 'data-boss-state'), 'defeated', `${labelBase}: N1 victory Boss SVG must be defeated`);
 
     // Post-Night-1 Reward: assert 0 pre-selection -> swap story_03 for slot 0 -> Night 2 shield counter win
     await page.click('[data-battle-action="go-reward"]');
@@ -1082,6 +1088,8 @@ async function runBattleV41Verification(browser, baseUrl, watcherState) {
     const winAText = await page.textContent('[data-battle-outcome="final_victory"]');
     assert.ok(winAText && winAText.includes('495') && winAText.includes('晚安喜欢你'), `${labelBase}: Path A victory mismatch`);
     await assertBattleClean(page, vp, `${labelBase}:final_victory_pathA`);
+    assert.equal(await page.getAttribute('[data-battle-boss-hp]', 'data-battle-boss-hp'), '0', `${labelBase}: Path A final victory Boss HP must be 0`);
+    assert.equal(await page.getAttribute('[data-battle-boss-svg]', 'data-boss-state'), 'defeated', `${labelBase}: Path A final victory Boss SVG must be defeated`);
 
     // PATH B: Restart -> N1 fast-forward win -> +6 upgrade challenge -> N2 defeat (yawn-hit) -> atomic rollback -> swap story_07 -> N2 win (barrage-darts)
     await page.click('[data-battle-action="restart-run"]');
