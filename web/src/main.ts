@@ -1,7 +1,8 @@
 import type { ToyMode } from './toy/toyData';
 
 type AppRoute =
-  | { kind: 'toy'; mode: ToyMode }
+  | { kind: 'battle' }
+  | { kind: 'toy_v40'; mode: ToyMode }
   | { kind: 'legacy' };
 
 function resolveRoute(): AppRoute {
@@ -9,19 +10,25 @@ function resolveRoute(): AppRoute {
   if (hash === '/legacy' || hash.startsWith('/legacy/')) {
     return { kind: 'legacy' };
   }
-  if (hash === '/toy/b' || hash.startsWith('/toy/b/')) {
-    return { kind: 'toy', mode: 'toy_b' };
+  if (hash === '/toy-v40/b' || hash.startsWith('/toy-v40/b/')) {
+    return { kind: 'toy_v40', mode: 'toy_b' };
   }
-  if (hash === '/toy' || hash.startsWith('/toy/a')) {
-    return { kind: 'toy', mode: 'toy_a' };
+  if (hash === '/toy-v40' || hash.startsWith('/toy-v40/')) {
+    return { kind: 'toy_v40', mode: 'toy_a' };
+  }
+  if (hash === '/toy' || hash.startsWith('/toy/')) {
+    return { kind: 'battle' };
   }
 
   const pathname = window.location.pathname.toLowerCase();
   if (pathname === '/legacy' || pathname.startsWith('/legacy/')) {
     return { kind: 'legacy' };
   }
-  if (pathname === '/toy/b' || pathname.startsWith('/toy/b/')) {
-    return { kind: 'toy', mode: 'toy_b' };
+  if (pathname === '/toy-v40/b' || pathname.startsWith('/toy-v40/b/')) {
+    return { kind: 'toy_v40', mode: 'toy_b' };
+  }
+  if (pathname === '/toy-v40' || pathname.startsWith('/toy-v40/')) {
+    return { kind: 'toy_v40', mode: 'toy_a' };
   }
   if (pathname === '/' || pathname === '') {
     try {
@@ -29,9 +36,9 @@ function resolveRoute(): AppRoute {
     } catch {
       // Ignore history errors in restricted environments
     }
-    return { kind: 'toy', mode: 'toy_a' };
+    return { kind: 'battle' };
   }
-  return { kind: 'toy', mode: 'toy_a' };
+  return { kind: 'battle' };
 }
 
 let activeUnmount: (() => void) | null = null;
@@ -52,19 +59,23 @@ async function bootRoute(): Promise<void> {
     const { mountLegacyApp } = await import('./legacyApp');
     if (seq !== bootSeq) return;
     activeUnmount = mountLegacyApp(appRoot);
-  } else {
+  } else if (route.kind === 'toy_v40') {
     const { mountToyApp } = await import('./toy/toyApp');
     if (seq !== bootSeq) return;
     activeUnmount = mountToyApp(appRoot, {
       initialMode: route.mode,
       onRouteChange: (nextPath) => {
         try {
-          window.history.replaceState(null, '', nextPath);
+          window.history.replaceState(null, '', nextPath.replace(/^\/toy/, '/toy-v40'));
         } catch {
           // Non-blocking history sync
         }
       },
     });
+  } else {
+    const { mountBattleApp } = await import('./battle/battleApp');
+    if (seq !== bootSeq) return;
+    activeUnmount = mountBattleApp(appRoot);
   }
 }
 
