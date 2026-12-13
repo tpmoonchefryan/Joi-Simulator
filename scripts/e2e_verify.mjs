@@ -1504,7 +1504,7 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     await page.click('[data-v5-action="codex-filter"][data-filter="high"]');
     assert.ok(((await page.textContent('[data-v5-codex-page]')) || '').includes('共 24 张'), `${labelBase}: Codex high filter must show 24 cards`);
     await page.click('[data-v5-action="codex-next"]');
-    assert.ok(((await page.textContent('[data-v5-codex-page]')) || '').includes('第 2 / 4 页'));
+    assert.ok(((await page.textContent('[data-v5-codex-page]')) || '').includes('第 2 / 3 页'));
 
     // 18_s5_settings
     await page.click('[data-v5-action="open-settings"]');

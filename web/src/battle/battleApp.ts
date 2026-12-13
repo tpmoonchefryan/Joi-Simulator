@@ -35,6 +35,7 @@ import type {
 } from './battleTypes.ts';
 import {
   ASSET_REGISTRY_COUNTS,
+  getCardArtUrl,
   getJoiSpriteUrl,
   preloadAssetUrls,
   preloadCardArtUrls,
@@ -64,6 +65,7 @@ import {
   renderS5VictoryScreen,
   renderSettingsDrawer,
 } from './v5StageRender.ts';
+import { getContiguousQuoteExcerpt } from './v5SceneBackdrop.ts';
 
 type ActiveModal =
   | null
@@ -82,15 +84,23 @@ interface S3DomRefs {
   bossImg: HTMLImageElement | null;
   zxImg: HTMLElement | null;
   moodEl: HTMLElement | null;
+  moodLeds: HTMLElement | null;
   comboEl: HTMLElement | null;
   shieldsEl: HTMLElement | null;
   carryEl: HTMLElement | null;
   barrageEl: HTMLElement | null;
   echoEl: HTMLElement | null;
+  totalDmgEl: HTMLElement | null;
+  capTitle: HTMLElement | null;
+  capBadge: HTMLElement | null;
+  capQuote: HTMLElement | null;
+  capEffect: HTMLElement | null;
   vfxLayer: HTMLElement | null;
   dmgPill: HTMLElement | null;
   dmPills: [HTMLElement | null, HTMLElement | null, HTMLElement | null];
+  dots: HTMLElement[];
   slots: HTMLElement[];
+  slotStates: HTMLElement[];
   fbOverlay: HTMLElement | null;
   fbBadge: HTMLElement | null;
   fbJoi: HTMLImageElement | null;
@@ -99,7 +109,15 @@ interface S3DomRefs {
   fbDms: [HTMLElement | null, HTMLElement | null, HTMLElement | null];
   victoryToast: HTMLElement | null;
   victorySub: HTMLElement | null;
+  vicDmg: HTMLElement | null;
+  vicCombo: HTMLElement | null;
+  vicPace: HTMLElement | null;
+  vicMvpImg: HTMLImageElement | null;
+  vicMvpName: HTMLElement | null;
+  vicMvpQuote: HTMLElement | null;
+  vicMvpDmg: HTMLElement | null;
   pauseBtn: HTMLButtonElement | null;
+  dockPauseBtn: HTMLButtonElement | null;
   speed1Btn: HTMLButtonElement | null;
   speed2Btn: HTMLButtonElement | null;
 }
@@ -141,6 +159,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   let game: BattleRunState = createNewRun();
   let selectedStarterPackId: StarterPackId | null = null;
   let keyboardGrabSlot: number | null = null;
+  let workshopFocusIdx = 0;
+  let workshopEntryFormation: readonly BattleCardId[] | null = null;
 
   let draftMode: 'swap' | 'upgrade' = 'swap';
   let draftOfferCardId: BattleCardId | null = null;
@@ -246,7 +266,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     }
 
     if (atHome) {
-      return renderS0Screen(profile, hydrateSavedRun(profile.savedRun) !== null, enteringNext);
+      const resumed = hydrateSavedRun(profile.savedRun);
+      return renderS0Screen(profile, resumed ? { floor: resumed.floor } : null, enteringNext);
     }
 
     if (game.phase === 'start_draft') {
@@ -261,12 +282,18 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
 
     if (game.phase === 'prep') {
       if (inWorkshop) {
+        const dirty = Boolean(
+          workshopEntryFormation &&
+            workshopEntryFormation.some((cid, i) => game.formation[i] !== cid)
+        );
         return renderS2WorkshopScreen({
           floor: game.floor,
           bossId: game.currentBoss.bossId,
           formation: game.formation,
           upgrades: game.upgrades,
           keyboardGrabSlot,
+          focusIdx: workshopFocusIdx,
+          dirty,
           isEntering: enteringNext,
         });
       }
@@ -292,6 +319,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         armorThreshold: game.currentBoss.armorThreshold,
         formation: game.formation,
         upgrades: game.upgrades,
+        devices: game.devices,
         speed,
         paused: s3Paused,
         isEntering: enteringNext,
@@ -329,6 +357,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         recentClears: game.recentClears,
         formation: game.formation,
         upgrades: game.upgrades,
+        devices: game.devices,
         copyState: victoryCopyState,
         isEntering: enteringNext,
       });
@@ -354,12 +383,17 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     if (!modal) return '';
     if (modal.kind === 'settings') return renderSettingsDrawer(profile);
     if (modal.kind === 'howto') return renderHowtoModal();
-    if (modal.kind === 'boss_intel') return renderBossIntelModal(modal.bossId, modal.floor);
+    if (modal.kind === 'boss_intel') return renderBossIntelModal(modal.bossId, modal.floor, game.formation);
     if (modal.kind === 'detail') {
+      const nextBossCtx =
+        game.phase === 'post_floor_supply' && game.rollbackSnapshot
+          ? { bossId: game.rollbackSnapshot.lockedNextBoss.bossId, floor: game.rollbackSnapshot.lockedNextBoss.floor }
+          : null;
       return renderCardDetailDrawer({
         cardId: modal.cardId,
         upgradeCount: game.upgrades[modal.cardId] || 0,
         allowSwapSelect: Boolean(modal.allowSwapSelect),
+        nextBossContext: nextBossCtx,
       });
     }
     return renderErrorReportDrawer({
@@ -423,6 +457,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     const stageHost = appRoot.querySelector<HTMLElement>('[data-v5-stage-host]');
     if (!stageHost) return null;
     const slots = Array.from(stageHost.querySelectorAll<HTMLElement>('[data-s3-slot]'));
+    const slotStates = Array.from(stageHost.querySelectorAll<HTMLElement>('[data-s3-slot-state]'));
+    const dots = Array.from(stageHost.querySelectorAll<HTMLElement>('[data-s3-dot]'));
     return {
       roundPill: stageHost.querySelector('[data-s3-round-pill]'),
       hpFill: stageHost.querySelector('[data-s3-hp-fill]'),
@@ -432,11 +468,17 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       bossImg: stageHost.querySelector('[data-s3-boss-img]'),
       zxImg: stageHost.querySelector('[data-s3-zx-img]'),
       moodEl: stageHost.querySelector('[data-s3-mood]'),
+      moodLeds: stageHost.querySelector('[data-s3-mood-leds]'),
       comboEl: stageHost.querySelector('[data-s3-combo]'),
       shieldsEl: stageHost.querySelector('[data-s3-shields]'),
       carryEl: stageHost.querySelector('[data-s3-carry]'),
       barrageEl: stageHost.querySelector('[data-s3-barrage]'),
       echoEl: stageHost.querySelector('[data-s3-echo]'),
+      totalDmgEl: stageHost.querySelector('[data-s3-total-dmg]'),
+      capTitle: stageHost.querySelector('[data-s3-cap-title]'),
+      capBadge: stageHost.querySelector('[data-s3-cap-badge]'),
+      capQuote: stageHost.querySelector('[data-s3-cap-quote]'),
+      capEffect: stageHost.querySelector('[data-s3-cap-effect]'),
       vfxLayer: stageHost.querySelector('[data-s3-vfx-layer]'),
       dmgPill: stageHost.querySelector('[data-s3-dmg-pill]'),
       dmPills: [
@@ -444,7 +486,9 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         stageHost.querySelector('[data-s3-dm="1"]'),
         stageHost.querySelector('[data-s3-dm="2"]'),
       ],
+      dots,
       slots,
+      slotStates,
       fbOverlay: stageHost.querySelector('[data-v5-flashback-overlay]'),
       fbBadge: stageHost.querySelector('[data-s3-fb-badge]'),
       fbJoi: stageHost.querySelector('[data-s3-fb-joi]'),
@@ -457,7 +501,15 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       ],
       victoryToast: stageHost.querySelector('[data-v5-victory-toast]'),
       victorySub: stageHost.querySelector('[data-s3-victory-sub]'),
+      vicDmg: stageHost.querySelector('[data-s3-vic-dmg]'),
+      vicCombo: stageHost.querySelector('[data-s3-vic-combo]'),
+      vicPace: stageHost.querySelector('[data-s3-vic-pace]'),
+      vicMvpImg: stageHost.querySelector('[data-s3-vic-mvp-img]'),
+      vicMvpName: stageHost.querySelector('[data-s3-vic-mvp-name]'),
+      vicMvpQuote: stageHost.querySelector('[data-s3-vic-mvp-quote]'),
+      vicMvpDmg: stageHost.querySelector('[data-s3-vic-mvp-dmg]'),
       pauseBtn: stageHost.querySelector('[data-s3-pause-btn]'),
+      dockPauseBtn: stageHost.querySelector('[data-s3-dock-pause]'),
       speed1Btn: stageHost.querySelector('[data-battle-speed="1"]'),
       speed2Btn: stageHost.querySelector('[data-battle-speed="2"]'),
     };
@@ -476,7 +528,10 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       s3Refs.hpFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
     }
     if (s3Refs.hpText) {
-      s3Refs.hpText.textContent = `${hp} / ${maxHp}`;
+      s3Refs.hpText.textContent = `${hp}/${maxHp}`;
+    }
+    if (s3Refs.totalDmgEl) {
+      s3Refs.totalDmgEl.textContent = String(Math.max(0, maxHp - hp));
     }
     if (
       !s3ArmorBroken &&
@@ -547,7 +602,36 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     setS3ZxPose('battle_idle');
     audio.playPhoneNotify();
     if (s3Refs.victorySub && res) {
-      s3Refs.victorySub.textContent = `第 ${game.floor} 层突破 · 累计输出 ${res.totalDmg} · 点击查看 22:00 捷报`;
+      s3Refs.victorySub.textContent = `带着昨晚直播间的回忆能量，今天也顺利克服第 ${game.floor} 层！`;
+    }
+    if (res) {
+      if (s3Refs.vicDmg) s3Refs.vicDmg.textContent = String(res.totalDmg);
+      const peakCombo = Math.max(
+        1,
+        res.finalState.combo,
+        ...res.trace.map((t) => Math.max(t.effCombo, t.comboAfter))
+      );
+      if (s3Refs.vicCombo) s3Refs.vicCombo.textContent = `×${peakCombo.toFixed(2)}`;
+      if (s3Refs.vicPace) s3Refs.vicPace.textContent = `第 ${res.killRound || 2} 轮破局`;
+      const bestSlot = res.trace.slice().sort((a, b) => b.slotTotalDamage - a.slotTotalDamage)[0];
+      const mvpCard = bestSlot ? BATTLE_CARD_BY_ID[bestSlot.cardId] : BATTLE_CARD_BY_ID[game.formation[0]];
+      if (mvpCard) {
+        const upg = game.upgrades[mvpCard.id] || 0;
+        if (s3Refs.vicMvpName) s3Refs.vicMvpName.textContent = `${mvpCard.fullTitle}${upg > 0 ? ' ★+8' : ''}`;
+        if (s3Refs.vicMvpQuote) s3Refs.vicMvpQuote.textContent = `“${mvpCard.verbatim_quote.slice(0, 20)}”`;
+        if (s3Refs.vicMvpDmg && bestSlot) s3Refs.vicMvpDmg.textContent = `单槽爆发 ${bestSlot.slotTotalDamage}`;
+        if (s3Refs.vicMvpImg) {
+          s3Refs.vicMvpImg.src = getCardArtUrl(mvpCard.id);
+        }
+      }
+    }
+    if (s3Refs.zxImg) {
+      s3Refs.zxImg.removeAttribute('data-v5-character');
+      s3Refs.zxImg.style.visibility = 'hidden';
+    }
+    const toastZx = appRoot.querySelector<HTMLElement>('.v5-vic-zx-cheer');
+    if (toastZx) {
+      toastZx.setAttribute('data-v5-character', 'zhouxin');
     }
     if (s3Refs.victoryToast) {
       s3Refs.victoryToast.dataset.v5VictoryToast = 'true';
@@ -626,11 +710,17 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     switch (ev.type) {
       case 'round_start': {
         if (s3Refs?.roundPill) {
-          s3Refs.roundPill.textContent = `第 ${game.floor} 层 · 第 ${ev.round}/2 轮`;
+          s3Refs.roundPill.textContent = `第 ${game.floor} 层 · 第 ${ev.round} / 2 轮`;
         }
-        for (const sl of s3Refs?.slots || []) {
+        s3Refs?.slots.forEach((sl, idx) => {
           sl.classList.remove('is-active', 'is-done', 'is-echo-target');
-        }
+          const st = s3Refs?.slotStates[idx];
+          if (st) st.textContent = '•••';
+        });
+        s3Refs?.dots.forEach((d, idx) => {
+          d.classList.toggle('is-done', false);
+          d.classList.toggle('is-current', idx === 0);
+        });
         if (s3Refs?.warnLine) {
           s3Refs.warnLine.dataset.active = 'false';
           s3Refs.warnLine.classList.remove('is-blocked');
@@ -643,14 +733,37 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       case 'slot_start': {
         audio.playSlotActivate();
         const activeIdx = ev.slot - 1;
+        const slotCard = BATTLE_CARD_BY_ID[ev.cardId];
         s3Refs?.slots.forEach((el, idx) => {
           el.classList.toggle('is-active', idx === activeIdx);
           if (idx < activeIdx) el.classList.add('is-done');
           el.classList.remove('is-echo-target');
+          const st = s3Refs?.slotStates[idx];
+          if (st) st.textContent = idx < activeIdx ? '✓已发' : idx === activeIdx ? '🔥发射中' : '•••';
         });
+        s3Refs?.dots.forEach((d, idx) => {
+          d.classList.toggle('is-done', idx < activeIdx);
+          d.classList.toggle('is-current', idx === activeIdx);
+        });
+        if (s3Refs?.capTitle && slotCard) {
+          s3Refs.capTitle.textContent = `▶ #${ev.slot} ${slotCard.shortName}`;
+        }
+        if (s3Refs?.capBadge && slotCard) {
+          s3Refs.capBadge.textContent = slotCard.rarity === 'high' ? '★ 高罕高光卡' : '常规卡 · 清爽快攻';
+          s3Refs.capBadge.classList.remove('is-fb');
+        }
+        if (s3Refs?.capQuote && slotCard) {
+          const idxDot = slotCard.verbatim_quote.search(/[，。？！；\n]/);
+          const snippet = idxDot >= 4 && idxDot <= 22 ? slotCard.verbatim_quote.slice(0, idxDot) : slotCard.verbatim_quote.slice(0, 22);
+          s3Refs.capQuote.textContent = `“${snippet}”`;
+        }
+        if (s3Refs?.capEffect && slotCard) {
+          s3Refs.capEffect.textContent = slotCard.effectShort;
+        }
         if (s3Refs?.moodEl) s3Refs.moodEl.textContent = MOOD_LABEL[ev.moodBefore];
+        if (s3Refs?.moodLeds) s3Refs.moodLeds.dataset.mood = ev.moodBefore;
         if (s3Refs?.comboEl) s3Refs.comboEl.textContent = `×${ev.effCombo.toFixed(2)}`;
-        if (s3Refs?.carryEl) s3Refs.carryEl.textContent = `+${ev.carryDmgBefore}`;
+        if (s3Refs?.carryEl) s3Refs.carryEl.textContent = `${ev.carryDmgBefore}`;
         setS3ZxPose('battle_idle');
         setS3BossPose('idle');
         if (s3Refs?.vfxLayer) s3Refs.vfxLayer.dataset.v5Vfx = '';
@@ -724,8 +837,9 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
       case 'mood_shift': {
         if (s3Refs?.moodEl) s3Refs.moodEl.textContent = MOOD_LABEL[ev.mood];
+        if (s3Refs?.moodLeds) s3Refs.moodLeds.dataset.mood = ev.mood;
         if (s3Refs?.comboEl) s3Refs.comboEl.textContent = `×${ev.combo.toFixed(2)}`;
-        if (s3Refs?.carryEl) s3Refs.carryEl.textContent = `+${ev.carryDmg}`;
+        if (s3Refs?.carryEl) s3Refs.carryEl.textContent = `${ev.carryDmg}`;
         delayMs = Math.round(90 * f);
         break;
       }
@@ -839,7 +953,11 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           s3Refs.fbTitle.textContent = card ? `《${card.shortName}》 · ${card.roleLabel}` : ev.cardId;
         }
         if (s3Refs.fbQuote) {
-          s3Refs.fbQuote.textContent = `“${ev.verbatimSnippet}”`;
+          s3Refs.fbQuote.textContent = `“${getContiguousQuoteExcerpt(ev.verbatimSnippet, 22)}”`;
+        }
+        if (s3Refs.capBadge) {
+          s3Refs.capBadge.textContent = '✦ 已触发回忆闪回';
+          s3Refs.capBadge.classList.add('is-fb');
         }
         s3Refs.fbDms.forEach((el, idx) => {
           if (el) el.textContent = `弹幕：${ev.danmaku3[idx] || ''}`;
@@ -857,7 +975,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         return;
       }
       case 'round_carry': {
-        if (s3Refs?.carryEl) s3Refs.carryEl.textContent = `+${ev.carryDmg}`;
+        if (s3Refs?.carryEl) s3Refs.carryEl.textContent = `${ev.carryDmg}`;
         if (s3Refs?.dmPills) {
           s3Refs.dmPills.forEach((p) => {
             if (p) p.dataset.active = 'false';
@@ -921,6 +1039,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     },
     onTap: (el, idx) => {
       audio.playTap();
+      workshopFocusIdx = idx;
       const cid = game.formation[idx];
       returnFocusSelector = el.dataset.focusKey ? `[data-focus-key="${el.dataset.focusKey}"]` : null;
       modal = { kind: 'detail', cardId: cid };
@@ -930,6 +1049,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       if (srcIdx === dstIdx) return;
       audio.playSwap();
       keyboardGrabSlot = null;
+      workshopFocusIdx = dstIdx;
       game = swapRunSlots(game, srcIdx, dstIdx);
       persistRun(true);
       render();
@@ -1075,14 +1195,13 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         ) {
           ev.preventDefault();
           let nextIdx = idx;
-          if (ev.key === 'ArrowLeft' && idx % 2 === 1) nextIdx = idx - 1;
-          else if (ev.key === 'ArrowRight' && idx % 2 === 0) nextIdx = idx + 1;
-          else if (ev.key === 'ArrowUp' && idx >= 2) nextIdx = idx - 2;
-          else if (ev.key === 'ArrowDown' && idx <= 3) nextIdx = idx + 2;
+          if ((ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') && idx > 0) nextIdx = idx - 1;
+          else if ((ev.key === 'ArrowRight' || ev.key === 'ArrowDown') && idx < 5) nextIdx = idx + 1;
           if (nextIdx !== idx) {
             audio.playSwap();
             game = swapRunSlots(game, idx, nextIdx);
             keyboardGrabSlot = keyboardGrabSlot !== null ? nextIdx : null;
+            workshopFocusIdx = nextIdx;
             persistRun(true);
             render();
             focusSelector(`[data-v5-workshop-slot="${nextIdx}"]`);
@@ -1389,7 +1508,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
 
       if (action === 'codex-next') {
         audio.playTap();
-        const maxPage = Math.max(0, Math.ceil(getFilteredCodexCards().length / 6) - 1);
+        const maxPage = Math.max(0, Math.ceil(getFilteredCodexCards().length / 9) - 1);
         codexPage = Math.min(maxPage, codexPage + 1);
         render();
         return;
@@ -1470,9 +1589,57 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       if (action === 'enter-workshop') {
         audio.playTap();
         keyboardGrabSlot = null;
+        const requestedIdx = Number.parseInt(actionEl.dataset.v5FocusIdx || '0', 10);
+        workshopFocusIdx = Number.isInteger(requestedIdx) && requestedIdx >= 0 && requestedIdx <= 5 ? requestedIdx : 0;
+        workshopEntryFormation = [...game.formation];
         transitionScreen(() => {
           inWorkshop = true;
         });
+        return;
+      }
+
+      if (action === 'workshop-focus-prev') {
+        audio.playTap();
+        workshopFocusIdx = (workshopFocusIdx + 5) % 6;
+        render();
+        return;
+      }
+
+      if (action === 'workshop-focus-next') {
+        audio.playTap();
+        workshopFocusIdx = (workshopFocusIdx + 1) % 6;
+        render();
+        return;
+      }
+
+      if (action === 'workshop-move-left' && workshopFocusIdx > 0) {
+        audio.playSwap();
+        game = swapRunSlots(game, workshopFocusIdx, workshopFocusIdx - 1);
+        workshopFocusIdx -= 1;
+        persistRun(true);
+        render();
+        return;
+      }
+
+      if (action === 'workshop-move-right' && workshopFocusIdx < 5) {
+        audio.playSwap();
+        game = swapRunSlots(game, workshopFocusIdx, workshopFocusIdx + 1);
+        workshopFocusIdx += 1;
+        persistRun(true);
+        render();
+        return;
+      }
+
+      if (action === 'workshop-reset-order' && workshopEntryFormation) {
+        audio.playSwap();
+        game = {
+          ...game,
+          formation: [...workshopEntryFormation] as BattleRunState['formation'],
+        };
+        workshopFocusIdx = 0;
+        keyboardGrabSlot = null;
+        persistRun(true);
+        render();
         return;
       }
 
@@ -1522,7 +1689,15 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
             window.clearTimeout(playbackTimerId);
             playbackTimerId = null;
           }
+          if (s3Refs?.dockPauseBtn) {
+            const inner = s3Refs.dockPauseBtn.querySelector('.v5-s3-btn-inner');
+            if (inner) inner.textContent = '▶ 继续';
+          }
         } else if (!s3CutinActive && !s3VictoryToastShown && !s3PausedByModal) {
+          if (s3Refs?.dockPauseBtn) {
+            const inner = s3Refs.dockPauseBtn.querySelector('.v5-s3-btn-inner');
+            if (inner) inner.textContent = '⏸ 暂停';
+          }
           scheduleS3Next(80);
         }
         return;
@@ -1541,7 +1716,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           if (s3Refs.moodEl) s3Refs.moodEl.textContent = MOOD_LABEL[res.finalState.mood];
           if (s3Refs.comboEl) s3Refs.comboEl.textContent = `×${res.finalState.combo.toFixed(2)}`;
           if (s3Refs.shieldsEl) s3Refs.shieldsEl.textContent = String(res.finalState.shieldStacks);
-          if (s3Refs.carryEl) s3Refs.carryEl.textContent = `+${res.finalState.carryDmg}`;
+          if (s3Refs.carryEl) s3Refs.carryEl.textContent = `${res.finalState.carryDmg}`;
           if (s3Refs.barrageEl) s3Refs.barrageEl.textContent = String(res.finalState.barrageHits);
           if (s3Refs.echoEl) s3Refs.echoEl.textContent = String(res.finalState.echoCount);
           revealS3VictoryToast();
