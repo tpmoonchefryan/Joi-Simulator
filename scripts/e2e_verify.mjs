@@ -1269,9 +1269,52 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     );
     assert.equal(s1EffectTexts.length, 2, `${labelBase}: S1 expected 2 starter effect boxes`);
     assert.ok(s1EffectTexts.every((t) => t.length >= 6), `${labelBase}: S1 effect boxes must show full effectShort`);
+    const s1LibShapes = await page.evaluate(() => ({
+      isLib: Boolean(document.querySelector('.v5-s1-room-svg.is-library')),
+      rects: document.querySelectorAll('.v5-s1-room-svg rect').length,
+      deskRects: document.querySelectorAll('.v5-s1-desk-svg rect').length,
+      micSrc: document.querySelector('[data-v5-mic="akg_c214"]')?.getAttribute('src') || '',
+    }));
+    assert.ok(s1LibShapes.isLib && s1LibShapes.rects >= 30, `${labelBase}: S1 Library dolly-in pixel room missing`);
+    assert.equal(s1LibShapes.micSrc, libMicSrc, `${labelBase}: S1 mic must match S0 AKG C214`);
     await assertV5Clean(page, vp, `${labelBase}:03_s1_starter`);
     await captureState(page, vp, '03_s1_starter');
+
+    // Select first cassette -> verify activated cassette rack & confirm button enabled
     await page.locator('[data-battle-starter]').first().click();
+    assert.equal(await page.locator('[data-v5-screen="s1"] .v5-cassette-btn.is-selected').count(), 1, `${labelBase}: S1 expected 1 selected cassette`);
+    assert.equal(await page.locator('[data-v5-action="confirm-starter"]').isDisabled(), false, `${labelBase}: confirm-starter must enable after selection`);
+    await assertV5Clean(page, vp, `${labelBase}:03b_s1_selected`);
+    if (vp.name === 'mobile390x844') {
+      await captureState(page, vp, '03b_s1_selected');
+      // Switch live to Flowers skin via S1 settings -> verify distinct Flowers S1 room & selected cassette
+      await page.click('[data-v5-action="open-settings"]');
+      await page.waitForSelector('[data-v5-action="set-skin"][data-v5-skin-val="flowers"]');
+      await page.click('[data-v5-action="set-skin"][data-v5-skin-val="flowers"]');
+      await page.keyboard.press('Escape');
+      const s1FlwShapes = await page.evaluate(() => ({
+        isFlw: Boolean(document.querySelector('.v5-s1-room-svg.is-flowers')),
+        rects: document.querySelectorAll('.v5-s1-room-svg rect').length,
+        deskRects: document.querySelectorAll('.v5-s1-desk-svg rect').length,
+        micSrc: document.querySelector('[data-v5-mic="akg_c214"]')?.getAttribute('src') || '',
+      }));
+      assert.ok(
+        s1FlwShapes.isFlw &&
+          s1FlwShapes.rects !== s1LibShapes.rects &&
+          s1FlwShapes.deskRects !== s1LibShapes.deskRects,
+        `${labelBase}: S1 Flowers room/desk must differ structurally from Library`,
+      );
+      assert.equal(s1FlwShapes.micSrc, libMicSrc, `${labelBase}: S1 Flowers mic must match AKG C214`);
+      await page.locator('[data-battle-starter]').nth(1).click();
+      await assertV5Clean(page, vp, `${labelBase}:03c_s1_flowers_selected`);
+      await captureState(page, vp, '03c_s1_flowers_selected');
+      // Restore Library skin & first starter pack for deterministic S2-S5 run
+      await page.click('[data-v5-action="open-settings"]');
+      await page.click('[data-v5-action="set-skin"][data-v5-skin-val="library"]');
+      await page.keyboard.press('Escape');
+      await page.locator('[data-battle-starter]').first().click();
+    }
+
     await page.click('[data-v5-action="confirm-starter"]');
 
     // 04_s2_lobby + verify all 6 S2 cards display complete effectShort (no 4-char stub / no empty black void)

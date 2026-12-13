@@ -1560,10 +1560,10 @@ body {
   letter-spacing: 0.08em;
 }
 
-/* ==================== S1 & S2-A: CONTINUOUS WINDOW + LOWER WALNUT DESK ==================== */
+/* ==================== S1 & S2-A: PIXEL DOLLY-IN STUDIO HEADER + LOWER DESK ==================== */
 .v5-s1-stage-top {
   position: relative;
-  height: 320px;
+  height: 248px;
   flex-shrink: 0;
   overflow: hidden;
 }
@@ -1572,8 +1572,8 @@ body {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -102px;
-  height: 378px;
+  bottom: -84px;
+  height: 300px;
   display: flex;
   justify-content: center;
   align-items: flex-end;
@@ -1582,40 +1582,75 @@ body {
 
 .v5-s1-joi-wrap {
   position: relative;
-  width: 274px;
-  height: 388px;
+  width: 212px;
+  height: 300px;
 }
 
 .v5-s1-stage-top .v5-desk-svg {
-  height: 36px;
+  height: 44px;
 }
 
 .v5-s1-desk-props {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 8px;
-  height: 128px;
+  bottom: 29px;
+  height: 112px;
   z-index: 4;
 }
 
 .v5-s1-mic {
   position: absolute;
-  left: 24px;
+  left: 22px;
   bottom: 0;
-  width: 82px;
-  height: 124px;
+  width: 72px;
+  height: 108px;
   object-fit: contain;
 }
 
 .v5-s1-zhouxin {
   position: absolute;
   right: 12px;
-  bottom: 0;
-  width: 102px;
-  height: 102px;
+  bottom: -2px;
+  width: 88px;
+  height: 88px;
   object-fit: contain;
   animation: v5ZhouxinBob 1.3s steps(2, end) infinite;
+}
+
+.v5-s1-confirm-btn:disabled {
+  opacity: 0.52;
+  filter: saturate(0.35);
+  cursor: not-allowed;
+}
+
+.v5-s1-confirm-btn:disabled:active {
+  transform: none;
+}
+
+.v5-px-route-glyph {
+  width: 14px;
+  height: 14px;
+  display: block;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
+.battle-tag-badge.is-pixel {
+  border-radius: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-width: 1.5px;
+  padding: 2px 7px;
+  font-weight: 800;
+}
+
+.v5-rule-pill.is-pixel,
+.v5-gold-pill.is-pixel {
+  border-radius: 0;
+  border-width: 1.5px;
+  font-weight: 800;
 }
 
 .v5-s1-lower-desk {
@@ -1624,9 +1659,15 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 8px;
-  padding: 6px 14px 8px;
-  background: linear-gradient(180deg, #24152c 0%, #120b20 42%, #080512 100%);
+  gap: 7px;
+  padding: 6px 12px 8px;
+  background: linear-gradient(180deg, #0b1124 0%, #090c18 100%);
+  border-top: 2px solid #2e4578;
+}
+
+.v5-s1-lower-desk.is-flowers {
+  background: linear-gradient(180deg, #250f29 0%, #140717 100%);
+  border-top-color: #9d4b83;
 }
 
 .v5-s1-prompt-head {
@@ -1645,7 +1686,7 @@ body {
 .v5-cassette-rack {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
+  gap: 8px;
   align-items: center;
   flex-shrink: 0;
   padding-top: 4px;
@@ -1654,22 +1695,26 @@ body {
 .v5-cassette-btn {
   position: relative;
   width: 100%;
-  min-height: 88px;
+  min-height: 92px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, filter 0.2s ease;
+  transition: transform 0.16s steps(4, end), filter 0.16s ease;
   opacity: 0.98;
 }
 
+.v5-cassette-btn.is-pixel {
+  aspect-ratio: 136 / 96;
+}
+
 .v5-cassette-btn:hover {
-  transform: translate3d(0, -2px, 0) scale(1.02);
+  transform: translate3d(0, -2px, 0);
 }
 
 .v5-cassette-btn.is-selected {
   opacity: 1;
-  transform: translate3d(0, -6px, 0) scale(1.05);
-  filter: drop-shadow(0 0 12px rgba(103, 232, 249, 0.45));
+  transform: translate3d(0, -5px, 0);
+  filter: drop-shadow(0 0 8px rgba(255, 206, 101, 0.52));
 }
 
 .v5-cassette-reel {
@@ -1678,7 +1723,7 @@ body {
 }
 
 .v5-cassette-btn.is-selected .v5-cassette-reel {
-  animation: v5ReelSpin 3.2s linear infinite;
+  animation: v5ReelSpin 2.4s steps(8, end) infinite;
 }
 
 @keyframes v5ReelSpin {
@@ -1686,37 +1731,90 @@ body {
   to { transform: rotate(360deg); }
 }
 
-.v5-cassette-selected-tag {
+.v5-cassette-selected-tag.is-pixel {
   position: absolute;
   top: -8px;
-  z-index: 3;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: #f8ce7e;
-  border: 1px solid #fff9ec;
-  font-size: 9.5px;
+  z-index: 4;
+  padding: 1px 7px;
+  border-radius: 0;
+  background: #ffce65;
+  border: 1.5px solid #090c18;
+  box-shadow: 0 2px 0 #050812;
+  font-size: 9px;
   font-weight: 900;
-  color: #24122e;
+  color: #1c1026;
 }
 
 .v5-cassette-svg {
   width: 100%;
-  height: auto;
-  max-height: 118px;
+  height: 100%;
+  max-height: 112px;
   display: block;
 }
 
-.v5-s1-dock {
+.v5-cassette-label-overlay {
+  position: absolute;
+  top: 10%;
+  left: 7%;
+  right: 7%;
+  height: 29%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 5px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.v5-cassette-glyph {
+  width: 15px;
+  height: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.v5-cassette-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.08;
+}
+
+.v5-cassette-text strong {
+  font-size: clamp(11px, 2.9vw, 13px);
+  font-weight: 900;
+  color: #fffef5;
+  text-shadow: 0 1px 0 #070914;
+  white-space: nowrap;
+}
+
+.v5-cassette-text span {
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: rgba(241, 245, 249, 0.9);
+}
+
+.v5-s1-dock.is-pixel {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  padding: 10px 11px;
-  border-radius: 12px;
-  background: rgba(18, 14, 38, 0.94);
-  border: 1px solid rgba(103, 232, 249, 0.45);
+  padding: 12px 13px 11px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   gap: 7px;
+}
+
+.v5-s1-dock.is-pixel > *:not(.v5-px-frame-svg) {
+  position: relative;
+  z-index: 1;
 }
 
 .v5-s1-dock-head {
@@ -1737,9 +1835,9 @@ body {
 }
 
 .v5-s1-dock-desc {
-  font-size: clamp(10.5px, 2.7vw, 12px);
+  font-size: clamp(10.5px, 2.65vw, 11.8px);
   color: #dcd3f4;
-  line-height: 1.38;
+  line-height: 1.32;
   flex-shrink: 0;
 }
 
@@ -1748,13 +1846,13 @@ body {
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 9px;
 }
 
-.v5-s1-dock-card {
-  padding: 8px 9px 7px;
-  border-radius: 10px;
-  box-shadow: 0 6px 16px rgba(4, 4, 16, 0.55);
+.v5-s1-dock-card.is-pixel {
+  padding: 7px 8px 6px;
+  border-radius: 0;
+  box-shadow: 0 4px 0 #050812;
 }
 
 .v5-s1-dock-card .v5-tcg-inner {
@@ -1768,14 +1866,37 @@ body {
   gap: 6px;
 }
 
-.v5-s1-dc-art-box {
+.v5-oct-dmg.is-pixel {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.v5-oct-dmg.is-pixel .v5-oct-dmg-val {
+  font-size: 11px;
+  font-weight: 900;
+  color: #fff8e2;
+  position: relative;
+  z-index: 1;
+}
+
+.v5-s1-dc-art-box.is-pixel {
   width: 100%;
-  aspect-ratio: 208 / 100;
+  aspect-ratio: 208 / 122;
   flex: 0 0 auto;
-  border-radius: 6px;
+  border-radius: 0;
   overflow: hidden;
-  border: 1.2px solid rgba(255, 236, 178, 0.36);
+  border: 2px solid #304778;
+  box-shadow: inset 0 0 0 1px #060914;
   background: #070a18;
+}
+
+.v5-s1-dock.is-flowers .v5-s1-dc-art-box.is-pixel {
+  border-color: #9d4b83;
 }
 
 .v5-s1-dc-art {
@@ -1793,30 +1914,37 @@ body {
   flex-wrap: wrap;
   justify-content: center;
   gap: 0;
-  line-height: 1.18;
+  line-height: 1.16;
   flex-shrink: 0;
 }
 
 .v5-s1-dc-quote {
-  font-size: clamp(9.5px, 2.4vw, 10.5px);
+  font-size: clamp(9.5px, 2.35vw, 10.4px);
   color: #cbd5e1;
   text-align: center;
-  line-height: 1.25;
+  line-height: 1.22;
   flex-shrink: 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  padding-bottom: 3px;
 }
 
-.v5-s1-dc-effect-box {
+.v5-s1-dc-effect-box.is-pixel {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 3px;
-  background: rgba(8, 14, 30, 0.84);
-  padding: 5px 7px;
-  border-radius: 7px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  justify-content: flex-start;
+  gap: 5px;
+  background: #070c1c;
+  padding: 6px 8px 7px;
+  border-radius: 0;
+  border: 1.5px solid #2b4170;
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.v5-s1-dock.is-flowers .v5-s1-dc-effect-box.is-pixel {
+  background: #17081c;
+  border-color: #7c3b68;
 }
 
 .v5-s1-dc-effect-head {
@@ -1829,14 +1957,14 @@ body {
 .v5-s1-dc-role {
   font-size: clamp(8.5px, 2.15vw, 9.5px);
   font-weight: 800;
-  color: #fde68a;
+  color: #ffce65;
   letter-spacing: 0.02em;
 }
 
 .v5-s1-dc-effect {
-  font-size: clamp(9.5px, 2.45vw, 10.6px);
+  font-size: clamp(9.5px, 2.4vw, 10.5px);
   font-weight: 700;
-  line-height: 1.28;
+  line-height: 1.24;
   color: var(--r-text, #a5f3fc);
 }
 
@@ -1844,18 +1972,25 @@ body {
   margin: -11px -10px -11px 0;
 }
 
-.v5-info-circle {
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
+.v5-px-info-box {
+  width: 20px;
+  height: 20px;
+  border-radius: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(15, 34, 58, 0.92);
-  border: 1px solid rgba(103, 232, 249, 0.65);
-  color: #bae6fd;
+  background: #0e1c3a;
+  border: 1.5px solid #60a5fa;
+  color: #e0f2fe;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 900;
+  box-shadow: 0 2px 0 #050812;
+}
+
+.v5-s1-dock.is-flowers .v5-px-info-box {
+  background: #2f1234;
+  border-color: #f472b6;
+  color: #fce7f3;
 }
 
 .v5-s1-dock-base-row {
@@ -1864,6 +1999,7 @@ body {
   justify-content: space-between;
   font-size: 10px;
   color: #cbd5e1;
+  flex-shrink: 0;
 }
 
 .v5-base-route-dots {
@@ -1871,16 +2007,21 @@ body {
   gap: 5px;
 }
 
-.v5-dot-badge {
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
+.v5-dot-badge.is-pixel {
+  width: 22px;
+  height: 22px;
+  border-radius: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
-  background: #141936;
-  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: #091024;
+  border: 1.5px solid #35528a;
+  box-shadow: 0 2px 0 #050812;
+}
+
+.v5-s1-dock.is-flowers .v5-dot-badge.is-pixel {
+  background: #200a24;
+  border-color: #9d4b83;
 }
 
 /* ==================== S2-A: LOBBY + INTEGRATED BOSS + 3x2 TCG TRAY ==================== */
@@ -5476,20 +5617,24 @@ body {
   .v5-s0-dock-card, .v5-s0-dock-card.is-pixel { min-height: 46px; padding: 4px 10px 6px; }
   .v5-s0-sub-card, .v5-s0-sub-card.is-pixel { min-height: 44px; padding: 4px 8px 6px; }
 
-  .v5-s1-stage-top { height: 186px; }
-  .v5-s1-actors-stage { height: 216px; bottom: -58px; }
-  .v5-s1-joi-wrap { width: 158px; height: 224px; }
-  .v5-s1-mic { width: 56px; height: 84px; }
-  .v5-s1-zhouxin { width: 70px; height: 70px; }
+  .v5-s1-stage-top { height: 174px; }
+  .v5-s1-actors-stage { height: 182px; bottom: -46px; }
+  .v5-s1-joi-wrap { width: 128px; height: 182px; }
+  .v5-s1-stage-top .v5-desk-svg { height: 34px; }
+  .v5-s1-desk-props { bottom: 22px; }
+  .v5-s1-mic { width: 52px; height: 78px; left: 16px; }
+  .v5-s1-zhouxin { width: 66px; height: 66px; right: 10px; bottom: -2px; }
   .v5-s1-lower-desk { padding: 4px 10px 6px; gap: 4px; }
-  .v5-cassette-btn { min-height: 68px; }
-  .v5-cassette-svg { max-height: 68px; }
-  .v5-s1-dock { padding: 5px 8px; gap: 3px; }
-  .v5-s1-dock-card { padding: 4px 6px 4px; }
-  .v5-s1-dc-art-box { aspect-ratio: 208 / 100; }
-  .v5-s1-dc-quote { font-size: 8.4px; line-height: 1.18; }
-  .v5-s1-dc-effect-box { padding: 4px 6px; gap: 2px; }
-  .v5-s1-dc-effect { font-size: 8.6px; line-height: 1.22; }
+  .v5-cassette-btn, .v5-cassette-btn.is-pixel { min-height: 70px; }
+  .v5-cassette-svg { max-height: 76px; }
+  .v5-cassette-text strong { font-size: 10.5px; }
+  .v5-cassette-text span { font-size: 6.8px; }
+  .v5-s1-dock.is-pixel { padding: 8px 10px; gap: 3px; }
+  .v5-s1-dock-card.is-pixel { padding: 5px 6px 5px; }
+  .v5-s1-dc-art-box.is-pixel { aspect-ratio: 208 / 96; }
+  .v5-s1-dc-quote { font-size: 8.4px; line-height: 1.15; padding-bottom: 2px; }
+  .v5-s1-dc-effect-box.is-pixel { padding: 4px 6px; gap: 1px; }
+  .v5-s1-dc-effect { font-size: 8.6px; line-height: 1.2; }
 
   .v5-s2-stage-top { height: 162px; }
   .v5-s2-actors-stage { height: 204px; bottom: -76px; }

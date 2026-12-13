@@ -32,26 +32,30 @@ import { BATTLE_PACK_VERSION } from './battleData.ts';
 import { buildQuoteErrorReport, getBilibiliJumpInfo } from '../lib/quoteCompliance.ts';
 import {
   getContiguousQuoteExcerpt,
-  renderCassetteSvg,
   renderReturnStudioHeaderBgSvg,
   renderS2LobbySkySvg,
   renderS2LobbyWalnutDeskSvg,
   renderS3RealityArenaSvg,
-  renderTiltedStudioSkySvg,
-  renderTiltedWalnutDeskSvg,
 } from './v5SceneBackdrop.ts';
 import {
   renderAskboxPixelIconSvg,
+  renderBackArrowPixelIconSvg,
   renderCassettePixelIconSvg,
   renderMixerPixelIconSvg,
   renderPixelArcadeCtaSvg,
+  renderPixelCassetteSvg,
+  renderPixelDmgCrestHtml,
   renderPixelPanelFrameSvg,
+  renderPixelTcgCardFrameSvg,
   renderRipeningOrangeSvg,
+  renderRoutePixelGlyphSvg,
   renderSegmentedPixelBarHtml,
 } from './v5PixelChrome.ts';
 import {
   renderS0StudioDeskSvg,
   renderS0StudioRoomSvg,
+  renderS1StudioHeaderDeskSvg,
+  renderS1StudioHeaderRoomSvg,
 } from './v5PixelRooms.ts';
 import {
   formatBalancedCardTitle,
@@ -396,7 +400,6 @@ export function renderS1Screen(params: {
   const zxPose = skin === 'flowers' ? 'happy' : 'idle';
   const inspectedPackId = selectedStarterPackId ?? packOffers[0];
   const inspectedPack = STARTER_PACKS[inspectedPackId];
-  const inspectedMeta = ARCHETYPE_META[inspectedPack.archetype];
 
   const cassettesHtml = packOffers
     .map((pid) => {
@@ -405,14 +408,21 @@ export function renderS1Screen(params: {
       return `
         <button
           type="button"
-          class="v5-cassette-btn ${isSel ? 'is-selected' : ''}"
+          class="v5-cassette-btn is-pixel ${isSel ? 'is-selected' : ''}"
           data-v5-action="pick-starter"
           data-battle-starter="${escapeHtml(pid)}"
           data-route="${escapeHtml(pack.archetype)}"
           aria-pressed="${isSel ? 'true' : 'false'}"
         >
-          ${isSel ? '<span class="v5-cassette-selected-tag">已选中</span>' : ''}
-          ${renderCassetteSvg(pack.archetype, isSel, CASSETTE_TITLE[pack.archetype], ARCH_ENG[pack.archetype])}
+          ${isSel ? '<span class="v5-cassette-selected-tag is-pixel">▶ 已装填</span>' : ''}
+          ${renderPixelCassetteSvg(pack.archetype, isSel, skin)}
+          <span class="v5-cassette-label-overlay" aria-hidden="true">
+            <span class="v5-cassette-glyph">${renderRoutePixelGlyphSvg(pack.archetype)}</span>
+            <span class="v5-cassette-text">
+              <strong>${escapeHtml(CASSETTE_TITLE[pack.archetype])}</strong>
+              <span>${escapeHtml(ARCH_ENG[pack.archetype])}</span>
+            </span>
+          </span>
         </button>
       `;
     })
@@ -423,19 +433,19 @@ export function renderS1Screen(params: {
       const card = BATTLE_CARD_BY_ID[cid];
       const excerpt = getContiguousQuoteExcerpt(card.verbatim_quote, 14);
       return `
-        <div class="v5-s1-dock-card v5-tcg-surface v5-anim-deal" style="--stagger-i:${cIdx};" data-asset-slot="cardFrameVariant" data-route="${escapeHtml(card.archetype)}">
-          ${renderMiniTcgFrameSvg(card.archetype, { rarity: card.rarity })}
+        <div class="v5-s1-dock-card v5-tcg-surface is-pixel v5-anim-deal" style="--stagger-i:${cIdx};" data-asset-slot="cardFrameVariant" data-route="${escapeHtml(card.archetype)}">
+          ${renderPixelTcgCardFrameSvg(card.archetype, { rarity: card.rarity })}
           <div class="v5-tcg-inner">
             <div class="v5-s1-dc-top">
-              <span class="battle-tag-badge is-compact" data-asset-slot="routeBadgeSlot" data-route="${escapeHtml(card.archetype)}">${escapeHtml(ARCH_BADGE_SHORT[card.archetype])}</span>
-              ${renderOctagonDmgBadgeSvg(String(card.baseDmg), card.archetype, false)}
+              <span class="battle-tag-badge is-compact is-pixel" data-asset-slot="routeBadgeSlot" data-route="${escapeHtml(card.archetype)}">${renderRoutePixelGlyphSvg(card.archetype)}<span>${escapeHtml(ARCH_BADGE_SHORT[card.archetype])}</span></span>
+              ${renderPixelDmgCrestHtml(String(card.baseDmg), card.archetype, false)}
             </div>
-            <div class="v5-s1-dc-art-box">
+            <div class="v5-s1-dc-art-box is-pixel">
               <img class="v5-pixel-svg v5-s1-dc-art" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="${escapeHtml(card.shortName)}" decoding="async" draggable="false" />
             </div>
             <div class="v5-s1-dc-name">${formatBalancedCardTitle(card.shortName)}</div>
             <div class="v5-s1-dc-quote">“${escapeHtml(excerpt)}”</div>
-            <div class="v5-s1-dc-effect-box">
+            <div class="v5-s1-dc-effect-box is-pixel">
               <div class="v5-s1-dc-effect-head">
                 <span class="v5-s1-dc-role">✦ ${escapeHtml(card.roleLabel)}</span>
                 <button
@@ -445,7 +455,7 @@ export function renderS1Screen(params: {
                   data-card-id="${escapeHtml(cid)}"
                   data-focus-key="s1-info-${escapeHtml(cid)}"
                   aria-label="查看${escapeHtml(card.shortName)}原话与效果详情"
-                ><span class="v5-info-circle">ⓘ</span></button>
+                ><span class="v5-px-info-box">ⓘ</span></button>
               </div>
               <div class="v5-s1-dc-effect">${escapeHtml(card.effectShort)}</div>
             </div>
@@ -456,70 +466,72 @@ export function renderS1Screen(params: {
     .join('');
 
   return `
-    <div class="v5-screen-layer v5-s1-screen ${isEntering ? 'is-entering' : ''}" data-v5-screen="s1" data-battle-start-draft="true">
+    <div class="v5-screen-layer v5-s1-screen is-${skin} ${isEntering ? 'is-entering' : ''}" data-v5-screen="s1" data-battle-start-draft="true">
       <div class="v5-s1-stage-top">
-        ${renderTiltedStudioSkySvg(skin)}
+        ${renderS1StudioHeaderRoomSvg(skin)}
         <div class="v5-s1-actors-stage">
           ${renderJoiIdleSprite(skin, 'v5-s1-joi-wrap')}
         </div>
-        ${renderTiltedWalnutDeskSvg()}
+        ${renderS1StudioHeaderDeskSvg(skin)}
         <div class="v5-s1-desk-props">
           ${renderUnifiedMic('v5-s1-mic')}
           ${renderSingleZhouxin(zxPose, 'v5-s1-zhouxin')}
         </div>
-        <header class="v5-topbar v5-float-topbar">
-          <button type="button" class="v5-orb-btn" data-v5-action="go-home" aria-label="返回首页"><span class="v5-orb-inner">‹</span></button>
-          <div class="v5-live-pill">
+        <header class="v5-topbar v5-float-topbar v5-s1-topbar">
+          <button type="button" class="v5-orb-btn is-pixel" data-v5-action="go-home" aria-label="返回首页"><span class="v5-orb-inner">${renderBackArrowPixelIconSvg(skin)}</span></button>
+          <div class="v5-live-pill v5-onair-pill is-pixel">
             <span class="v5-onair-dot" aria-hidden="true"></span>
             <strong>ON AIR</strong>
             <span class="v5-onair-sep" aria-hidden="true">|</span>
             <span>22:00</span>
           </div>
-          <div class="v5-stage-pill v5-onair-pill" data-v5-stage-pill>✦ 22:00 启程 · 备战第 1 层</div>
-          <button type="button" class="v5-orb-btn" data-v5-action="open-settings" data-focus-key="s1-settings" aria-label="演播间设置"><span class="v5-orb-inner">⚙️</span></button>
+          <div class="v5-stage-pill v5-onair-pill is-pixel" data-v5-stage-pill>✦ 22:00 启程 · 第 1 层</div>
+          <button type="button" class="v5-orb-btn is-pixel" data-v5-action="open-settings" data-focus-key="s1-settings" aria-label="演播间设置"><span class="v5-orb-inner">${renderMixerPixelIconSvg(skin)}</span></button>
         </header>
       </div>
 
-      <div class="v5-s1-lower-desk">
+      <div class="v5-s1-lower-desk is-${skin}">
         <div class="v5-s1-prompt-head">
           <span class="v5-section-title">✦ 选择今晚启程卡带</span>
-          <span class="v5-rule-pill">4 流派随机 3 选 1</span>
+          <span class="v5-rule-pill is-pixel">4 流派随机 3 选 1</span>
         </div>
 
         <div class="v5-cassette-rack">${cassettesHtml}</div>
 
-        <div class="v5-s1-dock" data-route="${escapeHtml(inspectedPack.archetype)}">
+        <div class="v5-s1-dock is-pixel is-${skin}" data-route="${escapeHtml(inspectedPack.archetype)}">
+          ${renderPixelPanelFrameSvg(skin, 'dock')}
           <div class="v5-s1-dock-head">
             <strong class="v5-s1-dock-title">${escapeHtml(inspectedPack.name)}</strong>
-            <span class="battle-tag-badge" data-route="${escapeHtml(inspectedPack.archetype)}">${escapeHtml(inspectedMeta.label)}</span>
-            <span class="v5-gold-pill">${selectedStarterPackId ? '+2 核心卡' : '点击上方卡带选定'}</span>
+            <span class="battle-tag-badge is-pixel" data-route="${escapeHtml(inspectedPack.archetype)}">${renderRoutePixelGlyphSvg(inspectedPack.archetype)}<span>${escapeHtml(ARCH_BADGE_SHORT[inspectedPack.archetype])}</span></span>
+            <span class="v5-gold-pill is-pixel">${selectedStarterPackId ? '✓ 已装填 +2 卡' : '点上方卡带选定'}</span>
           </div>
           <div class="v5-s1-dock-desc">${escapeHtml(inspectedPack.mechanicHint)}</div>
           <div class="v5-s1-dock-cards">${dockCardsHtml}</div>
           <div class="v5-s1-dock-base-row">
             <span>＋ 附带 4 张初始底卡</span>
             <span class="v5-base-route-dots" aria-hidden="true">
-              <span class="v5-dot-badge is-barrage">💬</span>
-              <span class="v5-dot-badge is-echo">🔁</span>
-              <span class="v5-dot-badge is-amp">⚡</span>
-              <span class="v5-dot-badge is-guard">💧</span>
+              <span class="v5-dot-badge is-pixel is-barrage">${renderRoutePixelGlyphSvg('barrage')}</span>
+              <span class="v5-dot-badge is-pixel is-echo">${renderRoutePixelGlyphSvg('echo')}</span>
+              <span class="v5-dot-badge is-pixel is-amp">${renderRoutePixelGlyphSvg('amp')}</span>
+              <span class="v5-dot-badge is-pixel is-guard">${renderRoutePixelGlyphSvg('guard')}</span>
             </span>
           </div>
         </div>
 
         <button
           type="button"
-          class="v5-cta-chamfer-hero"
+          class="v5-s0-hero-btn is-pixel v5-s1-confirm-btn"
           data-v5-action="confirm-starter"
           ${selectedStarterPackId ? '' : 'disabled'}
         >
+          ${renderPixelArcadeCtaSvg(skin)}
           <span class="v5-s0-play-ring" aria-hidden="true"><span class="v5-s0-play-tri">▶</span></span>
-          <span class="v5-cta-copy-left">
+          <span class="v5-s0-hero-left">
             <strong>装入卡带 · 开启首播</strong>
             <span>INSERT PACK · STAGE 01</span>
           </span>
           <span class="v5-s0-hero-div" aria-hidden="true"></span>
-          <span class="v5-cta-copy-right">
+          <span class="v5-s0-hero-right">
             <strong>进入备播</strong>
             <span>6-SLOT DECK</span>
           </span>

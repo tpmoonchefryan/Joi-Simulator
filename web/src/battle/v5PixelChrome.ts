@@ -1,6 +1,7 @@
-import type { CardSkin } from './battleTypes';
+import { escapeHtml } from '../assets/assetRegistry.ts';
+import type { Archetype, CardRarity, CardSkin } from './battleTypes';
 
-export type PixelFrameVariant = 'panel' | 'card' | 'pill' | 'chip';
+export type PixelFrameVariant = 'panel' | 'card' | 'dock' | 'pill' | 'chip';
 
 interface SkinChromePalette {
   outer: string;
@@ -51,7 +52,7 @@ export function renderPixelPanelFrameSvg(
 ): string {
   const p = getChromePalette(skin);
   const w = variant === 'pill' ? 120 : variant === 'chip' ? 160 : 320;
-  const h = variant === 'pill' ? 36 : variant === 'card' ? 76 : 64;
+  const h = variant === 'dock' ? 320 : variant === 'pill' ? 36 : variant === 'card' ? 76 : 64;
   const xMax = w - 2;
   const yMax = h - 2;
 
@@ -62,7 +63,7 @@ export function renderPixelPanelFrameSvg(
     <polygon points="4,2 ${w - 4},2 ${w - 4},4 ${xMax},4 ${xMax},${h - 4} ${w - 4},${h - 4} ${w - 4},${yMax} 4,${yMax} 4,${h - 4} 2,${h - 4} 2,4 4,4" fill="${p.innerBorder}" />
     <!-- Interior panel fill -->
     <rect x="4" y="4" width="${w - 8}" height="${h - 8}" fill="${p.fillBot}" />
-    <rect x="4" y="4" width="${w - 8}" height="${Math.floor((h - 8) * 0.56)}" fill="${p.fillTop}" />
+    <rect x="4" y="4" width="${w - 8}" height="${variant === 'dock' ? Math.min(48, Math.floor((h - 8) * 0.25)) : Math.floor((h - 8) * 0.56)}" fill="${p.fillTop}" />
     <!-- Top inner pixel bevel & bottom pixel shadow -->
     <rect x="6" y="4" width="${w - 12}" height="2" fill="${p.bevelTop}" fill-opacity="0.45" />
     <rect x="6" y="${h - 6}" width="${w - 12}" height="2" fill="${p.bevelBot}" />
@@ -209,4 +210,291 @@ export function renderCassettePixelIconSvg(skin: CardSkin): string {
     <rect x="10" y="9" width="2" height="2" fill="#F8FAFC" />
     <rect x="7" y="9" width="2" height="2" fill="#FFCE65" />
   </svg>`;
+}
+
+/** Crisp 16x16 pixel left-arrow icon for back buttons */
+export function renderBackArrowPixelIconSvg(skin: CardSkin): string {
+  const col = skin === 'flowers' ? '#FCE7F3' : '#DBEAFE';
+  const hi = '#FFCE65';
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="8" y="2" width="2" height="2" fill="${col}" />
+    <rect x="6" y="4" width="2" height="2" fill="${col}" />
+    <rect x="4" y="6" width="2" height="4" fill="${hi}" />
+    <rect x="6" y="7" width="7" height="2" fill="${col}" />
+    <rect x="6" y="10" width="2" height="2" fill="${col}" />
+    <rect x="8" y="12" width="2" height="2" fill="${col}" />
+  </svg>`;
+}
+
+/** Four crisp 14x14 pure-pixel archetype emblems (zero system emojis) */
+export function renderRoutePixelGlyphSvg(archetype: Archetype): string {
+  if (archetype === 'barrage') {
+    return `<svg class="v5-px-route-glyph" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+      <rect x="1" y="2" width="12" height="8" fill="#082F49" />
+      <rect x="2" y="3" width="10" height="6" fill="#0E7490" />
+      <rect x="2" y="2" width="10" height="1" fill="#67E8F9" />
+      <rect x="4" y="5" width="6" height="2" fill="#CFFAFE" />
+      <rect x="4" y="10" width="3" height="2" fill="#67E8F9" />
+      <rect x="4" y="12" width="2" height="1" fill="#CFFAFE" />
+    </svg>`;
+  }
+  if (archetype === 'echo') {
+    return `<svg class="v5-px-route-glyph" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+      <rect x="3" y="2" width="8" height="2" fill="#C49BFF" />
+      <rect x="9" y="1" width="2" height="4" fill="#EDE9FE" />
+      <rect x="11" y="2" width="1" height="2" fill="#EDE9FE" />
+      <rect x="2" y="4" width="2" height="4" fill="#A855F7" />
+      <rect x="3" y="10" width="8" height="2" fill="#C49BFF" />
+      <rect x="3" y="9" width="2" height="4" fill="#EDE9FE" />
+      <rect x="2" y="10" width="1" height="2" fill="#EDE9FE" />
+      <rect x="10" y="6" width="2" height="4" fill="#A855F7" />
+    </svg>`;
+  }
+  if (archetype === 'amp') {
+    return `<svg class="v5-px-route-glyph" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+      <rect x="7" y="1" width="3" height="2" fill="#FEF08A" />
+      <rect x="5" y="3" width="4" height="2" fill="#FFCE65" />
+      <rect x="3" y="5" width="7" height="2" fill="#FBBF24" />
+      <rect x="6" y="7" width="5" height="2" fill="#F59E0B" />
+      <rect x="5" y="9" width="4" height="2" fill="#FFCE65" />
+      <rect x="4" y="11" width="2" height="2" fill="#FEF08A" />
+    </svg>`;
+  }
+  return `<svg class="v5-px-route-glyph" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="2" y="2" width="10" height="5" fill="#1D4ED8" />
+    <rect x="3" y="7" width="8" height="3" fill="#1D4ED8" />
+    <rect x="5" y="10" width="4" height="2" fill="#3B82F6" />
+    <rect x="6" y="12" width="2" height="1" fill="#93C5FD" />
+    <rect x="3" y="2" width="8" height="2" fill="#93C5FD" />
+    <rect x="6" y="5" width="2" height="4" fill="#EFF6FF" />
+    <rect x="5" y="6" width="4" height="2" fill="#DBEAFE" />
+  </svg>`;
+}
+
+interface CassettePalette {
+  shell: string;
+  shellInner: string;
+  rim: string;
+  labelBg: string;
+  labelBand: string;
+  reel: string;
+  led: string;
+}
+
+const CASSETTE_PALETTES: Record<Archetype, CassettePalette> = {
+  barrage: {
+    shell: '#132844',
+    shellInner: '#0A1529',
+    rim: '#67E8F9',
+    labelBg: '#0E445E',
+    labelBand: '#22D3EE',
+    reel: '#67E8F9',
+    led: '#A5F3FC',
+  },
+  echo: {
+    shell: '#281748',
+    shellInner: '#130B27',
+    rim: '#C49BFF',
+    labelBg: '#472178',
+    labelBand: '#A855F7',
+    reel: '#C49BFF',
+    led: '#EDE9FE',
+  },
+  amp: {
+    shell: '#352212',
+    shellInner: '#1A1008',
+    rim: '#FBBF24',
+    labelBg: '#6B3F12',
+    labelBand: '#F59E0B',
+    reel: '#FDE047',
+    led: '#FFCE65',
+  },
+  guard: {
+    shell: '#14264A',
+    shellInner: '#0A1328',
+    rim: '#60A5FA',
+    labelBg: '#1D3976',
+    labelBand: '#3B82F6',
+    reel: '#93C5FD',
+    led: '#DBEAFE',
+  },
+};
+
+/**
+ * Pure 8-bit pixel cassette tape SVG (136x96, zero SVG <text>, stepped corners).
+ * Top label zone hosts HTML archetype label overlay so typography scales cleanly.
+ */
+export function renderPixelCassetteSvg(
+  archetype: Archetype,
+  selected: boolean,
+  skin: CardSkin,
+): string {
+  const p = CASSETTE_PALETTES[archetype];
+  const outerRim = selected ? '#FFCE65' : p.rim;
+  const screw = selected ? '#FFCE65' : '#8A7FB5';
+  const bevel = skin === 'flowers' && selected ? '#FFCE65' : '#FFF8E2';
+
+  return `<svg class="v5-cassette-svg v5-px-cassette-svg" viewBox="0 0 136 96" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
+    <!-- Stepped pixel body shadow & outline -->
+    <polygon points="4,0 132,0 132,2 134,2 134,4 136,4 136,92 134,92 134,94 132,94 132,96 4,96 4,94 2,94 2,92 0,92 0,4 2,4 2,2 4,2" fill="#070914" />
+    <!-- Outer crisp pixel rim -->
+    <polygon points="4,2 132,2 132,4 134,4 134,92 132,92 132,94 4,94 4,92 2,92 2,4 4,4" fill="${outerRim}" />
+    <!-- Main cassette shell -->
+    <rect x="4" y="4" width="128" height="88" fill="${p.shell}" />
+    <rect x="6" y="6" width="124" height="84" fill="${p.shellInner}" fill-opacity="0.75" />
+    <!-- Top rim highlight -->
+    <rect x="8" y="4" width="120" height="2" fill="${bevel}" fill-opacity="${selected ? '0.88' : '0.45'}" />
+
+    <!-- Top sticker zone for crisp HTML archetype overlay -->
+    <rect x="8" y="8" width="120" height="31" fill="${p.labelBg}" />
+    <rect x="8" y="8" width="120" height="2" fill="${p.rim}" fill-opacity="0.72" />
+    <rect x="8" y="36" width="120" height="3" fill="${p.labelBand}" />
+
+    <!-- Dark cassette tape viewport -->
+    <rect x="10" y="42" width="116" height="30" fill="#060812" />
+    <rect x="10" y="42" width="116" height="2" fill="#312E59" />
+    <!-- Center tape viewing window -->
+    <rect x="48" y="49" width="40" height="15" fill="${p.shell}" />
+    <rect x="50" y="51" width="36" height="11" fill="#0C1124" />
+    <rect x="52" y="54" width="32" height="2" fill="${p.rim}" fill-opacity="0.5" />
+    <rect x="52" y="58" width="22" height="2" fill="${p.labelBand}" fill-opacity="0.4" />
+
+    <!-- Left 8-tooth pixel spinning reel -->
+    <g class="v5-cassette-reel is-left" shape-rendering="crispEdges">
+      <rect x="24" y="49" width="16" height="16" fill="#0A0D1C" />
+      <rect x="26" y="48" width="12" height="2" fill="${selected ? p.reel : '#94A3B8'}" />
+      <rect x="26" y="64" width="12" height="2" fill="${selected ? p.reel : '#94A3B8'}" />
+      <rect x="23" y="51" width="2" height="12" fill="${selected ? p.reel : '#94A3B8'}" />
+      <rect x="39" y="51" width="2" height="12" fill="${selected ? p.reel : '#94A3B8'}" />
+      <rect x="29" y="54" width="6" height="6" fill="#1E293B" />
+      <rect x="27" y="52" width="2" height="2" fill="#FFFDF8" />
+      <rect x="35" y="52" width="2" height="2" fill="#FFFDF8" />
+      <rect x="27" y="60" width="2" height="2" fill="#FFFDF8" />
+      <rect x="35" y="60" width="2" height="2" fill="#FFFDF8" />
+    </g>
+
+    <!-- Right 8-tooth pixel spinning reel -->
+    <g class="v5-cassette-reel is-right" shape-rendering="crispEdges">
+      <rect x="96" y="49" width="16" height="16" fill="#0A0D1C" />
+      <rect x="98" y="48" width="12" height="2" fill="${selected ? p.reel : '#94A3B8'}" />
+      <rect x="98" y="64" width="12" height="2" fill="${selected ? p.reel : '#94A3B8'}" />
+      <rect x="95" y="51" width="2" height="12" fill="${selected ? p.reel : '#94A3B8'}" />
+      <rect x="111" y="51" width="2" height="12" fill="${selected ? p.reel : '#94A3B8'}" />
+      <rect x="101" y="54" width="6" height="6" fill="#1E293B" />
+      <rect x="99" y="52" width="2" height="2" fill="#FFFDF8" />
+      <rect x="107" y="52" width="2" height="2" fill="#FFFDF8" />
+      <rect x="99" y="60" width="2" height="2" fill="#FFFDF8" />
+      <rect x="107" y="60" width="2" height="2" fill="#FFFDF8" />
+    </g>
+
+    <!-- Bottom magnetic head trapezoid deck & alignment holes -->
+    <polygon points="24,76 112,76 116,92 20,92" fill="#191632" />
+    <rect x="24" y="76" width="88" height="2" fill="#4C4476" />
+    <rect x="34" y="81" width="5" height="5" fill="#070914" />
+    <rect x="97" y="81" width="5" height="5" fill="#070914" />
+    <rect x="54" y="81" width="28" height="5" fill="${selected ? p.led : p.rim}" fill-opacity="${selected ? '0.92' : '0.42'}" />
+
+    <!-- 4 Pixel screws -->
+    <rect x="6" y="6" width="2" height="2" fill="${screw}" />
+    <rect x="128" y="6" width="2" height="2" fill="${screw}" />
+    <rect x="6" y="88" width="2" height="2" fill="${screw}" />
+    <rect x="128" y="88" width="2" height="2" fill="${screw}" />
+  </svg>`;
+}
+
+interface TcgPixelPalette {
+  bgTop: string;
+  bgBot: string;
+  rim: string;
+  rimDark: string;
+  corner: string;
+}
+
+const PIXEL_TCG_PALETTES: Record<Archetype, TcgPixelPalette> = {
+  barrage: {
+    bgTop: '#132848',
+    bgBot: '#091224',
+    rim: '#67E8F9',
+    rimDark: '#164E63',
+    corner: '#A5F3FC',
+  },
+  echo: {
+    bgTop: '#29174B',
+    bgBot: '#120A24',
+    rim: '#C49BFF',
+    rimDark: '#581C87',
+    corner: '#DDD6FE',
+  },
+  amp: {
+    bgTop: '#362112',
+    bgBot: '#160D09',
+    rim: '#FBBF24',
+    rimDark: '#92400E',
+    corner: '#FEF08A',
+  },
+  guard: {
+    bgTop: '#13264D',
+    bgBot: '#081126',
+    rim: '#60A5FA',
+    rimDark: '#1E3A8A',
+    corner: '#DBEAFE',
+  },
+};
+
+/**
+ * Pure 8-bit stepped-pixel TCG collectible card frame (168x248).
+ * Replaces smooth diagonal strokes with crisp pixelated borders and corner star studs.
+ */
+export function renderPixelTcgCardFrameSvg(
+  archetype: Archetype,
+  opts?: { rarity?: CardRarity; upgraded?: boolean; active?: boolean },
+): string {
+  const p = PIXEL_TCG_PALETTES[archetype];
+  const isUpgraded = Boolean(opts?.upgraded);
+  const isHigh = opts?.rarity === 'high';
+  const rim = isUpgraded || opts?.active ? '#FFCE65' : p.rim;
+  const stud = isHigh || isUpgraded ? '#FFCE65' : p.corner;
+
+  return `<svg class="v5-mini-tcg-svg v5-px-tcg-svg" viewBox="0 0 168 248" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
+    <!-- Stepped pixel card silhouette -->
+    <polygon points="6,0 162,0 162,2 166,2 166,6 168,6 168,242 166,242 166,246 162,246 162,248 6,248 6,246 2,246 2,242 0,242 0,6 2,6 2,2 6,2" fill="#070914" />
+    <!-- Outer crisp metal border -->
+    <polygon points="6,2 162,2 162,4 166,4 166,242 162,242 162,246 6,246 6,242 2,242 2,4 6,4" fill="${rim}" />
+    <!-- Inner shadow bezel & card face -->
+    <rect x="4" y="4" width="160" height="240" fill="${p.rimDark}" />
+    <rect x="6" y="6" width="156" height="236" fill="${p.bgBot}" />
+    <rect x="6" y="6" width="156" height="128" fill="${p.bgTop}" />
+    <!-- Top inner glint -->
+    <rect x="8" y="6" width="152" height="2" fill="#FFF8E2" fill-opacity="0.48" />
+    <rect x="8" y="240" width="152" height="2" fill="#040711" />
+    <!-- Corner pixel studs (gold stars on high rarity or upgraded) -->
+    <rect x="8" y="8" width="3" height="3" fill="${stud}" />
+    <rect x="157" y="8" width="3" height="3" fill="${stud}" />
+    <rect x="8" y="237" width="3" height="3" fill="${stud}" />
+    <rect x="157" y="237" width="3" height="3" fill="${stud}" />
+    <!-- Mid-side TCG notches -->
+    <rect x="2" y="120" width="4" height="8" fill="${stud}" />
+    <rect x="162" y="120" width="4" height="8" fill="${stud}" />
+  </svg>`;
+}
+
+/**
+ * Stepped pixel octagonal base-damage crest (shape-rendering="crispEdges").
+ */
+export function renderPixelDmgCrestHtml(
+  dmgText: string,
+  archetype: Archetype,
+  upgraded = false,
+): string {
+  const rim = upgraded ? '#FFCE65' : PIXEL_TCG_PALETTES[archetype].corner;
+  const fill = upgraded ? '#4D2B14' : '#1E1132';
+  return `<span class="v5-oct-dmg is-pixel ${upgraded ? 'is-upgraded' : ''}">
+    <svg class="v5-oct-dmg-svg" viewBox="0 0 28 28" shape-rendering="crispEdges" aria-hidden="true">
+      <polygon points="7,0 21,0 21,2 26,2 26,7 28,7 28,21 26,21 26,26 21,26 21,28 7,28 7,26 2,26 2,21 0,21 0,7 2,7 2,2 7,2" fill="#070914" />
+      <polygon points="7,2 21,2 21,4 24,4 24,7 26,7 26,21 24,21 24,24 21,24 21,26 7,26 7,24 4,24 4,21 2,21 2,7 4,7 4,4 7,4" fill="${rim}" />
+      <polygon points="8,4 20,4 24,8 24,20 20,24 8,24 4,20 4,8" fill="${fill}" />
+      <rect x="8" y="4" width="12" height="2" fill="#FFFDF8" fill-opacity="0.35" />
+    </svg>
+    <span class="v5-oct-dmg-val">${escapeHtml(dmgText)}</span>
+  </span>`;
 }
