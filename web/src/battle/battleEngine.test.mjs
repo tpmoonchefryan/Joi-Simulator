@@ -29,6 +29,7 @@ import {
   createPostVictorySnapshot,
   createPrng,
   enterPostNightDraft,
+  moveRunSlot,
   restartSameSeed,
   retryNightPrep,
   rollNextBoss,
@@ -38,6 +39,8 @@ import {
   startNightBattle,
   swapRunSlots,
 } from './battleRun.ts';
+import { getCardVfxProfile, renderMotifGlyphSvg } from './v5BattleVfx.ts';
+import { formatBalancedCardTitle, splitBalancedTitleLines } from './v5CardFrame.ts';
 
 function permutations(arr) {
   if (arr.length <= 1) return [arr.slice()];
@@ -754,5 +757,51 @@ test('22:00 Flashback Cut-in boundary matrix: zero-trigger, story_32, shield ref
     devices: ['dev_04', 'dev_06'],
   });
   assert.ok(armorShatterFb.flashbackEvents.length <= 3);
+});
+
+test('v5 V-GATE-8: moveRunSlot ordered shift, 186/186 unique per-card VFX profiles & balanced card titles', () => {
+  // 1. Ordered insertion shift (moveRunSlot)
+  const initRun = createNewRun({ seed: 202680 });
+  const baseRun = chooseStarterPack(initRun, initRun.packOffers[0]);
+  const f0 = baseRun.formation;
+  const moved01 = moveRunSlot(baseRun, 0, 1);
+  assert.deepEqual(moved01.formation, [f0[1], f0[0], f0[2], f0[3], f0[4], f0[5]]);
+  const moved41 = moveRunSlot(baseRun, 4, 1);
+  assert.deepEqual(moved41.formation, [f0[0], f0[4], f0[1], f0[2], f0[3], f0[5]]);
+  const moved15 = moveRunSlot(baseRun, 1, 5);
+  assert.deepEqual(moved15.formation, [f0[0], f0[2], f0[3], f0[4], f0[5], f0[1]]);
+  const movedSame = moveRunSlot(baseRun, 2, 2);
+  assert.deepEqual(movedSame.formation, f0);
+
+  // 2. Balanced card titles across all 186 cards (0 single-char orphan trailing lines)
+  for (const card of BATTLE_CARDS) {
+    const parts = splitBalancedTitleLines(card.shortName);
+    if (parts.length > 1) {
+      for (const seg of parts) {
+        assert.ok(
+          Array.from(seg).length >= 2,
+          `${card.id} (${card.shortName}) produced 1-char orphan line: ${JSON.stringify(parts)}`
+        );
+      }
+    }
+    const html = formatBalancedCardTitle(card.shortName);
+    assert.ok(html.includes('v5-tline'), `${card.id} balanced title missing span wrapper`);
+  }
+
+  // 3. 186/186 unique per-card VFX signatures & pure-SVG motifs
+  const signatures = new Set();
+  const motifs = new Set();
+  const patterns = new Set();
+  for (const card of BATTLE_CARDS) {
+    const profile = getCardVfxProfile(card);
+    signatures.add(profile.signatureId);
+    motifs.add(profile.motifKind);
+    patterns.add(profile.pattern);
+    const svg = renderMotifGlyphSvg(profile.motifKind, profile.primaryColor, profile.secondaryColor);
+    assert.ok(svg.startsWith('<svg') && !svg.includes('http') && !svg.includes('<image'), `Invalid motif SVG for ${card.id}`);
+  }
+  assert.equal(signatures.size, 186, `Expected 186 unique VFX signatures, got ${signatures.size}`);
+  assert.ok(motifs.size >= 16, `Expected >=16 distinct motifs across 186 cards, got ${motifs.size}`);
+  assert.ok(patterns.size >= 6, `Expected >=6 distinct choreography patterns, got ${patterns.size}`);
 });
 

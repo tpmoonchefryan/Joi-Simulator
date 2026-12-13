@@ -461,6 +461,37 @@ export function swapRunSlots(
   };
 }
 
+/**
+ * Moves a card from fromIdx to toIdx, shifting intermediate slots in order.
+ */
+export function moveRunSlot(
+  state: BattleRunState,
+  fromIdx: number,
+  toIdx: number
+): BattleRunState {
+  if (state.phase !== 'prep') {
+    throw new Error(`Cannot move slot outside prep phase (got "${state.phase}")`);
+  }
+  if (
+    !Number.isInteger(fromIdx) ||
+    !Number.isInteger(toIdx) ||
+    fromIdx < 0 ||
+    fromIdx > 5 ||
+    toIdx < 0 ||
+    toIdx > 5
+  ) {
+    throw new Error(`Slot index out of range: ${fromIdx}, ${toIdx}`);
+  }
+  if (fromIdx === toIdx) return state;
+  const list = [...state.formation];
+  const [picked] = list.splice(fromIdx, 1);
+  list.splice(toIdx, 0, picked);
+  return {
+    ...state,
+    formation: list as Formation,
+  };
+}
+
 export function startNightBattle(state: BattleRunState): BattleRunState {
   if (state.phase !== 'prep') {
     throw new Error(`Cannot start battle in phase "${state.phase}"`);

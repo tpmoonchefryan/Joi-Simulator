@@ -803,6 +803,7 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
   const viewports = [
     { name: 'mobile390x844', width: 390, height: 844, shortTag: '390x844' },
     { name: 'mobile375x667', width: 375, height: 667, shortTag: '375x667' },
+    { name: 'tall430x1024', width: 430, height: 1024, shortTag: '430x1024' },
   ];
 
   const captureDir = parseCaptureDirArg();
@@ -1198,6 +1199,10 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     assert.equal(flwMicSrc, libMicSrc, `${labelBase}: Flowers must use identical unified AKG C214 mic`);
     await captureState(page, vp, '02_s0_flowers');
     await page.click('[data-v5-action="set-skin"][data-v5-skin-val="library"]');
+    if (vp.height >= 1000) {
+      const shellH = await page.evaluate(() => document.querySelector('.battle-shell')?.getBoundingClientRect().height || 0);
+      assert.ok(shellH <= 920 && shellH >= 800, `${labelBase}: tall viewport .battle-shell height=${shellH} out of [800, 920]`);
+    }
 
     // 03_s1_starter
     await page.click('[data-v5-action="start-stream"]');
@@ -1221,11 +1226,26 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     await captureState(page, vp, '06_s2_boss_intel');
     await page.keyboard.press('Escape');
 
-    // 05_s2_workshop (6px tap->detail ONLY, 6px drag swap, Space+ArrowRight keyboard swap)
+    // 05_s2_workshop (swipe carousel, 6px tap->detail ONLY, 1D drift drag moveRunSlot, 0<->1, Space+ArrowRight)
     await page.click('[data-v5-action="enter-workshop"]');
     await page.waitForSelector('[data-v5-screen="s2_workshop"]');
     await assertV5Clean(page, vp, `${labelBase}:05_s2_workshop`);
     await captureState(page, vp, '05_s2_workshop');
+
+    // Verify S2 Workshop Hero Carousel Horizontal Swipe
+    const cBox = await page.locator('[data-v5-ws-carousel]').boundingBox();
+    assert.ok(cBox, `${labelBase}: missing [data-v5-ws-carousel] boundingBox`);
+    const cy = cBox.y + cBox.height * 0.5;
+    await page.mouse.move(cBox.x + cBox.width * 0.72, cy);
+    await page.mouse.down();
+    await page.mouse.move(cBox.x + cBox.width * 0.25, cy, { steps: 6 });
+    await page.mouse.up();
+    assert.equal((await page.textContent('.v5-lux-slot'))?.trim(), '#2', `${labelBase}: Workshop carousel left swipe failed`);
+    await page.mouse.move(cBox.x + cBox.width * 0.28, cy);
+    await page.mouse.down();
+    await page.mouse.move(cBox.x + cBox.width * 0.75, cy, { steps: 6 });
+    await page.mouse.up();
+    assert.equal((await page.textContent('.v5-lux-slot'))?.trim(), '#1', `${labelBase}: Workshop carousel right swipe failed`);
 
     const wsOrder0 = await page.evaluate(() =>
       Array.from(document.querySelectorAll('[data-v5-workshop-slot]')).map((el) => el.getAttribute('data-battle-card-id'))
@@ -1237,6 +1257,23 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
       Array.from(document.querySelectorAll('[data-v5-workshop-slot]')).map((el) => el.getAttribute('data-battle-card-id'))
     );
     assert.deepEqual(wsAfterTap, wsOrder0, `${labelBase}: tapping workshop slot must ONLY open detail`);
+
+    // Test multi-slot 1D drift drag (slot 3 -> slot 0 with +42px downward finger drift!)
+    const sb3 = await page.locator('[data-v5-workshop-slot="3"]').boundingBox();
+    const sb0t = await page.locator('[data-v5-workshop-slot="0"]').boundingBox();
+    await page.mouse.move(sb3.x + sb3.width * 0.5, sb3.y + sb3.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(sb0t.x + sb0t.width * 0.5, sb0t.y + sb0t.height * 0.5 + 42, { steps: 8 });
+    await page.mouse.up();
+    const wsAfterDrift = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-v5-workshop-slot]')).map((el) => el.getAttribute('data-battle-card-id'))
+    );
+    assert.deepEqual(
+      wsAfterDrift,
+      [wsOrder0[3], wsOrder0[0], wsOrder0[1], wsOrder0[2], wsOrder0[4], wsOrder0[5]],
+      `${labelBase}: 1D drift drag 3->0 ordered shift failed`
+    );
+    await page.click('[data-v5-action="workshop-reset-order"]');
 
     await dragBetween(page, '[data-v5-workshop-slot="0"]', '[data-v5-workshop-slot="1"]');
     const wsAfterDrag = await page.evaluate(() =>
@@ -1273,7 +1310,25 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     assert.equal(s3Metrics.joiCount, 0, `${labelBase}: S3 non-flashback Joi count must be 0`);
     const zxBattlePose = await page.getAttribute('[data-v5-character="zhouxin"]', 'data-v5-zhouxin-pose');
     assert.ok(zxBattlePose && zxBattlePose.startsWith('battle_'), `${labelBase}: expected Zhouxin battle_* pose, got ${zxBattlePose}`);
+    const s3Align = await page.evaluate(() => {
+      const world = document.querySelector('.v5-s3-world')?.getBoundingClientRect();
+      const boss = document.querySelector('.v5-s3-boss-sprite')?.getBoundingClientRect();
+      const zx = document.querySelector('.v5-s3-zx-stack')?.getBoundingClientRect();
+      if (!world || !boss || !zx) return null;
+      return {
+        bossCxPct: ((boss.left + boss.width * 0.5 - world.left) / world.width) * 100,
+        bossBotPct: ((boss.bottom - world.top) / world.height) * 100,
+        zxCxPct: ((zx.left + zx.width * 0.5 - world.left) / world.width) * 100,
+        zxBotPct: ((zx.bottom - world.top) / world.height) * 100,
+      };
+    });
+    assert.ok(s3Align, `${labelBase}: missing S3 alignment rects`);
+    assert.ok(Math.abs(s3Align.bossCxPct - 74.36) <= 6, `${labelBase}: Boss pedestal X misaligned ${s3Align.bossCxPct.toFixed(1)}%`);
+    assert.ok(Math.abs(s3Align.zxCxPct - 26.67) <= 6, `${labelBase}: Zhouxin pedestal X misaligned ${s3Align.zxCxPct.toFixed(1)}%`);
     await captureState(page, vp, '07_s3_battle_default');
+
+    await page.waitForSelector('[data-s3-vfx-layer][data-v5-vfx]:not([data-v5-vfx=""])', { timeout: 4000 });
+    await captureState(page, vp, '07b_s3_mid_attack_vfx');
 
     await page.evaluate(() => {
       window.__v5FbObserved = 0;
@@ -1367,6 +1422,7 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
       window.__v5CapCount = 0;
       window.__v5WasActive = false;
       window.__v5VfxSeen = [];
+      window.__v5CardVfxSeen = [];
       const obs = new MutationObserver(() => {
         const active = document.querySelector('[data-v5-flashback-active="true"]');
         if (active && !window.__v5WasActive) {
@@ -1375,20 +1431,24 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
         } else if (!active) {
           window.__v5WasActive = false;
         }
-        const vfx = document.querySelector('[data-s3-vfx-layer]')?.getAttribute('data-v5-vfx');
+        const vfxLayer = document.querySelector('[data-s3-vfx-layer]');
+        const vfx = vfxLayer?.getAttribute('data-v5-vfx');
         if (vfx && !window.__v5VfxSeen.includes(vfx)) window.__v5VfxSeen.push(vfx);
+        const cardVfx = vfxLayer?.getAttribute('data-v5-card-vfx');
+        if (cardVfx && !window.__v5CardVfxSeen.includes(cardVfx)) window.__v5CardVfxSeen.push(cardVfx);
       });
-      obs.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['data-v5-flashback-active', 'data-v5-vfx'] });
+      obs.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['data-v5-flashback-active', 'data-v5-vfx', 'data-v5-card-vfx'] });
       window.__v5CapObs = obs;
     });
     await page.click('[data-battle-speed="2"]');
     await page.waitForSelector('[data-v5-victory-toast="true"]', { timeout: 25000 });
     const capStats = await page.evaluate(() => {
       window.__v5CapObs?.disconnect();
-      return { capCount: window.__v5CapCount || 0, vfxSeen: window.__v5VfxSeen || [] };
+      return { capCount: window.__v5CapCount || 0, vfxSeen: window.__v5VfxSeen || [], cardVfxSeen: window.__v5CardVfxSeen || [] };
     });
     assert.ok(capStats.capCount >= 1 && capStats.capCount <= 3, `${labelBase}: Flashback cap violated (${capStats.capCount})`);
     assert.ok(capStats.vfxSeen.length >= 1, `${labelBase}: expected L1/L2 VFX during S3 playback`);
+    assert.ok(capStats.cardVfxSeen.length >= 3, `${labelBase}: expected >=3 distinct per-card VFX signatures during S3 playback, got ${capStats.cardVfxSeen.length}`);
     vgate4Report = { zeroFbObserved, story32Triggered: true, multiQualifyingCapObserved: capStats.capCount, vfxSeen: capStats.vfxSeen };
 
     // 10_s3_boss3_thesis + Floor 4+ climb (830 dmg WIN)

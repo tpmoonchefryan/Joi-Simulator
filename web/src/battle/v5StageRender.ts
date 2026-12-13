@@ -42,6 +42,12 @@ import {
   renderTiltedStudioSkySvg,
   renderTiltedWalnutDeskSvg,
 } from './v5SceneBackdrop.ts';
+import {
+  formatBalancedCardTitle,
+  renderLuxuryTcgFrameSvg,
+  renderMiniTcgFrameSvg,
+  renderOctagonDmgBadgeSvg,
+} from './v5CardFrame.ts';
 
 const ARCH_ENG: Record<Archetype, string> = {
   barrage: 'BARRAGE',
@@ -365,27 +371,29 @@ export function renderS1Screen(params: {
       const card = BATTLE_CARD_BY_ID[cid];
       const excerpt = getContiguousQuoteExcerpt(card.verbatim_quote, 14);
       return `
-        <div class="v5-s1-dock-card" data-asset-slot="cardFrameVariant" data-route="${escapeHtml(card.archetype)}">
-          <div class="v5-s1-dc-top">
-            <img class="v5-pixel-svg v5-s1-dc-art" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="${escapeHtml(card.shortName)}" decoding="async" draggable="false" />
-            <div class="v5-s1-dc-meta">
+        <div class="v5-s1-dock-card v5-tcg-surface" data-asset-slot="cardFrameVariant" data-route="${escapeHtml(card.archetype)}">
+          ${renderMiniTcgFrameSvg(card.archetype, { rarity: card.rarity })}
+          <div class="v5-tcg-inner">
+            <div class="v5-s1-dc-top">
               <span class="battle-tag-badge is-compact" data-asset-slot="routeBadgeSlot" data-route="${escapeHtml(card.archetype)}">${escapeHtml(ARCH_BADGE_SHORT[card.archetype])}</span>
-              <span class="v5-s1-dc-sub">基础伤害</span>
+              ${renderOctagonDmgBadgeSvg(String(card.baseDmg), card.archetype, false)}
             </div>
-            <span class="v5-diamond-dmg"><span>${card.baseDmg}</span></span>
-          </div>
-          <div class="v5-s1-dc-name">${escapeHtml(card.shortName)}</div>
-          <div class="v5-s1-dc-quote">“${escapeHtml(excerpt)}”</div>
-          <div class="v5-s1-dc-foot">
-            <span class="v5-s1-dc-effect">${escapeHtml(card.effectShort)}</span>
-            <button
-              type="button"
-              class="v5-info-hit-btn"
-              data-v5-action="open-detail"
-              data-card-id="${escapeHtml(cid)}"
-              data-focus-key="s1-info-${escapeHtml(cid)}"
-              aria-label="查看${escapeHtml(card.shortName)}原话与效果详情"
-            ><span class="v5-info-circle">ⓘ</span></button>
+            <div class="v5-s1-dc-art-box">
+              <img class="v5-pixel-svg v5-s1-dc-art" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="${escapeHtml(card.shortName)}" decoding="async" draggable="false" />
+            </div>
+            <div class="v5-s1-dc-name">${formatBalancedCardTitle(card.shortName)}</div>
+            <div class="v5-s1-dc-quote">“${escapeHtml(excerpt)}”</div>
+            <div class="v5-s1-dc-foot">
+              <span class="v5-s1-dc-effect">${escapeHtml(card.effectShort)}</span>
+              <button
+                type="button"
+                class="v5-info-hit-btn"
+                data-v5-action="open-detail"
+                data-card-id="${escapeHtml(cid)}"
+                data-focus-key="s1-info-${escapeHtml(cid)}"
+                aria-label="查看${escapeHtml(card.shortName)}原话与效果详情"
+              ><span class="v5-info-circle">ⓘ</span></button>
+            </div>
           </div>
         </div>
       `;
@@ -499,24 +507,28 @@ export function renderS2LobbyScreen(params: {
       return `
         <button
           type="button"
-          class="v5-s2-thumb-card ${upg > 0 ? 'is-upgraded' : ''}"
+          class="v5-s2-tcg-card v5-tcg-surface ${upg > 0 ? 'is-upgraded' : ''}"
           data-asset-slot="cardFrameVariant"
           data-route="${escapeHtml(card.archetype)}"
-          data-v5-action="enter-workshop"
+          data-v5-lobby-slot="${idx}"
+          data-battle-slot-index="${idx}"
+          data-battle-card-id="${escapeHtml(cid)}"
           data-v5-focus-idx="${idx}"
           data-focus-key="s2-thumb-${idx}"
-          aria-label="进入排阵工坊调整#${idx + 1}${escapeHtml(card.shortName)}"
+          aria-label="拖动调整或轻点进入工坊查看#${idx + 1}${escapeHtml(card.shortName)}"
         >
-          <div class="v5-s2-thumb-art">
-            <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="${escapeHtml(card.shortName)}" decoding="async" draggable="false" />
-          </div>
-          <div class="v5-s2-thumb-info">
-            <div class="v5-s2-thumb-top">
+          ${renderMiniTcgFrameSvg(card.archetype, { rarity: card.rarity, upgraded: upg > 0 })}
+          <div class="v5-tcg-inner">
+            <div class="v5-s2-tcg-top">
               <span class="v5-slot-tag">#${idx + 1}</span>
-              ${card.isIcebreak ? '<span class="v5-ice-mini">❄</span>' : ''}
-              <span class="v5-dmg-num">${upg > 0 ? '★' : ''}${effDmg}</span>
+              ${card.isIcebreak ? '<span class="v5-ice-mini" title="首槽破冰">❄</span>' : ''}
+              ${renderOctagonDmgBadgeSvg(`${upg > 0 ? '★' : ''}${effDmg}`, card.archetype, upg > 0)}
             </div>
-            <div class="v5-s2-thumb-name">${escapeHtml(card.shortName)}</div>
+            <div class="v5-s2-tcg-art">
+              <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="${escapeHtml(card.shortName)}" decoding="async" draggable="false" />
+            </div>
+            <div class="v5-s2-tcg-name">${formatBalancedCardTitle(card.shortName)}</div>
+            <div class="v5-s2-tcg-role">${escapeHtml(getCardCompactActionLabel(card))}</div>
           </div>
         </button>
       `;
@@ -546,25 +558,25 @@ export function renderS2LobbyScreen(params: {
           <div class="v5-onair-pill">✦ 22:00 直播间 · 第 ${floor} 层</div>
           <button type="button" class="v5-orb-btn" data-v5-action="open-settings" data-focus-key="s2-settings" aria-label="演播间设置"><span class="v5-orb-inner">⚙️</span></button>
         </header>
+      </div>
 
+      <div class="v5-s2-lower-desk">
         <button
           type="button"
-          class="v5-s2-boss-chip"
+          class="v5-s2-boss-bar"
           data-v5-action="open-boss-intel"
           data-boss-id="${escapeHtml(bossId)}"
           data-floor="${floor}"
           data-focus-key="s2-boss-intel"
         >
-          <span class="v5-s2-boss-icon" aria-hidden="true">✴</span>
+          <img class="v5-pixel-svg v5-s2-boss-thumb" data-asset-slot="bossBannerSlot" src="${escapeHtml(getBossSpriteUrl(bossId))}" alt="${escapeHtml(boss.name)}" decoding="async" draggable="false" />
           <span class="v5-s2-boss-copy">
-            <strong>${escapeHtml(boss.name)}</strong>
-            <span>${maxHp} HP · 2 轮 · 查机制</span>
+            <strong>✴ 今晚现实挑战：${escapeHtml(boss.name)}</strong>
+            <span>${maxHp} HP · 限 2 轮 · ${escapeHtml(boss.passiveTitle)}</span>
           </span>
-          <span class="v5-s2-boss-i" aria-hidden="true">ⓘ</span>
+          <span class="v5-s2-boss-btn-tag">查机制 ⓘ</span>
         </button>
-      </div>
 
-      <div class="v5-s2-lower-desk">
         <div class="v5-s2-tray">
           <div class="v5-s2-tray-head">
             <span class="v5-section-title">✦ 今晚 6 槽阵型</span>
@@ -574,7 +586,7 @@ export function renderS2LobbyScreen(params: {
               class="v5-edit-pill-btn"
               data-v5-action="enter-workshop"
               data-focus-key="s2-enter-workshop"
-            ><span class="v5-edit-pill-inner">✎ 调整排阵 ▸</span></button>
+            ><span class="v5-edit-pill-inner">✎ 排阵工坊 ▸</span></button>
           </div>
 
           <div class="v5-grid-3x2-s2">${thumbsHtml}</div>
@@ -597,7 +609,6 @@ export function renderS2LobbyScreen(params: {
                 .join('')}
             </div>
           </div>
-          <div class="v5-s2-tray-note">点击阵型卡片或「调整排阵」，进入全屏专属排阵工坊精赏并排序</div>
         </div>
 
         <button type="button" class="v5-cta-chamfer-hero" data-v5-action="start-battle">
@@ -612,7 +623,7 @@ export function renderS2LobbyScreen(params: {
             <span>120FPS LIVE</span>
           </span>
         </button>
-        <div class="v5-bottom-hint">右上可随时查看首领档案 · 点击阵型预览进入专属排阵工坊</div>
+        <div class="v5-bottom-hint">直接拖动卡面调整出战顺序 · 轻点卡片进入工坊详查</div>
       </div>
     </div>
   `;
@@ -659,7 +670,7 @@ export function renderS2WorkshopScreen(params: {
       return `
         <button
           type="button"
-          class="v5-ws-chip ${isFocused ? 'is-focused' : ''} ${isGrabbed ? 'is-grabbed' : ''} ${upg > 0 ? 'is-upgraded' : ''}"
+          class="v5-ws-chip v5-tcg-surface ${isFocused ? 'is-focused' : ''} ${isGrabbed ? 'is-grabbed' : ''} ${upg > 0 ? 'is-upgraded' : ''}"
           data-asset-slot="cardFrameVariant"
           data-route="${escapeHtml(card.archetype)}"
           data-v5-workshop-slot="${idx}"
@@ -668,20 +679,30 @@ export function renderS2WorkshopScreen(params: {
           data-focus-key="s2b-slot-${idx}"
           aria-pressed="${isGrabbed ? 'true' : 'false'}"
         >
-          <div class="v5-ws-chip-top">
-            <span class="v5-ws-chip-num">#${idx + 1}</span>
-            <span class="v5-ws-chip-dmg">${upg > 0 ? '★' : ''}${effDmg}</span>
+          ${renderMiniTcgFrameSvg(card.archetype, { rarity: card.rarity, upgraded: upg > 0, active: isFocused || isGrabbed })}
+          <div class="v5-tcg-inner">
+            <div class="v5-ws-chip-top">
+              <span class="v5-ws-chip-num">#${idx + 1}</span>
+              <span class="v5-ws-chip-dmg">${upg > 0 ? '★' : ''}${effDmg}</span>
+            </div>
+            <div class="v5-ws-chip-art">
+              <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="${escapeHtml(card.shortName)}" decoding="async" draggable="false" />
+              ${card.isIcebreak ? '<span class="v5-ice-badge">❄</span>' : ''}
+            </div>
+            <div class="v5-ws-chip-name">${formatBalancedCardTitle(card.shortName)}</div>
+            <div class="v5-ws-chip-role">${escapeHtml(isGrabbed ? '方向键换位' : getCardCompactActionLabel(card))}</div>
+            <div class="v5-ws-chip-dots" aria-hidden="true">•••</div>
           </div>
-          <div class="v5-ws-chip-art">
-            <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="${escapeHtml(card.shortName)}" decoding="async" draggable="false" />
-            ${card.isIcebreak ? '<span class="v5-ice-badge">❄</span>' : ''}
-          </div>
-          <div class="v5-ws-chip-name">${escapeHtml(card.shortName)}</div>
-          <div class="v5-ws-chip-role">${escapeHtml(isGrabbed ? '方向键换位' : getCardCompactActionLabel(card))}</div>
-          <div class="v5-ws-chip-dots" aria-hidden="true">•••</div>
         </button>
       `;
     })
+    .join('');
+
+  const focusDotsHtml = formation
+    .map(
+      (_, idx) =>
+        `<span class="v5-ws-focus-dot ${idx === safeIdx ? 'is-active' : ''}" aria-hidden="true"></span>`
+    )
     .join('');
 
   return `
@@ -702,49 +723,60 @@ export function renderS2WorkshopScreen(params: {
         ><span class="v5-pill-btn-inner">✴ 查首领 ⓘ</span></button>
       </header>
 
-      <div class="v5-ws-carousel">
-        <div class="v5-ws-peek is-left" data-route="${escapeHtml(prevCard.archetype)}" aria-hidden="true">
-          <img class="v5-pixel-svg" src="${escapeHtml(getCardArtUrl(prevCard.id))}" alt="" decoding="async" draggable="false" />
-          <div class="v5-ws-peek-name">${escapeHtml(prevCard.shortName)}</div>
+      <div class="v5-ws-carousel" data-v5-ws-carousel="true">
+        <div class="v5-ws-carousel-stage" data-v5-ws-swipe-stage="true">
+          <button type="button" class="v5-ws-peek is-left v5-tcg-surface" data-v5-action="workshop-focus-prev" data-route="${escapeHtml(prevCard.archetype)}" aria-label="查看上一张 ${escapeHtml(prevCard.shortName)}">
+            ${renderMiniTcgFrameSvg(prevCard.archetype, { rarity: prevCard.rarity })}
+            <div class="v5-tcg-inner">
+              <div class="v5-ws-peek-art"><img class="v5-pixel-svg" src="${escapeHtml(getCardArtUrl(prevCard.id))}" alt="" decoding="async" draggable="false" /></div>
+              <div class="v5-ws-peek-name">${formatBalancedCardTitle(prevCard.shortName)}</div>
+            </div>
+          </button>
+
+          <div class="v5-luxury-hero-card v5-tcg-surface ${heroUpg > 0 ? 'is-upgraded' : ''}" data-asset-slot="cardFrameVariant" data-route="${escapeHtml(heroCard.archetype)}">
+            ${renderLuxuryTcgFrameSvg(heroCard.archetype, { rarity: heroCard.rarity, upgraded: heroUpg > 0, uid: `ws_${heroCard.id}` })}
+            <div class="v5-tcg-inner v5-lux-inner">
+              <div class="v5-lux-top">
+                <span class="v5-lux-slot">#${safeIdx + 1}</span>
+                <span class="battle-tag-badge" data-asset-slot="routeBadgeSlot" data-route="${escapeHtml(heroCard.archetype)}">${escapeHtml(heroMeta.shortLabel)}流${heroCard.isIcebreak ? ' · 破冰' : ''}</span>
+                ${renderOctagonDmgBadgeSvg(`${heroUpg > 0 ? '★' : ''}${heroDmg}`, heroCard.archetype, heroUpg > 0)}
+              </div>
+              <div class="v5-lux-art-win">
+                <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(heroCard.id)}" src="${escapeHtml(getCardArtUrl(heroCard.id))}" alt="${escapeHtml(heroCard.fullTitle)}" decoding="async" draggable="false" />
+              </div>
+              <div class="v5-lux-title">${escapeHtml(heroCard.fullTitle)}</div>
+              <div class="v5-lux-divider" aria-hidden="true"><span class="v5-filigree-line is-left"></span><span class="v5-filigree-star">✦</span><span class="v5-filigree-line is-right"></span></div>
+              <div class="v5-lux-quote">“${escapeHtml(heroExcerpt)}”</div>
+              <div class="v5-lux-effect-box">
+                <div class="v5-lux-effect-head">✦ ${escapeHtml(heroCard.roleLabel)}</div>
+                <div class="v5-lux-effect-body">${escapeHtml(heroCard.effectShort)}</div>
+              </div>
+              <div class="v5-lux-foot">
+                <span>${escapeHtml(heroCard.episode_date.slice(0, 7))} · ${escapeHtml(heroCard.shortName)}</span>
+                <button
+                  type="button"
+                  class="v5-pill-btn is-micro"
+                  data-v5-action="open-detail"
+                  data-card-id="${escapeHtml(heroCard.id)}"
+                  data-focus-key="s2b-hero-detail"
+                ><span class="v5-pill-btn-inner">原话溯源 ⓘ</span></button>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="v5-ws-peek is-right v5-tcg-surface" data-v5-action="workshop-focus-next" data-route="${escapeHtml(nextCard.archetype)}" aria-label="查看下一张 ${escapeHtml(nextCard.shortName)}">
+            ${renderMiniTcgFrameSvg(nextCard.archetype, { rarity: nextCard.rarity })}
+            <div class="v5-tcg-inner">
+              <div class="v5-ws-peek-art"><img class="v5-pixel-svg" src="${escapeHtml(getCardArtUrl(nextCard.id))}" alt="" decoding="async" draggable="false" /></div>
+              <div class="v5-ws-peek-name">${formatBalancedCardTitle(nextCard.shortName)}</div>
+            </div>
+          </button>
         </div>
 
         <button type="button" class="v5-orb-btn v5-ws-arrow is-left" data-v5-action="workshop-focus-prev" aria-label="查看上一槽"><span class="v5-orb-inner">‹</span></button>
-
-        <div class="v5-luxury-hero-card ${heroUpg > 0 ? 'is-upgraded' : ''}" data-asset-slot="cardFrameVariant" data-route="${escapeHtml(heroCard.archetype)}">
-          <div class="v5-lux-top">
-            <span class="v5-lux-slot">#${safeIdx + 1}</span>
-            <span class="battle-tag-badge" data-asset-slot="routeBadgeSlot" data-route="${escapeHtml(heroCard.archetype)}">${escapeHtml(heroMeta.shortLabel)}流${heroCard.isIcebreak ? ' · 破冰' : ''}</span>
-            <span class="v5-diamond-dmg is-lux"><span>${heroUpg > 0 ? '★' : ''}${heroDmg}</span></span>
-          </div>
-          <div class="v5-lux-art-win">
-            <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(heroCard.id)}" src="${escapeHtml(getCardArtUrl(heroCard.id))}" alt="${escapeHtml(heroCard.fullTitle)}" decoding="async" draggable="false" />
-          </div>
-          <div class="v5-lux-title">${escapeHtml(heroCard.fullTitle)}</div>
-          <div class="v5-lux-divider" aria-hidden="true"><span class="v5-filigree-line is-left"></span><span class="v5-filigree-star">✦</span><span class="v5-filigree-line is-right"></span></div>
-          <div class="v5-lux-quote">“${escapeHtml(heroExcerpt)}”</div>
-          <div class="v5-lux-effect-box">
-            <div class="v5-lux-effect-head">✦ ${escapeHtml(heroCard.roleLabel)}</div>
-            <div class="v5-lux-effect-body">${escapeHtml(heroCard.effectShort)}</div>
-          </div>
-          <div class="v5-lux-foot">
-            <span>${escapeHtml(heroCard.episode_date.slice(0, 7))} · ${escapeHtml(heroCard.shortName)}</span>
-            <button
-              type="button"
-              class="v5-pill-btn is-micro"
-              data-v5-action="open-detail"
-              data-card-id="${escapeHtml(heroCard.id)}"
-              data-focus-key="s2b-hero-detail"
-            ><span class="v5-pill-btn-inner">原话溯源 ⓘ</span></button>
-          </div>
-        </div>
-
         <button type="button" class="v5-orb-btn v5-ws-arrow is-right" data-v5-action="workshop-focus-next" aria-label="查看下一槽"><span class="v5-orb-inner">›</span></button>
-
-        <div class="v5-ws-peek is-right" data-route="${escapeHtml(nextCard.archetype)}" aria-hidden="true">
-          <img class="v5-pixel-svg" src="${escapeHtml(getCardArtUrl(nextCard.id))}" alt="" decoding="async" draggable="false" />
-          <div class="v5-ws-peek-name">${escapeHtml(nextCard.shortName)}</div>
-        </div>
       </div>
+      <div class="v5-ws-focus-dots" aria-label="切换浏览槽位">${focusDotsHtml}</div>
 
       <div class="v5-ws-causal-bar ${causal.isPositive ? 'is-ok' : 'is-warn'}">
         <div class="v5-ws-causal-head">${escapeHtml(causal.headline)}</div>
@@ -830,21 +862,24 @@ export function renderS3BattleScreen(params: {
       const effDmg = card.baseDmg + upg * UPGRADE_DELTA;
       return `
         <div
-          class="v5-s3-slot ${upg > 0 ? 'is-upgraded' : ''}"
+          class="v5-s3-slot v5-tcg-surface ${upg > 0 ? 'is-upgraded' : ''}"
           data-s3-slot="${idx}"
           data-route="${escapeHtml(card.archetype)}"
         >
-          <div class="v5-s3-slot-top">
-            <span class="v5-s3-slot-num">#${idx + 1}</span>
-            <span class="v5-s3-slot-dmg">${upg > 0 ? '★' : ''}${effDmg}</span>
+          ${renderMiniTcgFrameSvg(card.archetype, { rarity: card.rarity, upgraded: upg > 0 })}
+          <div class="v5-tcg-inner">
+            <div class="v5-s3-slot-top">
+              <span class="v5-s3-slot-num">#${idx + 1}</span>
+              <span class="v5-s3-slot-dmg">${upg > 0 ? '★' : ''}${effDmg}</span>
+            </div>
+            <div class="v5-s3-slot-art-wrap">
+              <img class="v5-pixel-svg v5-s3-slot-art" src="${escapeHtml(getCardArtUrl(cid))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
+              ${card.isIcebreak ? '<span class="v5-ice-badge">❄</span>' : ''}
+            </div>
+            <div class="v5-s3-slot-name">${formatBalancedCardTitle(card.shortName)}</div>
+            <div class="v5-s3-slot-role">${escapeHtml(getCardCompactActionLabel(card))}</div>
+            <div class="v5-s3-slot-state" data-s3-slot-state="${idx}">•••</div>
           </div>
-          <div class="v5-s3-slot-art-wrap">
-            <img class="v5-pixel-svg v5-s3-slot-art" src="${escapeHtml(getCardArtUrl(cid))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
-            ${card.isIcebreak ? '<span class="v5-ice-badge">❄</span>' : ''}
-          </div>
-          <div class="v5-s3-slot-name">${escapeHtml(card.shortName)}</div>
-          <div class="v5-s3-slot-role">${escapeHtml(getCardCompactActionLabel(card))}</div>
-          <div class="v5-s3-slot-state" data-s3-slot-state="${idx}">•••</div>
         </div>
       `;
     })
@@ -853,46 +888,8 @@ export function renderS3BattleScreen(params: {
   return `
     <div class="v5-screen-layer v5-s3-screen ${isEntering ? 'is-entering' : ''}" data-v5-screen="s3">
       <div class="v5-s3-arena" data-v5-boss-arena="${escapeHtml(bossId)}">
-        ${renderS3RealityArenaSvg(bossId)}
-
-        <header class="v5-topbar v5-s3-topbar">
-          <div class="v5-s3-clock-pill">
-            <span class="v5-clock-dot" aria-hidden="true"></span>
-            <span>${clockChip}</span>
-          </div>
-          <div class="v5-onair-pill v5-s3-round-pill" data-s3-round-pill>第 ${floor} 层 · 第 1 / 2 轮</div>
-          <button
-            type="button"
-            class="v5-pill-btn is-intel"
-            data-v5-action="open-boss-intel"
-            data-boss-id="${escapeHtml(bossId)}"
-            data-floor="${floor}"
-            data-focus-key="s3-boss-intel"
-          ><span class="v5-pill-btn-inner">首领 ⓘ</span></button>
-          <button
-            type="button"
-            class="v5-orb-btn"
-            data-v5-action="toggle-pause"
-            data-s3-pause-btn
-            aria-pressed="${paused ? 'true' : 'false'}"
-            aria-label="${paused ? '继续演出' : '暂停演出'}"
-          ><span class="v5-orb-inner">${paused ? '▶' : '⏸'}</span></button>
-        </header>
-
-        <div class="v5-s3-stage-field">
-          <div class="v5-s3-boss-hud">
-            <div class="v5-s3-boss-head">
-              <span class="v5-s3-boss-name">✴ ${escapeHtml(boss.name)}</span>
-              <span class="v5-s3-hp-text" data-s3-hp-text>${maxHp}/${maxHp}</span>
-            </div>
-            <div class="v5-s3-hp-track">
-              <div class="v5-s3-hp-fill" data-s3-hp-fill style="transform:scaleX(1);"></div>
-              ${armorPct !== null ? `<div class="v5-s3-armor-tick" style="left:${armorPct}%;" aria-hidden="true"></div>` : ''}
-            </div>
-            <div class="v5-s3-warn-line" data-s3-boss-warn data-s3-armor-tag data-active="true">
-              ${armorThreshold !== null ? `🛡️ 护甲线 >${armorThreshold} · 穿甲直伤` : bossId === 'boss_2' ? '🌙 哈欠波 · 3号位后无盾折半' : '✴ 早八低气压 · 破冰升温可解'}
-            </div>
-          </div>
+        <div class="v5-s3-world">
+          ${renderS3RealityArenaSvg(bossId)}
 
           <img
             class="v5-pixel-svg v5-s3-boss-sprite"
@@ -925,67 +922,98 @@ export function renderS3BattleScreen(params: {
             <img class="v5-pixel-svg v5-s3-zx-frame is-guard" src="${escapeHtml(getZhouxinUrl('battle_guard'))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
           </div>
 
-          <div class="v5-s3-telemetry">
-            <div class="v5-s3-tel-head">
-              <span>轴芯 · 心理能量</span>
-              <strong data-s3-mood>安静</strong>
-            </div>
-            <div class="v5-s3-mood-leds" data-s3-mood-leds data-mood="quiet" aria-hidden="true">
-              <span class="is-l1"></span><span class="is-l2"></span><span class="is-l3"></span>
-            </div>
-            <div class="v5-s3-tel-combo">
-              <span>心理连击倍率</span>
-              <strong data-s3-combo>×1.00</strong>
-            </div>
-            <div class="v5-s3-tel-pills">
-              <span class="v5-s3-stat-pill is-barrage">💬弹幕×<strong data-s3-barrage>0</strong></span>
-              <span class="v5-s3-stat-pill is-guard">🛡️盾×<strong data-s3-shields>0</strong></span>
-              <span class="v5-s3-stat-pill is-amp">⚡蓄力+<strong data-s3-carry>0</strong></span>
-              <span class="v5-s3-stat-pill is-echo" hidden><strong data-s3-echo>0</strong></span>
-            </div>
-          </div>
+          <div class="v5-s3-vfx-layer" data-s3-vfx-layer data-v5-vfx="" data-v5-card-vfx="" aria-hidden="true"></div>
+        </div>
 
-          <div class="v5-s3-vfx-layer" data-s3-vfx-layer data-v5-vfx="" aria-hidden="true">
-            <svg class="v5-s3-beam-svg" viewBox="0 0 390 420" preserveAspectRatio="none">
-              <path class="v5-s3-beam-glow" d="M148 308 Q186 234 266 162" />
-              <path class="v5-s3-beam-dash" d="M148 308 Q186 234 266 162" />
-              <path class="v5-s3-beam-gold" d="M154 318 Q242 272 292 174" />
-            </svg>
-            <div class="v5-s3-vfx-ring"></div>
-            <div class="v5-s3-dmg-pill" data-s3-dmg-pill></div>
+        <header class="v5-topbar v5-s3-topbar">
+          <div class="v5-s3-clock-pill">
+            <span class="v5-clock-dot" aria-hidden="true"></span>
+            <span>${clockChip}</span>
           </div>
+          <div class="v5-onair-pill v5-s3-round-pill" data-s3-round-pill>第 ${floor} 层 · 第 1 / 2 轮</div>
+          <button
+            type="button"
+            class="v5-pill-btn is-intel"
+            data-v5-action="open-boss-intel"
+            data-boss-id="${escapeHtml(bossId)}"
+            data-floor="${floor}"
+            data-focus-key="s3-boss-intel"
+          ><span class="v5-pill-btn-inner">首领 ⓘ</span></button>
+          <button
+            type="button"
+            class="v5-orb-btn"
+            data-v5-action="toggle-pause"
+            data-s3-pause-btn
+            aria-pressed="${paused ? 'true' : 'false'}"
+            aria-label="${paused ? '继续演出' : '暂停演出'}"
+          ><span class="v5-orb-inner">${paused ? '▶' : '⏸'}</span></button>
+        </header>
 
-          <!-- Conditional Diagonal 22:00 Flashback Cut-in Ribbon (0-3 per battle, no pity) -->
-          <div
-            class="v5-s3-flashback-overlay"
-            data-v5-flashback-overlay="true"
-            data-v5-flashback-active="false"
-            aria-hidden="true"
-          >
-            <div class="v5-s3-fb-slant">
-              <div class="v5-s3-fb-actors">
-                <img
-                  class="v5-pixel-svg v5-s3-fb-joi"
-                  data-s3-fb-joi
-                  src="${escapeHtml(getJoiSpriteUrl(skin, 'bust_happy'))}"
-                  alt="轴伊"
-                  decoding="async"
-                  draggable="false"
-                />
-                ${renderUnifiedMic('v5-s3-fb-mic')}
+        <div class="v5-s3-boss-hud">
+          <div class="v5-s3-boss-head">
+            <span class="v5-s3-boss-name">✴ ${escapeHtml(boss.name)}</span>
+            <span class="v5-s3-hp-text" data-s3-hp-text>${maxHp}/${maxHp}</span>
+          </div>
+          <div class="v5-s3-hp-track">
+            <div class="v5-s3-hp-trail" data-s3-hp-trail style="transform:scaleX(1);"></div>
+            <div class="v5-s3-hp-fill" data-s3-hp-fill style="transform:scaleX(1);"></div>
+            ${armorPct !== null ? `<div class="v5-s3-armor-tick" style="left:${armorPct}%;" aria-hidden="true"></div>` : ''}
+          </div>
+          <div class="v5-s3-warn-line" data-s3-boss-warn data-s3-armor-tag data-active="true">
+            ${armorThreshold !== null ? `🛡️ 护甲线 >${armorThreshold} · 穿甲直伤` : bossId === 'boss_2' ? '🌙 哈欠波 · 3号位后无盾折半' : '✴ 早八低气压 · 破冰升温可解'}
+          </div>
+        </div>
+
+        <div class="v5-s3-telemetry">
+          <div class="v5-s3-tel-head">
+            <span>轴芯 · 心理能量</span>
+            <strong data-s3-mood>安静</strong>
+          </div>
+          <div class="v5-s3-mood-leds" data-s3-mood-leds data-mood="quiet" aria-hidden="true">
+            <span class="is-l1"></span><span class="is-l2"></span><span class="is-l3"></span>
+          </div>
+          <div class="v5-s3-tel-combo">
+            <span>心理连击倍率</span>
+            <strong data-s3-combo>×1.00</strong>
+          </div>
+          <div class="v5-s3-tel-pills">
+            <span class="v5-s3-stat-pill is-barrage">💬弹幕×<strong data-s3-barrage>0</strong></span>
+            <span class="v5-s3-stat-pill is-guard">🛡️盾×<strong data-s3-shields>0</strong></span>
+            <span class="v5-s3-stat-pill is-amp">⚡蓄力+<strong data-s3-carry>0</strong></span>
+            <span class="v5-s3-stat-pill is-echo" hidden><strong data-s3-echo>0</strong></span>
+          </div>
+        </div>
+
+        <!-- Conditional Diagonal 22:00 Flashback Cut-in Ribbon (0-3 per battle, no pity) -->
+        <div
+          class="v5-s3-flashback-overlay"
+          data-v5-flashback-overlay="true"
+          data-v5-flashback-active="false"
+          aria-hidden="true"
+        >
+          <div class="v5-s3-fb-slant">
+            <div class="v5-s3-fb-actors">
+              <img
+                class="v5-pixel-svg v5-s3-fb-joi"
+                data-s3-fb-joi
+                src="${escapeHtml(getJoiSpriteUrl(skin, 'bust_happy'))}"
+                alt="轴伊"
+                decoding="async"
+                draggable="false"
+              />
+              ${renderUnifiedMic('v5-s3-fb-mic')}
+            </div>
+            <div class="v5-s3-fb-copy">
+              <div class="v5-s3-fb-head">
+                <span class="v5-s3-fb-kicker">✦ 22:00 直播回忆闪回</span>
+                <span class="v5-s3-fb-badge" data-s3-fb-badge>高罕 ★</span>
+                <span class="v5-s3-fb-title" data-s3-fb-title></span>
               </div>
-              <div class="v5-s3-fb-copy">
-                <div class="v5-s3-fb-head">
-                  <span class="v5-s3-fb-kicker">✦ 22:00 直播回忆闪回</span>
-                  <span class="v5-s3-fb-badge" data-s3-fb-badge>高罕 ★</span>
-                  <span class="v5-s3-fb-title" data-s3-fb-title></span>
-                </div>
-                <div class="v5-s3-fb-quote" data-s3-fb-quote></div>
-                <div class="v5-s3-fb-dms">
-                  <div class="v5-s3-fb-dm" data-s3-fb-dm-0></div>
-                  <div class="v5-s3-fb-dm" data-s3-fb-dm-1></div>
-                  <div class="v5-s3-fb-dm" data-s3-fb-dm-2></div>
-                </div>
+              <div class="v5-s3-fb-quote" data-s3-fb-quote></div>
+              <div class="v5-s3-fb-dms">
+                <div class="v5-s3-fb-dm" data-s3-fb-dm-0></div>
+                <div class="v5-s3-fb-dm" data-s3-fb-dm-1></div>
+                <div class="v5-s3-fb-dm" data-s3-fb-dm-2></div>
               </div>
             </div>
           </div>
@@ -1177,10 +1205,11 @@ export function renderS4SupplyScreen(params: {
                 : `✦ 推荐回忆`;
         return `
           <div
-            class="v5-s4-offer-card ${isSel ? 'is-selected' : ''}"
+            class="v5-s4-offer-card v5-tcg-surface ${isSel ? 'is-selected' : ''}"
             data-asset-slot="cardFrameVariant"
             data-route="${escapeHtml(card.archetype)}"
           >
+            ${renderMiniTcgFrameSvg(card.archetype, { rarity: card.rarity, active: isSel })}
             <span class="v5-s4-offer-pill ${idx === 0 ? 'is-gold' : 'is-cyan'}">${topBadge}</span>
             <button
               type="button"
@@ -1193,7 +1222,7 @@ export function renderS4SupplyScreen(params: {
             ><span class="v5-info-circle is-s4">ⓘ</span></button>
             <button
               type="button"
-              class="v5-s4-offer-btn"
+              class="v5-s4-offer-btn v5-tcg-inner"
               data-v5-draft-offer="${escapeHtml(cid)}"
               data-battle-offer-card="${escapeHtml(cid)}"
               data-focus-key="s4-offer-${escapeHtml(cid)}"
@@ -1201,12 +1230,12 @@ export function renderS4SupplyScreen(params: {
             >
               <div class="v5-s4-offer-head">
                 <span class="v5-s4-offer-route">${escapeHtml(meta.glyph)} ${escapeHtml(meta.shortLabel)}</span>
-                <span class="v5-s4-offer-dmg">${card.baseDmg}</span>
+                ${renderOctagonDmgBadgeSvg(String(card.baseDmg), card.archetype, false)}
               </div>
               <div class="v5-s4-offer-art">
                 <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="${escapeHtml(card.shortName)}" decoding="async" draggable="false" />
               </div>
-              <div class="v5-s4-offer-name">${escapeHtml(card.shortName)}</div>
+              <div class="v5-s4-offer-name">${formatBalancedCardTitle(card.shortName)}</div>
               <div class="v5-s4-offer-quote">“${escapeHtml(excerpt)}”</div>
               <div class="v5-s4-offer-effect">${escapeHtml(card.effectShort)}</div>
               <div class="v5-s4-offer-drag">⋮⋮ 拖入下方替换</div>
@@ -1226,7 +1255,7 @@ export function renderS4SupplyScreen(params: {
         return `
           <button
             type="button"
-            class="v5-s4-hand-btn ${isTarget ? 'is-selected' : ''}"
+            class="v5-s4-hand-btn v5-tcg-surface ${isTarget ? 'is-selected' : ''} ${upg > 0 ? 'is-upgraded' : ''}"
             data-route="${escapeHtml(card.archetype)}"
             data-v5-draft-slot="${idx}"
             data-battle-draft-slot="${idx}"
@@ -1234,16 +1263,19 @@ export function renderS4SupplyScreen(params: {
             data-battle-card-id="${escapeHtml(cid)}"
             aria-pressed="${isTarget ? 'true' : 'false'}"
           >
+            ${renderMiniTcgFrameSvg(card.archetype, { rarity: card.rarity, upgraded: upg > 0, active: isTarget })}
             ${isTarget ? `<span class="v5-s4-swap-badge">⇄ 替换 #${idx + 1}</span>` : ''}
-            <div class="v5-s4-hand-top">
-              <span class="v5-slot-tag">#${idx + 1}</span>
-              <span class="v5-dmg-num">${upg > 0 ? '★' : ''}${effDmg}</span>
+            <div class="v5-tcg-inner">
+              <div class="v5-s4-hand-top">
+                <span class="v5-slot-tag">#${idx + 1}</span>
+                <span class="v5-dmg-num">${upg > 0 ? '★' : ''}${effDmg}</span>
+              </div>
+              <div class="v5-s4-hand-art">
+                <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
+              </div>
+              <div class="v5-s4-hand-name">${formatBalancedCardTitle(card.shortName)}</div>
+              <div class="v5-s4-hand-sub">${isTarget ? '确认后换入' : '轻点查详情'}</div>
             </div>
-            <div class="v5-s4-hand-art">
-              <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
-            </div>
-            <div class="v5-s4-hand-name">${escapeHtml(card.shortName)}</div>
-            <div class="v5-s4-hand-sub">${isTarget ? '确认后换入' : '轻点查详情'}</div>
           </button>
         `;
       })
@@ -1284,23 +1316,26 @@ export function renderS4SupplyScreen(params: {
         return `
           <button
             type="button"
-            class="v5-s4-hand-btn ${isSel ? 'is-selected is-upg-sel' : ''}"
+            class="v5-s4-hand-btn v5-tcg-surface ${isSel ? 'is-selected is-upg-sel' : ''} ${upg > 0 ? 'is-upgraded' : ''}"
             data-route="${escapeHtml(card.archetype)}"
             data-v5-action="pick-upgrade-slot"
             data-battle-slot-index="${idx}"
             data-battle-upgrade-card="${escapeHtml(cid)}"
             aria-pressed="${isSel ? 'true' : 'false'}"
           >
+            ${renderMiniTcgFrameSvg(card.archetype, { rarity: card.rarity, upgraded: upg > 0 || isSel, active: isSel })}
             ${isSel ? '<span class="v5-s4-swap-badge is-gold">★ +8 强化</span>' : ''}
-            <div class="v5-s4-hand-top">
-              <span class="v5-slot-tag">#${idx + 1}</span>
-              <span class="v5-dmg-num">${isSel ? `★${cDmg + UPGRADE_DELTA}` : cDmg}</span>
+            <div class="v5-tcg-inner">
+              <div class="v5-s4-hand-top">
+                <span class="v5-slot-tag">#${idx + 1}</span>
+                <span class="v5-dmg-num">${isSel ? `★${cDmg + UPGRADE_DELTA}` : cDmg}</span>
+              </div>
+              <div class="v5-s4-hand-art">
+                <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
+              </div>
+              <div class="v5-s4-hand-name">${formatBalancedCardTitle(card.shortName)}</div>
+              <div class="v5-s4-hand-sub">${isSel ? `${cDmg + UPGRADE_DELTA} (+8)` : '点击强化'}</div>
             </div>
-            <div class="v5-s4-hand-art">
-              <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
-            </div>
-            <div class="v5-s4-hand-name">${escapeHtml(card.shortName)}</div>
-            <div class="v5-s4-hand-sub">${isSel ? `${cDmg + UPGRADE_DELTA} (+8)` : '点击强化'}</div>
           </button>
         `;
       })
@@ -1532,16 +1567,19 @@ export function renderS5VictoryScreen(params: {
       const u = upgrades[cid] || 0;
       const dmg = c.baseDmg + u * UPGRADE_DELTA;
       return `
-        <button type="button" class="v5-s4-hand-btn ${u > 0 ? 'is-upgraded' : ''}" data-route="${escapeHtml(c.archetype)}" data-v5-action="open-detail" data-card-id="${escapeHtml(cid)}">
-          <div class="v5-s4-hand-top">
-            <span class="v5-slot-tag">#${i + 1}</span>
-            <span class="v5-dmg-num">${u > 0 ? '★' : ''}${dmg}</span>
+        <button type="button" class="v5-s4-hand-btn v5-tcg-surface ${u > 0 ? 'is-upgraded' : ''}" data-route="${escapeHtml(c.archetype)}" data-v5-action="open-detail" data-card-id="${escapeHtml(cid)}">
+          ${renderMiniTcgFrameSvg(c.archetype, { rarity: c.rarity, upgraded: u > 0 })}
+          <div class="v5-tcg-inner">
+            <div class="v5-s4-hand-top">
+              <span class="v5-slot-tag">#${i + 1}</span>
+              <span class="v5-dmg-num">${u > 0 ? '★' : ''}${dmg}</span>
+            </div>
+            <div class="v5-s4-hand-art">
+              <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
+            </div>
+            <div class="v5-s4-hand-name">${formatBalancedCardTitle(c.shortName)}</div>
+            <div class="v5-s4-hand-sub">${escapeHtml(ARCHETYPE_META[c.archetype].shortLabel)}</div>
           </div>
-          <div class="v5-s4-hand-art">
-            <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
-          </div>
-          <div class="v5-s4-hand-name">${escapeHtml(c.shortName)}</div>
-          <div class="v5-s4-hand-sub">${escapeHtml(ARCHETYPE_META[c.archetype].shortLabel)}</div>
         </button>
       `;
     })
@@ -1661,16 +1699,19 @@ export function renderS5DefeatScreen(params: {
       const c = BATTLE_CARD_BY_ID[cid];
       const isDisruptBoundary = disruptSlot !== null && i + 1 === disruptSlot;
       return `
-        <button type="button" class="v5-s4-hand-btn ${isDisruptBoundary ? 'is-disrupt-edge' : ''}" data-route="${escapeHtml(c.archetype)}" data-v5-action="open-detail" data-card-id="${escapeHtml(cid)}">
-          <div class="v5-s4-hand-top">
-            <span class="v5-slot-tag">#${i + 1}</span>
-            <span class="v5-dmg-num">${c.baseDmg}</span>
+        <button type="button" class="v5-s4-hand-btn v5-tcg-surface ${isDisruptBoundary ? 'is-disrupt-edge' : ''}" data-route="${escapeHtml(c.archetype)}" data-v5-action="open-detail" data-card-id="${escapeHtml(cid)}">
+          ${renderMiniTcgFrameSvg(c.archetype, { rarity: c.rarity })}
+          <div class="v5-tcg-inner">
+            <div class="v5-s4-hand-top">
+              <span class="v5-slot-tag">#${i + 1}</span>
+              <span class="v5-dmg-num">${c.baseDmg}</span>
+            </div>
+            <div class="v5-s4-hand-art">
+              <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
+            </div>
+            <div class="v5-s4-hand-name">${formatBalancedCardTitle(c.shortName)}</div>
+            <div class="v5-s4-hand-sub ${isDisruptBoundary ? 'is-disrupt-tag' : ''}">${isDisruptBoundary ? escapeHtml(boss.disruptionName || '干扰') : escapeHtml(ARCHETYPE_META[c.archetype].shortLabel)}</div>
           </div>
-          <div class="v5-s4-hand-art">
-            <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
-          </div>
-          <div class="v5-s4-hand-name">${escapeHtml(c.shortName)}</div>
-          <div class="v5-s4-hand-sub ${isDisruptBoundary ? 'is-disrupt-tag' : ''}">${isDisruptBoundary ? escapeHtml(boss.disruptionName || '干扰') : escapeHtml(ARCHETYPE_META[c.archetype].shortLabel)}</div>
         </button>
       `;
     })
@@ -1786,26 +1827,29 @@ export function renderS5CodexScreen(params: {
             return `
               <button
                 type="button"
-                class="v5-codex-card ${seen ? '' : 'is-locked'}"
+                class="v5-codex-card v5-tcg-surface ${seen ? '' : 'is-locked'}"
                 data-route="${escapeHtml(c.archetype)}"
                 data-v5-action="open-detail"
                 data-card-id="${escapeHtml(c.id)}"
                 data-focus-key="codex-${escapeHtml(c.id)}"
               >
-                <div class="v5-codex-card-top">
-                  <span>${seen ? `${escapeHtml(meta.glyph)} ${escapeHtml(meta.shortLabel)}` : '🔒 待解锁'}</span>
-                  <span class="${c.rarity === 'high' ? 'is-high' : ''}">${c.rarity === 'high' ? '高罕★' : '随机池'}</span>
+                ${renderMiniTcgFrameSvg(c.archetype, { rarity: c.rarity })}
+                <div class="v5-tcg-inner">
+                  <div class="v5-codex-card-top">
+                    <span>${seen ? `${escapeHtml(meta.glyph)} ${escapeHtml(meta.shortLabel)}` : '🔒 待解锁'}</span>
+                    <span class="${c.rarity === 'high' ? 'is-high' : ''}">${c.rarity === 'high' ? '高罕★' : '随机池'}</span>
+                  </div>
+                  <div class="v5-codex-art-wrap">
+                    ${
+                      seen
+                        ? `<img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(c.id)}" src="${escapeHtml(getCardArtUrl(c.id))}" alt="${escapeHtml(c.shortName)}" decoding="async" draggable="false" />`
+                        : `<div class="v5-codex-qmark">?</div>`
+                    }
+                  </div>
+                  <div class="v5-codex-card-name">${seen ? formatBalancedCardTitle(c.shortName) : '？？？'}</div>
+                  <div class="v5-codex-src-pill">${c.skin === 'flowers' ? '🌸' : '📚'} 原话溯源 ✓</div>
+                  <div class="v5-codex-card-foot">${seen ? '轻点查原话 · B站空降' : '22:00 补给随机邂逅'}</div>
                 </div>
-                <div class="v5-codex-art-wrap">
-                  ${
-                    seen
-                      ? `<img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(c.id)}" src="${escapeHtml(getCardArtUrl(c.id))}" alt="${escapeHtml(c.shortName)}" decoding="async" draggable="false" />`
-                      : `<div class="v5-codex-qmark">?</div>`
-                  }
-                </div>
-                <div class="v5-codex-card-name">${seen ? escapeHtml(c.shortName) : '？？？'}</div>
-                <div class="v5-codex-src-pill">${c.skin === 'flowers' ? '🌸' : '📚'} 原话溯源 ✓</div>
-                <div class="v5-codex-card-foot">${seen ? '轻点查原话 · B站空降' : '22:00 补给随机邂逅'}</div>
               </button>
             `;
           })

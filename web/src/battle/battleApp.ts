@@ -18,6 +18,7 @@ import {
   createNewRun,
   deepFreeze,
   enterPostNightDraft,
+  moveRunSlot,
   restartNewSeed,
   restartSameSeed,
   retryNightPrep,
@@ -41,7 +42,14 @@ import {
   preloadCardArtUrls,
   preloadCoreV5Assets,
 } from './v5Assets.ts';
-import { attachZeroThrashDrag } from './v5DragController.ts';
+import {
+  attachHorizontalSwipeCarousel,
+  attachZeroThrashDrag,
+} from './v5DragController.ts';
+import {
+  createS3VfxController,
+  type S3VfxController,
+} from './v5BattleVfx.ts';
 import {
   loadV5Profile,
   resetV5Profile,
@@ -77,6 +85,7 @@ type ActiveModal =
 
 interface S3DomRefs {
   roundPill: HTMLElement | null;
+  hpTrail: HTMLElement | null;
   hpFill: HTMLElement | null;
   hpText: HTMLElement | null;
   armorTag: HTMLElement | null;
@@ -96,6 +105,7 @@ interface S3DomRefs {
   capQuote: HTMLElement | null;
   capEffect: HTMLElement | null;
   vfxLayer: HTMLElement | null;
+  vfxCtrl: S3VfxController | null;
   dmgPill: HTMLElement | null;
   dmPills: [HTMLElement | null, HTMLElement | null, HTMLElement | null];
   dots: HTMLElement[];
@@ -186,6 +196,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   let s3VictoryToastShown = false;
   let s3PopToggle = false;
   let s3ArmorBroken = false;
+  let s3ActiveCardId: BattleCardId | null = null;
   let s3Refs: S3DomRefs | null = null;
   let s3PausedByModal = false;
 
@@ -198,6 +209,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       window.clearTimeout(cutinTimerId);
       cutinTimerId = null;
     }
+    s3Refs?.vfxCtrl?.clearAll();
   };
 
   const persistRun = (saveIt: boolean) => {
@@ -459,8 +471,11 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     const slots = Array.from(stageHost.querySelectorAll<HTMLElement>('[data-s3-slot]'));
     const slotStates = Array.from(stageHost.querySelectorAll<HTMLElement>('[data-s3-slot-state]'));
     const dots = Array.from(stageHost.querySelectorAll<HTMLElement>('[data-s3-dot]'));
+    const vfxLayer = stageHost.querySelector<HTMLElement>('[data-s3-vfx-layer]');
+    const vfxCtrl = createS3VfxController(vfxLayer, () => profile.settings.reducedMotion, getCardArtUrl);
     return {
       roundPill: stageHost.querySelector('[data-s3-round-pill]'),
+      hpTrail: stageHost.querySelector('[data-s3-hp-trail]'),
       hpFill: stageHost.querySelector('[data-s3-hp-fill]'),
       hpText: stageHost.querySelector('[data-s3-hp-text]'),
       armorTag: stageHost.querySelector('[data-s3-armor-tag]'),
@@ -479,8 +494,9 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       capBadge: stageHost.querySelector('[data-s3-cap-badge]'),
       capQuote: stageHost.querySelector('[data-s3-cap-quote]'),
       capEffect: stageHost.querySelector('[data-s3-cap-effect]'),
-      vfxLayer: stageHost.querySelector('[data-s3-vfx-layer]'),
-      dmgPill: stageHost.querySelector('[data-s3-dmg-pill]'),
+      vfxLayer,
+      vfxCtrl,
+      dmgPill: vfxLayer?.querySelector('[data-s3-dmg-pill]') || stageHost.querySelector('[data-s3-dmg-pill]'),
       dmPills: [
         stageHost.querySelector('[data-s3-dm="0"]'),
         stageHost.querySelector('[data-s3-dm="1"]'),
@@ -526,6 +542,9 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     const ratio = Math.max(0, Math.min(1, hp / maxHp));
     if (s3Refs.hpFill) {
       s3Refs.hpFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    }
+    if (s3Refs.hpTrail) {
+      s3Refs.hpTrail.style.transform = `scaleX(${ratio.toFixed(4)})`;
     }
     if (s3Refs.hpText) {
       s3Refs.hpText.textContent = `${hp}/${maxHp}`;
@@ -734,6 +753,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         audio.playSlotActivate();
         const activeIdx = ev.slot - 1;
         const slotCard = BATTLE_CARD_BY_ID[ev.cardId];
+        s3ActiveCardId = ev.cardId;
         s3Refs?.slots.forEach((el, idx) => {
           el.classList.toggle('is-active', idx === activeIdx);
           if (idx < activeIdx) el.classList.add('is-done');
@@ -766,8 +786,10 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         if (s3Refs?.carryEl) s3Refs.carryEl.textContent = `${ev.carryDmgBefore}`;
         setS3ZxPose('battle_idle');
         setS3BossPose('idle');
-        if (s3Refs?.vfxLayer) s3Refs.vfxLayer.dataset.v5Vfx = '';
-        delayMs = Math.round(130 * f);
+        if (slotCard) {
+          s3Refs?.vfxCtrl?.playSlotCast(slotCard, activeIdx, f);
+        }
+        delayMs = Math.round(135 * f);
         break;
       }
       case 'boss1_suppress': {
@@ -777,7 +799,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           s3Refs.warnLine.dataset.active = 'true';
           s3Refs.warnLine.classList.remove('is-blocked');
         }
-        delayMs = Math.round(150 * f);
+        s3Refs?.vfxCtrl?.playBossDisruption(game.currentBoss.bossId, 'suppress', 0, f);
+        delayMs = Math.round(160 * f);
         break;
       }
       case 'main_attack': {
@@ -792,8 +815,11 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
               ? `l2-${card.id}`
               : 'l2-high'
             : `l1-${card?.archetype || 'barrage'}`;
+        if (card) {
+          s3Refs?.vfxCtrl?.playMainAttack(card, ev.dmg, ev.highlight, ev.suppressed, f);
+        }
         popS3Damage(ev.dmg, l2);
-        delayMs = Math.round(230 * f);
+        delayMs = Math.round(240 * f);
         break;
       }
       case 'armor_shatter': {
@@ -803,8 +829,9 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           s3Refs.armorTag.textContent = '✨ 护甲已碎';
           s3Refs.armorTag.classList.add('is-broken');
         }
+        s3Refs?.vfxCtrl?.playArmorShatter(f);
         popS3Damage(0, 'l2-high');
-        delayMs = Math.round(200 * f);
+        delayMs = Math.round(210 * f);
         break;
       }
       case 'danmaku_burst': {
@@ -825,14 +852,18 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         break;
       }
       case 'barrage_hit': {
+        const bCard = BATTLE_CARD_BY_ID[ev.cardId];
         audio.playBarrageVolley();
         setS3ZxPose('battle_cast');
         setS3BossPose(ev.bossHpAfter <= 0 ? 'defeated' : 'hit');
         updateS3Hp(ev.bossHpAfter);
         if (s3Refs?.barrageEl) s3Refs.barrageEl.textContent = String(ev.barrageHitsTotal);
         if (s3Refs?.moodEl) s3Refs.moodEl.textContent = MOOD_LABEL[ev.moodAfter];
-        popS3Damage(ev.totalDmg, 'l1-barrage');
-        delayMs = Math.round(210 * f);
+        if (bCard) {
+          s3Refs?.vfxCtrl?.playBarrageVolley(bCard, ev.hitsCount, ev.totalDmg, Boolean(ev.fromDevice02), f);
+        }
+        popS3Damage(ev.totalDmg, ev.fromDevice02 ? 'l2-dev_02' : 'l1-barrage');
+        delayMs = Math.round(230 * f);
         break;
       }
       case 'mood_shift': {
@@ -848,30 +879,38 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         setS3ZxPose('battle_guard');
         if (s3Refs?.shieldsEl) s3Refs.shieldsEl.textContent = String(ev.shieldsAfter);
         if (s3Refs?.vfxLayer) s3Refs.vfxLayer.dataset.v5Vfx = 'l1-guard';
+        s3Refs?.vfxCtrl?.updateShieldOrbit(ev.shieldsAfter, f);
         delayMs = Math.round(150 * f);
         break;
       }
       case 'guard_pierce': {
+        const gCard = s3ActiveCardId ? BATTLE_CARD_BY_ID[s3ActiveCardId] : undefined;
         audio.playHit(false);
         setS3ZxPose('battle_guard');
         setS3BossPose(ev.bossHpAfter <= 0 ? 'defeated' : 'hit');
         updateS3Hp(ev.bossHpAfter);
+        s3Refs?.vfxCtrl?.playGuardAttack(gCard, 'pierce', 1, ev.dmg, f);
         popS3Damage(ev.dmg, 'l1-guard');
-        delayMs = Math.round(180 * f);
+        delayMs = Math.round(190 * f);
         break;
       }
       case 'guard_burst': {
+        const gCard = s3ActiveCardId ? BATTLE_CARD_BY_ID[s3ActiveCardId] : undefined;
         audio.playFinisherDouble();
         setS3ZxPose('battle_cast');
         setS3BossPose(ev.bossHpAfter <= 0 ? 'defeated' : 'hit');
         updateS3Hp(ev.bossHpAfter);
         if (s3Refs?.shieldsEl) s3Refs.shieldsEl.textContent = String(ev.shieldsAfter);
         if (s3Refs?.moodEl) s3Refs.moodEl.textContent = MOOD_LABEL[ev.moodAfter];
+        s3Refs?.vfxCtrl?.updateShieldOrbit(ev.shieldsAfter, f);
+        s3Refs?.vfxCtrl?.playGuardAttack(gCard, 'burst', ev.consumedStacks, ev.burstDmg + ev.deviceDmg, f);
         popS3Damage(ev.burstDmg + ev.deviceDmg, 'l2-story_20');
-        delayMs = Math.round(240 * f);
+        delayMs = Math.round(250 * f);
         break;
       }
       case 'echo_retrigger': {
+        const srcCard = BATTLE_CARD_BY_ID[ev.sourceCardId];
+        const tgtCard = BATTLE_CARD_BY_ID[ev.targetCardId];
         audio.playEchoRetrigger();
         setS3ZxPose('battle_cast');
         setS3BossPose(ev.bossHpAfter <= 0 ? 'defeated' : 'hit');
@@ -879,17 +918,24 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         if (s3Refs?.echoEl) s3Refs.echoEl.textContent = String(ev.echoCountTotal);
         const tIdx = ev.targetSlot - 1;
         s3Refs?.slots[tIdx]?.classList.add('is-echo-target');
+        if (srcCard && tgtCard) {
+          s3Refs?.vfxCtrl?.playEchoRetrigger(srcCard, tgtCard, tIdx, ev.dmg, false, f);
+        }
         popS3Damage(ev.dmg, 'l1-echo');
-        delayMs = Math.round(210 * f);
+        delayMs = Math.round(220 * f);
         break;
       }
       case 'echo_finisher': {
+        const srcCard = s3ActiveCardId ? BATTLE_CARD_BY_ID[s3ActiveCardId] : BATTLE_CARD_BY_ID[game.formation[5]];
         audio.playFinisherDouble();
         setS3ZxPose('battle_cast');
         setS3BossPose(ev.bossHpAfter <= 0 ? 'defeated' : 'hit');
         updateS3Hp(ev.bossHpAfter);
+        if (srcCard) {
+          s3Refs?.vfxCtrl?.playEchoRetrigger(srcCard, srcCard, 5, ev.dmg, true, f);
+        }
         popS3Damage(ev.dmg, 'l2-story_15');
-        delayMs = Math.round(240 * f);
+        delayMs = Math.round(250 * f);
         break;
       }
       case 'boss_warning': {
@@ -900,6 +946,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           s3Refs.warnLine.dataset.active = 'true';
           s3Refs.warnLine.classList.remove('is-blocked');
         }
+        s3Refs?.vfxCtrl?.playBossDisruption(ev.bossId, 'warning', 0, f);
         delayMs = Math.round(190 * f);
         break;
       }
@@ -914,8 +961,10 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           s3Refs.warnLine.dataset.active = 'true';
           s3Refs.warnLine.classList.add('is-blocked');
         }
+        s3Refs?.vfxCtrl?.updateShieldOrbit(ev.shieldsAfter, f);
+        s3Refs?.vfxCtrl?.playBossDisruption(ev.bossId, 'blocked', ev.reflectDmg, f);
         if (ev.reflectDmg > 0) popS3Damage(ev.reflectDmg, 'l2-story_19');
-        delayMs = Math.round(210 * f);
+        delayMs = Math.round(220 * f);
         break;
       }
       case 'boss_disruption_hit': {
@@ -927,6 +976,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           s3Refs.warnLine.dataset.active = 'true';
           s3Refs.warnLine.classList.remove('is-blocked');
         }
+        s3Refs?.vfxCtrl?.playBossDisruption(ev.bossId, 'hit', 0, f);
         delayMs = Math.round(210 * f);
         break;
       }
@@ -1020,11 +1070,64 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     scheduleS3Next(120);
   }
 
-  // Drag Controller #1: S2-B 6-Slot Workshop Reorder (6px tap threshold -> tap opens detail!)
+  function applyOrderedReorderWithFlip(selector: string, srcIdx: number, dstIdx: number): void {
+    const beforeRects = new Map<string, DOMRect>();
+    if (!profile.settings.reducedMotion) {
+      appRoot.querySelectorAll<HTMLElement>(selector).forEach((el) => {
+        const cid = el.dataset.battleCardId;
+        if (cid) beforeRects.set(cid, el.getBoundingClientRect());
+      });
+    }
+    audio.playSwap();
+    keyboardGrabSlot = null;
+    workshopFocusIdx = dstIdx;
+    game = moveRunSlot(game, srcIdx, dstIdx);
+    persistRun(true);
+    render();
+    if (!profile.settings.reducedMotion && beforeRects.size > 0) {
+      appRoot.querySelectorAll<HTMLElement>(selector).forEach((el) => {
+        const cid = el.dataset.battleCardId;
+        if (!cid) return;
+        const prev = beforeRects.get(cid);
+        if (!prev) return;
+        const next = el.getBoundingClientRect();
+        const dx = Math.round(prev.left - next.left);
+        const dy = Math.round(prev.top - next.top);
+        if ((dx !== 0 || dy !== 0) && typeof el.animate === 'function') {
+          el.animate(
+            [{ transform: `translate3d(${dx}px, ${dy}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
+            { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          );
+        }
+      });
+    }
+  }
+
+  function stepWorkshopFocus(delta: -1 | 1): void {
+    audio.playTap();
+    workshopFocusIdx = (workshopFocusIdx + (delta > 0 ? 1 : 5)) % 6;
+    render();
+    if (!profile.settings.reducedMotion) {
+      const hero = appRoot.querySelector<HTMLElement>('.v5-luxury-hero-card');
+      if (hero && typeof hero.animate === 'function') {
+        const startX = delta > 0 ? 48 : -48;
+        hero.animate(
+          [
+            { transform: `translate3d(${startX}px, 0, 0) scale(0.95)`, opacity: 0.55 },
+            { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
+          ],
+          { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+      }
+    }
+  }
+
+  // Drag Controller #1: S2-B 6-Slot Workshop 1D Rail Drag-Reorder (6px tap -> open detail; horizontal drift safe!)
   const abortWorkshopDrag = attachZeroThrashDrag<number>({
     root: appRoot,
     sourceSelector: '[data-v5-workshop-slot]',
     dropSelector: '[data-v5-workshop-slot]',
+    mode: 'rail-1d',
     readSourceData: (el) => {
       const idx = Number.parseInt(el.dataset.v5WorkshopSlot || '', 10);
       return Number.isInteger(idx) && idx >= 0 && idx <= 5 ? idx : null;
@@ -1047,11 +1150,59 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     },
     onDrop: (srcIdx, dstIdx) => {
       if (srcIdx === dstIdx) return;
-      audio.playSwap();
+      applyOrderedReorderWithFlip('[data-v5-workshop-slot]', srcIdx, dstIdx);
+    },
+    signal,
+  });
+
+  // Drag Controller #1B: S2-A Lobby 3x2 Deck Direct Drag-Reorder (6px tap -> open Workshop at card; drag -> reorder!)
+  const abortLobbyDrag = attachZeroThrashDrag<number>({
+    root: appRoot,
+    sourceSelector: '[data-v5-lobby-slot]',
+    dropSelector: '[data-v5-lobby-slot]',
+    mode: 'grid-2d',
+    readSourceData: (el) => {
+      const idx = Number.parseInt(el.dataset.v5LobbySlot || '', 10);
+      return Number.isInteger(idx) && idx >= 0 && idx <= 5 ? idx : null;
+    },
+    readDropData: (el) => {
+      const idx = Number.parseInt(el.dataset.v5LobbySlot || '', 10);
+      return Number.isInteger(idx) && idx >= 0 && idx <= 5 ? idx : null;
+    },
+    getGhostLabel: (_el, idx) => {
+      const cid = game.formation[idx];
+      return `#${idx + 1} ${BATTLE_CARD_BY_ID[cid]?.shortName || ''}`;
+    },
+    onTap: (_el, idx) => {
+      audio.playTap();
       keyboardGrabSlot = null;
-      workshopFocusIdx = dstIdx;
-      game = swapRunSlots(game, srcIdx, dstIdx);
-      persistRun(true);
+      workshopFocusIdx = idx;
+      workshopEntryFormation = [...game.formation];
+      transitionScreen(() => {
+        inWorkshop = true;
+      });
+    },
+    onDrop: (srcIdx, dstIdx) => {
+      if (srcIdx === dstIdx) return;
+      applyOrderedReorderWithFlip('[data-v5-lobby-slot]', srcIdx, dstIdx);
+    },
+    signal,
+  });
+
+  // Swipe Controller: S2 Workshop Hero Card Horizontal Finger Swipe
+  const abortWorkshopSwipe = attachHorizontalSwipeCarousel({
+    root: appRoot,
+    carouselSelector: '[data-v5-ws-carousel]',
+    stageSelector: '[data-v5-ws-swipe-stage]',
+    onStep: (delta) => {
+      stepWorkshopFocus(delta);
+    },
+    onTapHero: () => {
+      const cid = game.formation[Math.max(0, Math.min(5, workshopFocusIdx))];
+      if (!cid || !BATTLE_CARD_BY_ID[cid]) return;
+      audio.playTap();
+      returnFocusSelector = '[data-focus-key="s2b-hero-detail"]';
+      modal = { kind: 'detail', cardId: cid };
       render();
     },
     signal,
@@ -1062,6 +1213,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     root: appRoot,
     sourceSelector: '[data-v5-draft-offer]',
     dropSelector: '[data-v5-draft-slot]',
+    mode: 'offer-to-slot',
     readSourceData: (el) => el.dataset.v5DraftOffer || null,
     readDropData: (el) => el.dataset.v5DraftSlot || null,
     getGhostLabel: (_el, cid) => `⇄ ${BATTLE_CARD_BY_ID[cid]?.shortName || ''}`,
@@ -1599,16 +1751,21 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'workshop-focus-prev') {
-        audio.playTap();
-        workshopFocusIdx = (workshopFocusIdx + 5) % 6;
-        render();
+        stepWorkshopFocus(-1);
         return;
       }
 
       if (action === 'workshop-focus-next') {
-        audio.playTap();
-        workshopFocusIdx = (workshopFocusIdx + 1) % 6;
-        render();
+        stepWorkshopFocus(1);
+        return;
+      }
+
+      if (action === 'workshop-focus-idx') {
+        const idx = Number.parseInt(actionEl.dataset.v5FocusIdx || '0', 10);
+        if (!Number.isInteger(idx) || idx < 0 || idx > 5 || idx === workshopFocusIdx) return;
+        const delta: -1 | 1 = idx > workshopFocusIdx ? 1 : -1;
+        workshopFocusIdx = (idx + (delta > 0 ? 5 : 1)) % 6;
+        stepWorkshopFocus(delta);
         return;
       }
 
@@ -1887,6 +2044,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   return () => {
     clearTimers();
     abortWorkshopDrag();
+    abortLobbyDrag();
+    abortWorkshopSwipe();
     abortSupplyDrag();
     audio.dispose();
     controller.abort();
