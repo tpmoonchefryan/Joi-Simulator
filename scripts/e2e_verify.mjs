@@ -1465,16 +1465,41 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     await page.click('[data-v5-action="start-battle"]');
     await page.waitForSelector('[data-v5-screen="s3"]');
 
-    // Verify S2->S3 thematic shutter wipe + capture live mid-transition shutter frame immediately before retracting
+    // Verify S2->S3 centered dual-gate shutter clamp + capture live locked frame at center 50%
+    await page.waitForTimeout(240);
     const s3TransState = await page.evaluate(() => {
       const ov = document.querySelector('[data-v5-fx-overlay]');
+      const shell = document.querySelector('.battle-shell')?.getBoundingClientRect();
+      const top = document.querySelector('[data-fx-blade-top]')?.getBoundingClientRect();
+      const bot = document.querySelector('[data-fx-blade-bot]')?.getBoundingClientRect();
+      const badge = document.querySelector('[data-trans-badge="reality_shutter_wipe"]')?.getBoundingClientRect();
+      if (!shell || !top || !bot || !badge) return null;
+      const badgeOpacity = Number.parseFloat(window.getComputedStyle(document.querySelector('[data-trans-badge="reality_shutter_wipe"]')).opacity || '0');
+      const otherBadgeVisible = Array.from(document.querySelectorAll('[data-trans-badge]')).some(
+        (el) => el.getAttribute('data-trans-badge') !== 'reality_shutter_wipe' && Number.parseFloat(window.getComputedStyle(el).opacity || '0') > 0.05
+      );
       return {
         lastTrans: ov?.getAttribute('data-v5-last-trans') || '',
         activeAnims: ov ? ov.getAnimations({ subtree: true }).length : 0,
+        badgeOpacity,
+        otherBadgeVisible,
+        shellCx: shell.left + shell.width * 0.5,
+        shellCy: shell.top + shell.height * 0.5,
+        badgeCx: badge.left + badge.width * 0.5,
+        badgeCy: badge.top + badge.height * 0.5,
+        topBottom: top.bottom,
+        botTop: bot.top,
       };
     });
+    assert.ok(s3TransState, `${labelBase}: missing S3 transition geometry`);
     assert.equal(s3TransState.lastTrans, 'reality_shutter_wipe', `${labelBase}: expected reality_shutter_wipe transition`);
     assert.ok(s3TransState.activeAnims >= 1, `${labelBase}: expected active shutter wipe animation`);
+    assert.ok(s3TransState.badgeOpacity > 0.5, `${labelBase}: reality_shutter_wipe badge not visible (${s3TransState.badgeOpacity})`);
+    assert.equal(s3TransState.otherBadgeVisible, false, `${labelBase}: stale transition badge overlapped reality_shutter_wipe`);
+    assert.ok(Math.abs(s3TransState.badgeCx - s3TransState.shellCx) <= 2.5, `${labelBase}: transition badge X off-center (${s3TransState.badgeCx} vs ${s3TransState.shellCx})`);
+    assert.ok(Math.abs(s3TransState.badgeCy - s3TransState.shellCy) <= 2.5, `${labelBase}: transition badge Y off-center (${s3TransState.badgeCy} vs ${s3TransState.shellCy})`);
+    assert.ok(Math.abs(s3TransState.topBottom - s3TransState.shellCy) <= 3.0, `${labelBase}: top blade bottom ${s3TransState.topBottom} missed center ${s3TransState.shellCy}`);
+    assert.ok(Math.abs(s3TransState.botTop - s3TransState.shellCy) <= 3.0, `${labelBase}: bottom blade top ${s3TransState.botTop} missed center ${s3TransState.shellCy}`);
     if (captureDir) {
       await page.screenshot({ path: path.join(captureDir, `06c_s2_to_s3_transition_wipe_${vp.shortTag}.png`), fullPage: false });
       if (!capturedStates.includes(`06c_s2_to_s3_transition_wipe_${vp.shortTag}.png`)) {
@@ -1507,17 +1532,24 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     assert.ok(Math.abs(s3Align.zxCxPct - 26.67) <= 6, `${labelBase}: Zhouxin pedestal X misaligned ${s3Align.zxCxPct.toFixed(1)}%`);
     await captureState(page, vp, '07_s3_battle_default');
 
-    // Capture TWO distinct cards' live mid-attack SVG weapon+prop VFX frames without waiting for animations to finish
-    await page.waitForSelector('[data-s3-vfx-layer][data-v5-vfx]:not([data-v5-vfx=""])', { timeout: 4000 });
+    // Capture TWO distinct cards' live mid-attack SVG weapon+construct VFX frames without waiting for animations to finish
+    await page.waitForSelector('[data-s3-vfx-layer][data-v5-vfx]:not([data-v5-vfx=""])', { timeout: 8000 });
     const vfxCard1 = await page.evaluate(() => {
       const layer = document.querySelector('[data-s3-vfx-layer]');
+      const visibleDmTags = Array.from(document.querySelectorAll('.v5-vfx-proj-dm')).filter(
+        (el) => window.getComputedStyle(el).display !== 'none'
+      ).length;
       return {
         cardVfx: layer?.getAttribute('data-v5-card-vfx') || '',
         weapon: layer?.getAttribute('data-v5-weapon') || '',
+        showMode: layer?.getAttribute('data-v5-show-mode') || '',
+        visibleDmTags,
         liveWeaponAnims: layer ? layer.getAnimations({ subtree: true }).length : 0,
       };
     });
     assert.ok(vfxCard1.cardVfx.length > 0 && vfxCard1.weapon.length > 0 && vfxCard1.liveWeaponAnims >= 1, `${labelBase}: expected active SVG weapon/prop VFX on card 1`);
+    assert.equal(vfxCard1.showMode, 'amp_empower', `${labelBase}: amp zero-card must use amp_empower construct mode`);
+    assert.equal(vfxCard1.visibleDmTags, 0, `${labelBase}: non-barrage amp_empower must NOT spray danmaku text tags`);
     await captureState(page, vp, '07b_s3_mid_attack_vfx', { waitAnims: false });
 
     await page.waitForFunction(
@@ -1528,13 +1560,14 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
         return cur.length > 0 && cur !== firstKey && vfx.length > 0;
       },
       vfxCard1.cardVfx,
-      { timeout: 6000 }
+      { timeout: 10000 }
     );
     const vfxCard2 = await page.evaluate(() => {
       const layer = document.querySelector('[data-s3-vfx-layer]');
       return {
         cardVfx: layer?.getAttribute('data-v5-card-vfx') || '',
         weapon: layer?.getAttribute('data-v5-weapon') || '',
+        showMode: layer?.getAttribute('data-v5-show-mode') || '',
       };
     });
     assert.notEqual(vfxCard2.cardVfx, vfxCard1.cardVfx, `${labelBase}: two cards must have distinct pure-visual VFX tuples`);
@@ -1550,7 +1583,7 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
       window.__v5FbObs = obs;
     });
     await page.click('[data-battle-speed="2"]');
-    await page.waitForSelector('[data-v5-screen="s5_defeat"]', { timeout: 25000 });
+    await page.waitForSelector('[data-v5-screen="s5_defeat"]', { timeout: 35000 });
     const zeroFbObserved = await page.evaluate(() => {
       window.__v5FbObs?.disconnect();
       return window.__v5FbObserved || 0;
@@ -1568,7 +1601,18 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     });
     await page.click('[data-v5-action="resume-run"]');
     await page.click('[data-v5-action="start-battle"]');
-    await page.waitForSelector('[data-v5-flashback-active="true"]', { timeout: 15000 });
+    if (vp.width === 390) {
+      await page.waitForSelector('[data-s3-vfx-layer][data-v5-show-mode="barrage_stream"][data-v5-vfx="l1-barrage"]', { timeout: 10000 });
+      const barrageDmUpright = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('.v5-vfx-proj-dm'))
+          .filter((el) => window.getComputedStyle(el).display !== 'none')
+          .every((el) => window.getComputedStyle(el).transform === 'none')
+      );
+      assert.ok(barrageDmUpright, `${labelBase}: barrage_stream chat tags must stay upright without rotation`);
+      await captureState(page, vp, '07e_s3_barrage_stream_vfx', { waitAnims: false });
+    }
+    await page.waitForSelector('[data-v5-flashback-active="true"]', { timeout: 20000 });
+    assert.ok((await page.locator('[data-s3-fb-bar]').count()) === 1, `${labelBase}: flashback hold bar missing`);
     const fbCheck = await page.evaluate(() => {
       const joiEl = document.querySelector('[data-v5-character="joi"]');
       return {
@@ -1655,7 +1699,7 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
       window.__v5CapObs = obs;
     });
     if (vp.width === 390) {
-      await page.waitForSelector('[data-v5-flashback-active="true"]', { timeout: 12000 });
+      await page.waitForSelector('[data-v5-flashback-active="true"]', { timeout: 20000 });
       const libFb = await page.evaluate(() => ({
         hasLibScreen: Boolean(document.querySelector('.v5-s3-screen.is-library')),
         hasLibOverlay: Boolean(document.querySelector('.v5-s3-flashback-overlay.is-library')),
@@ -1666,7 +1710,7 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
       await captureState(page, vp, '08b_s3_flashback_library', { waitAnims: false });
     }
     await page.click('[data-battle-speed="2"]');
-    await page.waitForSelector('[data-v5-victory-toast="true"]', { timeout: 25000 });
+    await page.waitForSelector('[data-v5-victory-toast="true"]', { timeout: 35000 });
     const capStats = await page.evaluate(() => {
       window.__v5CapObs?.disconnect();
       return { capCount: window.__v5CapCount || 0, vfxSeen: window.__v5VfxSeen || [], cardVfxSeen: window.__v5CardVfxSeen || [] };
@@ -1703,6 +1747,11 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     );
     await assertV5Clean(page, vp, `${labelBase}:10_s3_boss3_thesis`);
     await captureState(page, vp, '10_s3_boss3_thesis');
+
+    if (vp.width === 390) {
+      await page.waitForSelector('[data-s3-vfx-layer][data-v5-show-mode="guard_aegis"]', { timeout: 10000 });
+      await captureState(page, vp, '07d_s3_guard_aegis_vfx', { waitAnims: false });
+    }
 
     await page.click('[data-v5-action="fast-forward"]');
     await page.waitForSelector('[data-v5-victory-toast="true"]');
@@ -1872,6 +1921,11 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
       await page.click('[data-v5-action="resume-run"]');
       await page.click('[data-v5-action="start-battle"]');
       await page.waitForSelector('[data-v5-screen="s3"]');
+      await page.waitForFunction(
+        () => Number(document.querySelector('[data-s3-barrage]')?.textContent || '0') >= 1,
+        null,
+        { timeout: 10000 }
+      );
       await page.evaluate(() => {
         window.__v5HighLoadFb = 0;
         const obs = new MutationObserver(() => {

@@ -66,6 +66,7 @@ export function renderFxOverlayMarkup(): string {
       <div class="v5-trans-blade is-top" data-fx-blade-top></div>
       <div class="v5-trans-blade is-bot" data-fx-blade-bot></div>
       <div class="v5-trans-sweep" data-fx-sweep></div>
+      <div class="v5-trans-center-rail" data-fx-rail></div>
       <div class="v5-trans-badge-slot">${badges}</div>
       <div class="v5-modal-exit-ghost" data-fx-modal-ghost></div>
     </div>
@@ -99,6 +100,7 @@ export function createV5MotionDirector(
   const bladeTop = overlay?.querySelector<HTMLElement>('[data-fx-blade-top]') || null;
   const bladeBot = overlay?.querySelector<HTMLElement>('[data-fx-blade-bot]') || null;
   const sweep = overlay?.querySelector<HTMLElement>('[data-fx-sweep]') || null;
+  const rail = overlay?.querySelector<HTMLElement>('[data-fx-rail]') || null;
   const modalGhost = overlay?.querySelector<HTMLElement>('[data-fx-modal-ghost]') || null;
   const badgeMap = new Map<string, HTMLElement>();
   overlay?.querySelectorAll<HTMLElement>('[data-trans-badge]').forEach((el) => {
@@ -181,55 +183,103 @@ export function createV5MotionDirector(
     playTransition(kind) {
       if (!overlay) return;
       overlay.dataset.v5LastTrans = kind;
+      // Cancel any in-flight transition animations so rapid navigations never stack stale badges
+      [bladeTop, bladeBot, sweep, rail, ...badgeMap.values()].forEach((el) => {
+        el?.getAnimations?.().forEach((a) => {
+          try {
+            a.cancel();
+          } catch {
+            // ignore
+          }
+        });
+      });
       if (isReduced()) return;
 
-      if (kind === 'reality_shutter_wipe') {
-        // Dramatic diagonal 22:00 Studio -> Reality Arena dual shutter wipe
+      const badge = badgeMap.get(kind);
+      if (kind === 'reality_shutter_wipe' || kind === 'return_2200_onair') {
+        const dur = 960;
+        const gateEase = 'cubic-bezier(0.22, 1, 0.36, 1)';
+        if (badge) {
+          runAnim(
+            badge,
+            [
+              { transform: 'translate3d(0, 0, 0) scale(0.86)', opacity: 0, easing: gateEase },
+              { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, offset: 0.1, easing: gateEase },
+              { transform: 'translate3d(0, 0, 0) scale(1.04)', opacity: 1, offset: 0.22, easing: gateEase },
+              { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, offset: 0.3, easing: 'linear' },
+              { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, offset: 0.74, easing: gateEase },
+              { transform: 'translate3d(0, 0, 0) scale(0.95)', opacity: 0 },
+            ],
+            { duration: dur, easing: 'linear' }
+          );
+        }
+        runAnim(
+          rail,
+          [
+            { transform: 'scaleX(0.15)', opacity: 0, easing: gateEase },
+            { transform: 'scaleX(1)', opacity: 1, offset: 0.2, easing: 'linear' },
+            { transform: 'scaleX(1)', opacity: 1, offset: 0.74, easing: gateEase },
+            { transform: 'scaleX(0.3)', opacity: 0 },
+          ],
+          { duration: dur, easing: 'linear' }
+        );
         runAnim(
           bladeTop,
           [
-            { transform: 'translate3d(0, -110%, 0) skewY(-4deg)', opacity: 0.96 },
-            { transform: 'translate3d(0, 0%, 0) skewY(-4deg)', opacity: 1, offset: 0.36 },
-            { transform: 'translate3d(0, 0%, 0) skewY(-4deg)', opacity: 1, offset: 0.56 },
-            { transform: 'translate3d(0, -115%, 0) skewY(-4deg)', opacity: 0.9 },
+            { transform: 'translate3d(0, -102%, 0)', opacity: 1, easing: 'linear' },
+            { transform: 'translate3d(0, -102%, 0)', opacity: 1, offset: 0.04, easing: gateEase },
+            { transform: 'translate3d(0, 0%, 0)', opacity: 1, offset: 0.21, easing: 'linear' },
+            { transform: 'translate3d(0, 0%, 0)', opacity: 1, offset: 0.74, easing: gateEase },
+            { transform: 'translate3d(0, -104%, 0)', opacity: 0.96 },
           ],
-          { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          { duration: dur, easing: 'linear' }
         );
         runAnim(
           bladeBot,
           [
-            { transform: 'translate3d(0, 110%, 0) skewY(-4deg)', opacity: 0.96 },
-            { transform: 'translate3d(0, 0%, 0) skewY(-4deg)', opacity: 1, offset: 0.36 },
-            { transform: 'translate3d(0, 0%, 0) skewY(-4deg)', opacity: 1, offset: 0.56 },
-            { transform: 'translate3d(0, 115%, 0) skewY(-4deg)', opacity: 0.9 },
+            { transform: 'translate3d(0, 102%, 0)', opacity: 1, easing: 'linear' },
+            { transform: 'translate3d(0, 102%, 0)', opacity: 1, offset: 0.04, easing: gateEase },
+            { transform: 'translate3d(0, 0%, 0)', opacity: 1, offset: 0.21, easing: 'linear' },
+            { transform: 'translate3d(0, 0%, 0)', opacity: 1, offset: 0.74, easing: gateEase },
+            { transform: 'translate3d(0, 104%, 0)', opacity: 0.96 },
           ],
-          { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          { duration: dur, easing: 'linear' }
         );
       } else {
+        const dur = 640;
+        const gateEase = 'cubic-bezier(0.22, 1, 0.36, 1)';
         const reverse = kind === 'workshop_zoom_out' || kind === 'home_return';
         runAnim(
           sweep,
           [
-            { transform: `translate3d(${reverse ? '120%' : '-120%'}, 0, 0) skewX(-16deg)`, opacity: 0 },
-            { transform: 'translate3d(0%, 0, 0) skewX(-16deg)', opacity: 0.72, offset: 0.42 },
+            { transform: `translate3d(${reverse ? '120%' : '-120%'}, 0, 0) skewX(-16deg)`, opacity: 0, easing: gateEase },
+            { transform: 'translate3d(0%, 0, 0) skewX(-16deg)', opacity: 0.72, offset: 0.42, easing: gateEase },
             { transform: `translate3d(${reverse ? '-120%' : '120%'}, 0, 0) skewX(-16deg)`, opacity: 0 },
           ],
-          { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          { duration: 600, easing: 'linear' }
         );
-      }
-
-      const badge = badgeMap.get(kind);
-      if (badge) {
         runAnim(
-          badge,
+          rail,
           [
-            { transform: 'translate3d(0, 14px, 0) scale(0.86)', opacity: 0 },
-            { transform: 'translate3d(0, 0, 0) scale(1.03)', opacity: 1, offset: 0.25 },
-            { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 0.98, offset: 0.72 },
-            { transform: 'translate3d(0, -10px, 0) scale(0.95)', opacity: 0 },
+            { transform: 'scaleX(0.2)', opacity: 0, easing: gateEase },
+            { transform: 'scaleX(1)', opacity: 0.85, offset: 0.24, easing: 'linear' },
+            { transform: 'scaleX(1)', opacity: 0.85, offset: 0.72, easing: gateEase },
+            { transform: 'scaleX(0.3)', opacity: 0 },
           ],
-          { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          { duration: dur, easing: 'linear' }
         );
+        if (badge) {
+          runAnim(
+            badge,
+            [
+              { transform: 'translate3d(0, 0, 0) scale(0.86)', opacity: 0, easing: gateEase },
+              { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, offset: 0.16, easing: 'linear' },
+              { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1, offset: 0.74, easing: gateEase },
+              { transform: 'translate3d(0, 0, 0) scale(0.95)', opacity: 0 },
+            ],
+            { duration: dur, easing: 'linear' }
+          );
+        }
       }
     },
 

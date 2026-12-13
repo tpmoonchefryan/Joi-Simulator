@@ -106,12 +106,15 @@ export type ImpactCrestKind =
 
 export type VfxTrajectoryKind = 'high_arc' | 'twin_helix' | 'low_skimmer' | 'zig_bolt' | 'spiral_converge';
 
+export type VfxShowMode = 'amp_empower' | 'guard_aegis' | 'echo_rewind' | 'signature_drop' | 'barrage_stream';
+
 export interface CardSpecificVfxSpec {
   primaryProp: VfxPropId;
   secondaryProp: VfxPropId;
   weaponSvgKind: WeaponSvgKind;
   impactCrestKind: ImpactCrestKind;
   trajectory: VfxTrajectoryKind;
+  showMode: VfxShowMode;
   primaryHex: string;
   secondaryHex: string;
   calloutTag: string;
@@ -128,6 +131,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "spiral_converge",
+    "showMode": "guard_aegis",
     "primaryHex": "#BAE6FD",
     "secondaryHex": "#818CF8",
     "calloutTag": "❄聚光灯束",
@@ -142,6 +146,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "orbital_comet_drop",
     "impactCrestKind": "crown_nova",
     "trajectory": "zig_bolt",
+    "showMode": "amp_empower",
     "primaryHex": "#FDE047",
     "secondaryHex": "#F59E0B",
     "calloutTag": "✦屏幕闪回",
@@ -156,6 +161,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "glacial_spear_counter",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "high_arc",
+    "showMode": "guard_aegis",
     "primaryHex": "#93C5FD",
     "secondaryHex": "#3B82F6",
     "calloutTag": "❄拧瓶共鸣",
@@ -170,6 +176,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "zig_bolt",
+    "showMode": "echo_rewind",
     "primaryHex": "#E9D5FF",
     "secondaryHex": "#60A5FA",
     "calloutTag": "✦屏幕闪回",
@@ -184,6 +191,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "orbital_comet_drop",
     "impactCrestKind": "starburst_8",
     "trajectory": "low_skimmer",
+    "showMode": "amp_empower",
     "primaryHex": "#FDE047",
     "secondaryHex": "#F59E0B",
     "calloutTag": "✦倍率蓄力",
@@ -198,6 +206,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "orbital_comet_drop",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "spiral_converge",
+    "showMode": "signature_drop",
     "primaryHex": "#FDE047",
     "secondaryHex": "#F59E0B",
     "calloutTag": "✦高光切帧",
@@ -212,6 +221,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "zig_bolt",
+    "showMode": "barrage_stream",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦满屏弹雨",
@@ -226,6 +236,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "zig_bolt",
+    "showMode": "barrage_stream",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#F472B6",
     "calloutTag": "❄折扣暴击",
@@ -240,6 +251,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "high_arc",
+    "showMode": "barrage_stream",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦折扇拆台",
@@ -254,6 +266,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "rapid_rail_stream",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "low_skimmer",
+    "showMode": "barrage_stream",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦满屏弹雨",
@@ -268,6 +281,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "supernova_crystal_burst",
     "impactCrestKind": "crown_nova",
     "trajectory": "spiral_converge",
+    "showMode": "signature_drop",
     "primaryHex": "#5EEAD4",
     "secondaryHex": "#2DD4BF",
     "calloutTag": "✦独轮警报",
@@ -282,6 +296,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "low_skimmer",
+    "showMode": "echo_rewind",
     "primaryHex": "#C4B5FD",
     "secondaryHex": "#8B5CF6",
     "calloutTag": "❄齿轮手账",
@@ -296,6 +311,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "zig_bolt",
+    "showMode": "echo_rewind",
     "primaryHex": "#E9D5FF",
     "secondaryHex": "#60A5FA",
     "calloutTag": "✦满屏弹雨",
@@ -310,6 +326,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "low_skimmer",
+    "showMode": "echo_rewind",
     "primaryHex": "#E9D5FF",
     "secondaryHex": "#60A5FA",
     "calloutTag": "✦高光切帧",
@@ -324,6 +341,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "twin_helix",
+    "showMode": "signature_drop",
     "primaryHex": "#C4B5FD",
     "secondaryHex": "#8B5CF6",
     "calloutTag": "✦片尾胶片",
@@ -338,6 +356,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "starburst_8",
     "trajectory": "twin_helix",
+    "showMode": "amp_empower",
     "primaryHex": "#FEF08A",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦衣橱闪光",
@@ -352,6 +371,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "zig_bolt",
+    "showMode": "amp_empower",
     "primaryHex": "#FED7AA",
     "secondaryHex": "#FB923C",
     "calloutTag": "❄图层月辉",
@@ -366,6 +386,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "low_skimmer",
+    "showMode": "guard_aegis",
     "primaryHex": "#E0F2FE",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦冷气凝霜",
@@ -380,6 +401,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "zig_bolt",
+    "showMode": "guard_aegis",
     "primaryHex": "#BAE6FD",
     "secondaryHex": "#818CF8",
     "calloutTag": "✦夜空烟花",
@@ -394,6 +416,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "glacial_spear_counter",
     "impactCrestKind": "hex_shatter",
     "trajectory": "high_arc",
+    "showMode": "signature_drop",
     "primaryHex": "#BAE6FD",
     "secondaryHex": "#818CF8",
     "calloutTag": "✦爆笑红钮",
@@ -408,6 +431,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "helix_echo_ribbons",
     "impactCrestKind": "starburst_8",
     "trajectory": "low_skimmer",
+    "showMode": "guard_aegis",
     "primaryHex": "#BAE6FD",
     "secondaryHex": "#818CF8",
     "calloutTag": "❄破冰筑盾",
@@ -422,6 +446,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "orbital_comet_drop",
     "impactCrestKind": "starburst_8",
     "trajectory": "twin_helix",
+    "showMode": "amp_empower",
     "primaryHex": "#FEF08A",
     "secondaryHex": "#F472B6",
     "calloutTag": "❄破冰升温",
@@ -436,6 +461,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "high_arc",
+    "showMode": "echo_rewind",
     "primaryHex": "#D8B4FE",
     "secondaryHex": "#A855F7",
     "calloutTag": "❄夜空烟花",
@@ -450,6 +476,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "supernova_crystal_burst",
     "impactCrestKind": "hex_shatter",
     "trajectory": "zig_bolt",
+    "showMode": "guard_aegis",
     "primaryHex": "#E0F2FE",
     "secondaryHex": "#22D3EE",
     "calloutTag": "❄盾挡反震",
@@ -464,6 +491,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "orbital_comet_drop",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "zig_bolt",
+    "showMode": "amp_empower",
     "primaryHex": "#FDBA74",
     "secondaryHex": "#EF4444",
     "calloutTag": "❄双刃裁剪",
@@ -478,6 +506,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "crown_nova",
     "trajectory": "zig_bolt",
+    "showMode": "amp_empower",
     "primaryHex": "#FDBA74",
     "secondaryHex": "#EF4444",
     "calloutTag": "❄屏幕闪回",
@@ -492,6 +521,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "rapid_rail_stream",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "low_skimmer",
+    "showMode": "barrage_stream",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#F472B6",
     "calloutTag": "❄软绵云梦",
@@ -506,6 +536,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "rapid_rail_stream",
     "impactCrestKind": "crown_nova",
     "trajectory": "twin_helix",
+    "showMode": "barrage_stream",
     "primaryHex": "#5EEAD4",
     "secondaryHex": "#2DD4BF",
     "calloutTag": "❄满屏弹雨",
@@ -520,6 +551,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "high_arc",
+    "showMode": "barrage_stream",
     "primaryHex": "#7DD3FC",
     "secondaryHex": "#38BDF8",
     "calloutTag": "❄像素糊屏",
@@ -534,6 +566,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "low_skimmer",
+    "showMode": "guard_aegis",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#0EA5E9",
     "calloutTag": "❄快递空投",
@@ -548,6 +581,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "helix_echo_ribbons",
     "impactCrestKind": "hex_shatter",
     "trajectory": "spiral_converge",
+    "showMode": "guard_aegis",
     "primaryHex": "#93C5FD",
     "secondaryHex": "#3B82F6",
     "calloutTag": "❄垂丝惊魂",
@@ -562,6 +596,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "crown_nova",
     "trajectory": "zig_bolt",
+    "showMode": "signature_drop",
     "primaryHex": "#93C5FD",
     "secondaryHex": "#3B82F6",
     "calloutTag": "✦团子护卫",
@@ -576,6 +611,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "crown_nova",
     "trajectory": "high_arc",
+    "showMode": "barrage_stream",
     "primaryHex": "#5EEAD4",
     "secondaryHex": "#2DD4BF",
     "calloutTag": "❄屏幕闪回",
@@ -590,6 +626,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "orbital_comet_drop",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "high_arc",
+    "showMode": "amp_empower",
     "primaryHex": "#FDBA74",
     "secondaryHex": "#EF4444",
     "calloutTag": "❄倍速沙漏",
@@ -604,6 +641,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "glacial_spear_counter",
     "impactCrestKind": "starburst_8",
     "trajectory": "high_arc",
+    "showMode": "guard_aegis",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#0EA5E9",
     "calloutTag": "✦倍速沙漏",
@@ -618,6 +656,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "twin_helix",
+    "showMode": "echo_rewind",
     "primaryHex": "#C4B5FD",
     "secondaryHex": "#8B5CF6",
     "calloutTag": "❄远行箱包",
@@ -632,6 +671,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "hex_shatter",
     "trajectory": "twin_helix",
+    "showMode": "guard_aegis",
     "primaryHex": "#93C5FD",
     "secondaryHex": "#3B82F6",
     "calloutTag": "❄垂丝惊魂",
@@ -646,6 +686,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "low_skimmer",
+    "showMode": "echo_rewind",
     "primaryHex": "#E9D5FF",
     "secondaryHex": "#60A5FA",
     "calloutTag": "❄记忆显影",
@@ -660,6 +701,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "zig_bolt",
+    "showMode": "signature_drop",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦热汤迷音",
@@ -674,6 +716,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "crown_nova",
     "trajectory": "zig_bolt",
+    "showMode": "echo_rewind",
     "primaryHex": "#E9D5FF",
     "secondaryHex": "#60A5FA",
     "calloutTag": "❄团子护卫",
@@ -688,6 +731,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "crown_nova",
     "trajectory": "low_skimmer",
+    "showMode": "signature_drop",
     "primaryHex": "#FDE047",
     "secondaryHex": "#F59E0B",
     "calloutTag": "✦急忙找补",
@@ -702,6 +746,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "twin_helix",
+    "showMode": "barrage_stream",
     "primaryHex": "#67E8F9",
     "secondaryHex": "#22D3EE",
     "calloutTag": "❄频段传声",
@@ -716,6 +761,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "twin_helix",
+    "showMode": "barrage_stream",
     "primaryHex": "#67E8F9",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦毒舌声波",
@@ -730,6 +776,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "prism_hyper_lance",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "low_skimmer",
+    "showMode": "amp_empower",
     "primaryHex": "#FDBA74",
     "secondaryHex": "#EF4444",
     "calloutTag": "✦高压电弧",
@@ -744,6 +791,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "high_arc",
+    "showMode": "signature_drop",
     "primaryHex": "#E9D5FF",
     "secondaryHex": "#60A5FA",
     "calloutTag": "❄命运飞牌",
@@ -758,6 +806,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "starburst_8",
     "trajectory": "twin_helix",
+    "showMode": "amp_empower",
     "primaryHex": "#FED7AA",
     "secondaryHex": "#FB923C",
     "calloutTag": "❄锐利聚焦",
@@ -772,6 +821,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "starburst_8",
     "trajectory": "twin_helix",
+    "showMode": "echo_rewind",
     "primaryHex": "#C4B5FD",
     "secondaryHex": "#8B5CF6",
     "calloutTag": "❄衣橱闪光",
@@ -786,6 +836,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "hex_shatter",
     "trajectory": "low_skimmer",
+    "showMode": "echo_rewind",
     "primaryHex": "#C4B5FD",
     "secondaryHex": "#8B5CF6",
     "calloutTag": "✦遗失卡带",
@@ -800,6 +851,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "zig_bolt",
+    "showMode": "guard_aegis",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#0EA5E9",
     "calloutTag": "❄屏幕闪回",
@@ -814,6 +866,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "spiral_converge",
+    "showMode": "guard_aegis",
     "primaryHex": "#E0F2FE",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦温差冲击",
@@ -828,6 +881,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "orbital_comet_drop",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "high_arc",
+    "showMode": "amp_empower",
     "primaryHex": "#FDE047",
     "secondaryHex": "#F59E0B",
     "calloutTag": "❄踏步重击",
@@ -842,6 +896,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "twin_helix",
+    "showMode": "barrage_stream",
     "primaryHex": "#5EEAD4",
     "secondaryHex": "#2DD4BF",
     "calloutTag": "❄盖章定音",
@@ -856,6 +911,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "helix_echo_ribbons",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "zig_bolt",
+    "showMode": "echo_rewind",
     "primaryHex": "#D8B4FE",
     "secondaryHex": "#A855F7",
     "calloutTag": "❄片尾胶片",
@@ -870,6 +926,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "high_arc",
+    "showMode": "barrage_stream",
     "primaryHex": "#67E8F9",
     "secondaryHex": "#22D3EE",
     "calloutTag": "❄频段传声",
@@ -884,6 +941,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "low_skimmer",
+    "showMode": "amp_empower",
     "primaryHex": "#FDBA74",
     "secondaryHex": "#EF4444",
     "calloutTag": "✦屏幕闪回",
@@ -898,6 +956,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "starburst_8",
     "trajectory": "low_skimmer",
+    "showMode": "amp_empower",
     "primaryHex": "#FED7AA",
     "secondaryHex": "#FB923C",
     "calloutTag": "❄屏幕闪回",
@@ -912,6 +971,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "hex_shatter",
     "trajectory": "spiral_converge",
+    "showMode": "barrage_stream",
     "primaryHex": "#67E8F9",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦萝卜奔袭",
@@ -926,6 +986,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "helix_echo_ribbons",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "twin_helix",
+    "showMode": "guard_aegis",
     "primaryHex": "#E0F2FE",
     "secondaryHex": "#22D3EE",
     "calloutTag": "❄撕页破局",
@@ -940,6 +1001,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "crown_nova",
     "trajectory": "twin_helix",
+    "showMode": "echo_rewind",
     "primaryHex": "#C4B5FD",
     "secondaryHex": "#8B5CF6",
     "calloutTag": "❄声纹律动",
@@ -954,6 +1016,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "helix_echo_ribbons",
     "impactCrestKind": "crown_nova",
     "trajectory": "low_skimmer",
+    "showMode": "guard_aegis",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#0EA5E9",
     "calloutTag": "❄急忙找补",
@@ -968,6 +1031,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "prism_hyper_lance",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "zig_bolt",
+    "showMode": "amp_empower",
     "primaryHex": "#FEF08A",
     "secondaryHex": "#F472B6",
     "calloutTag": "❄旋盖溅射",
@@ -982,6 +1046,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "helix_echo_ribbons",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "spiral_converge",
+    "showMode": "echo_rewind",
     "primaryHex": "#F0ABFC",
     "secondaryHex": "#C084FC",
     "calloutTag": "✦高光切帧",
@@ -996,6 +1061,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "high_arc",
+    "showMode": "barrage_stream",
     "primaryHex": "#7DD3FC",
     "secondaryHex": "#38BDF8",
     "calloutTag": "❄香辣连击",
@@ -1010,6 +1076,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "hex_shatter",
     "trajectory": "high_arc",
+    "showMode": "echo_rewind",
     "primaryHex": "#D8B4FE",
     "secondaryHex": "#A855F7",
     "calloutTag": "❄团子护卫",
@@ -1024,6 +1091,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "orbital_comet_drop",
     "impactCrestKind": "starburst_8",
     "trajectory": "spiral_converge",
+    "showMode": "amp_empower",
     "primaryHex": "#FEF08A",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦痛包徽章",
@@ -1038,6 +1106,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "helix_echo_ribbons",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "twin_helix",
+    "showMode": "echo_rewind",
     "primaryHex": "#C4B5FD",
     "secondaryHex": "#8B5CF6",
     "calloutTag": "✦夜播电波",
@@ -1052,6 +1121,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "low_skimmer",
+    "showMode": "barrage_stream",
     "primaryHex": "#67E8F9",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦深夜热餐",
@@ -1066,6 +1136,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "supernova_crystal_burst",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "low_skimmer",
+    "showMode": "signature_drop",
     "primaryHex": "#D8B4FE",
     "secondaryHex": "#A855F7",
     "calloutTag": "✦低音轰鸣",
@@ -1080,6 +1151,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "supernova_crystal_burst",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "twin_helix",
+    "showMode": "guard_aegis",
     "primaryHex": "#93C5FD",
     "secondaryHex": "#3B82F6",
     "calloutTag": "✦屏幕闪回",
@@ -1094,6 +1166,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "low_skimmer",
+    "showMode": "signature_drop",
     "primaryHex": "#E0F2FE",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦双面幻影",
@@ -1108,6 +1181,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "rapid_rail_stream",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "twin_helix",
+    "showMode": "signature_drop",
     "primaryHex": "#7DD3FC",
     "secondaryHex": "#38BDF8",
     "calloutTag": "✦屏幕闪回",
@@ -1122,6 +1196,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "glacial_spear_counter",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "high_arc",
+    "showMode": "guard_aegis",
     "primaryHex": "#E0F2FE",
     "secondaryHex": "#22D3EE",
     "calloutTag": "❄热汤迷音",
@@ -1136,6 +1211,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "orbital_comet_drop",
     "impactCrestKind": "hex_shatter",
     "trajectory": "low_skimmer",
+    "showMode": "guard_aegis",
     "primaryHex": "#BAE6FD",
     "secondaryHex": "#818CF8",
     "calloutTag": "✦快递空投",
@@ -1150,6 +1226,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "supernova_crystal_burst",
     "impactCrestKind": "crown_nova",
     "trajectory": "high_arc",
+    "showMode": "signature_drop",
     "primaryHex": "#FDE047",
     "secondaryHex": "#F59E0B",
     "calloutTag": "✦金雨倾泻",
@@ -1164,6 +1241,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "crown_nova",
     "trajectory": "low_skimmer",
+    "showMode": "guard_aegis",
     "primaryHex": "#BAE6FD",
     "secondaryHex": "#818CF8",
     "calloutTag": "✦撕页破局",
@@ -1178,6 +1256,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "spiral_converge",
+    "showMode": "echo_rewind",
     "primaryHex": "#E9D5FF",
     "secondaryHex": "#60A5FA",
     "calloutTag": "✦考卷飞刃",
@@ -1192,6 +1271,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "spiral_converge",
+    "showMode": "echo_rewind",
     "primaryHex": "#F0ABFC",
     "secondaryHex": "#C084FC",
     "calloutTag": "✦聚光灯束",
@@ -1206,6 +1286,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "high_arc",
+    "showMode": "barrage_stream",
     "primaryHex": "#67E8F9",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦屏幕闪回",
@@ -1220,6 +1301,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "rapid_rail_stream",
     "impactCrestKind": "crown_nova",
     "trajectory": "low_skimmer",
+    "showMode": "barrage_stream",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦命运飞牌",
@@ -1234,6 +1316,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "spiral_converge",
+    "showMode": "barrage_stream",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦连珠弹幕",
@@ -1248,6 +1331,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "orbital_comet_drop",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "zig_bolt",
+    "showMode": "guard_aegis",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#0EA5E9",
     "calloutTag": "✦整点鸣钟",
@@ -1262,6 +1346,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "prism_hyper_lance",
     "impactCrestKind": "starburst_8",
     "trajectory": "zig_bolt",
+    "showMode": "amp_empower",
     "primaryHex": "#FDBA74",
     "secondaryHex": "#EF4444",
     "calloutTag": "✦香辣连击",
@@ -1276,6 +1361,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "crown_nova",
     "trajectory": "high_arc",
+    "showMode": "echo_rewind",
     "primaryHex": "#C4B5FD",
     "secondaryHex": "#8B5CF6",
     "calloutTag": "✦旋盖溅射",
@@ -1290,6 +1376,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "glacial_spear_counter",
     "impactCrestKind": "crown_nova",
     "trajectory": "zig_bolt",
+    "showMode": "guard_aegis",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#0EA5E9",
     "calloutTag": "✦图层月辉",
@@ -1304,6 +1391,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "hex_shatter",
     "trajectory": "low_skimmer",
+    "showMode": "barrage_stream",
     "primaryHex": "#5EEAD4",
     "secondaryHex": "#2DD4BF",
     "calloutTag": "✦幸运投掷",
@@ -1318,6 +1406,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "orbital_comet_drop",
     "impactCrestKind": "starburst_8",
     "trajectory": "high_arc",
+    "showMode": "amp_empower",
     "primaryHex": "#FDBA74",
     "secondaryHex": "#EF4444",
     "calloutTag": "✦夜空烟花",
@@ -1332,6 +1421,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "hex_shatter",
     "trajectory": "high_arc",
+    "showMode": "amp_empower",
     "primaryHex": "#FDE047",
     "secondaryHex": "#F59E0B",
     "calloutTag": "✦团子护卫",
@@ -1346,6 +1436,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "high_arc",
+    "showMode": "echo_rewind",
     "primaryHex": "#C4B5FD",
     "secondaryHex": "#8B5CF6",
     "calloutTag": "✦满屏弹雨",
@@ -1360,6 +1451,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "high_arc",
+    "showMode": "guard_aegis",
     "primaryHex": "#93C5FD",
     "secondaryHex": "#3B82F6",
     "calloutTag": "✦撕页破局",
@@ -1374,6 +1466,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "rapid_rail_stream",
     "impactCrestKind": "hex_shatter",
     "trajectory": "high_arc",
+    "showMode": "barrage_stream",
     "primaryHex": "#5EEAD4",
     "secondaryHex": "#2DD4BF",
     "calloutTag": "✦锐利聚焦",
@@ -1388,6 +1481,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "twin_helix",
+    "showMode": "barrage_stream",
     "primaryHex": "#67E8F9",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦声纹律动",
@@ -1402,6 +1496,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "spiral_converge",
+    "showMode": "echo_rewind",
     "primaryHex": "#F0ABFC",
     "secondaryHex": "#C084FC",
     "calloutTag": "✦图层月辉",
@@ -1416,6 +1511,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "prism_hyper_lance",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "high_arc",
+    "showMode": "amp_empower",
     "primaryHex": "#FEF08A",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦热梗铺垫",
@@ -1430,6 +1526,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "orbital_comet_drop",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "low_skimmer",
+    "showMode": "amp_empower",
     "primaryHex": "#FEF08A",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦双面戏曲",
@@ -1444,6 +1541,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "starburst_8",
     "trajectory": "high_arc",
+    "showMode": "barrage_stream",
     "primaryHex": "#67E8F9",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦踏步重击",
@@ -1458,6 +1556,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "prism_hyper_lance",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "high_arc",
+    "showMode": "amp_empower",
     "primaryHex": "#FED7AA",
     "secondaryHex": "#FB923C",
     "calloutTag": "✦软绵云梦",
@@ -1472,6 +1571,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "high_arc",
+    "showMode": "echo_rewind",
     "primaryHex": "#F0ABFC",
     "secondaryHex": "#C084FC",
     "calloutTag": "✦顺位回响",
@@ -1486,6 +1586,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "rapid_rail_stream",
     "impactCrestKind": "hex_shatter",
     "trajectory": "low_skimmer",
+    "showMode": "barrage_stream",
     "primaryHex": "#7DD3FC",
     "secondaryHex": "#38BDF8",
     "calloutTag": "✦满屏弹雨",
@@ -1500,6 +1601,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "helix_echo_ribbons",
     "impactCrestKind": "starburst_8",
     "trajectory": "twin_helix",
+    "showMode": "guard_aegis",
     "primaryHex": "#E0F2FE",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦稳场叠盾",
@@ -1514,6 +1616,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "prism_hyper_lance",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "low_skimmer",
+    "showMode": "signature_drop",
     "primaryHex": "#BAE6FD",
     "secondaryHex": "#818CF8",
     "calloutTag": "❄像素糊屏",
@@ -1528,6 +1631,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "high_arc",
+    "showMode": "signature_drop",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#F472B6",
     "calloutTag": "❄爆笑红钮",
@@ -1542,6 +1646,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "prism_hyper_lance",
     "impactCrestKind": "crown_nova",
     "trajectory": "zig_bolt",
+    "showMode": "amp_empower",
     "primaryHex": "#FED7AA",
     "secondaryHex": "#FB923C",
     "calloutTag": "✦心动弹窗",
@@ -1556,6 +1661,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "high_arc",
+    "showMode": "signature_drop",
     "primaryHex": "#FDBA74",
     "secondaryHex": "#EF4444",
     "calloutTag": "❄心动弹窗",
@@ -1570,6 +1676,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "high_arc",
+    "showMode": "barrage_stream",
     "primaryHex": "#5EEAD4",
     "secondaryHex": "#2DD4BF",
     "calloutTag": "✦港风飞驰",
@@ -1584,6 +1691,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "orbital_comet_drop",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "zig_bolt",
+    "showMode": "amp_empower",
     "primaryHex": "#FDBA74",
     "secondaryHex": "#EF4444",
     "calloutTag": "✦高压电弧",
@@ -1598,6 +1706,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "prism_hyper_lance",
     "impactCrestKind": "starburst_8",
     "trajectory": "spiral_converge",
+    "showMode": "amp_empower",
     "primaryHex": "#FEF08A",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦命运飞牌",
@@ -1612,6 +1721,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "starburst_8",
     "trajectory": "zig_bolt",
+    "showMode": "echo_rewind",
     "primaryHex": "#E9D5FF",
     "secondaryHex": "#60A5FA",
     "calloutTag": "✦心动弹窗",
@@ -1626,6 +1736,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "rapid_rail_stream",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "low_skimmer",
+    "showMode": "echo_rewind",
     "primaryHex": "#D8B4FE",
     "secondaryHex": "#A855F7",
     "calloutTag": "✦远行箱包",
@@ -1640,6 +1751,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "low_skimmer",
+    "showMode": "guard_aegis",
     "primaryHex": "#93C5FD",
     "secondaryHex": "#3B82F6",
     "calloutTag": "✦稳场叠盾",
@@ -1654,6 +1766,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "helix_echo_ribbons",
     "impactCrestKind": "starburst_8",
     "trajectory": "spiral_converge",
+    "showMode": "guard_aegis",
     "primaryHex": "#E0F2FE",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦厚盾蓄能",
@@ -1668,6 +1781,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "spiral_converge",
+    "showMode": "barrage_stream",
     "primaryHex": "#5EEAD4",
     "secondaryHex": "#2DD4BF",
     "calloutTag": "✦双料汤击",
@@ -1682,6 +1796,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "helix_echo_ribbons",
     "impactCrestKind": "hex_shatter",
     "trajectory": "low_skimmer",
+    "showMode": "signature_drop",
     "primaryHex": "#F0ABFC",
     "secondaryHex": "#C084FC",
     "calloutTag": "✦青轴连敲",
@@ -1696,6 +1811,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "crown_nova",
     "trajectory": "zig_bolt",
+    "showMode": "barrage_stream",
     "primaryHex": "#5EEAD4",
     "secondaryHex": "#2DD4BF",
     "calloutTag": "❄整点鸣钟",
@@ -1710,6 +1826,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "helix_echo_ribbons",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "low_skimmer",
+    "showMode": "guard_aegis",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#0EA5E9",
     "calloutTag": "✦稳场叠盾",
@@ -1724,6 +1841,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "starburst_8",
     "trajectory": "low_skimmer",
+    "showMode": "barrage_stream",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦高光切帧",
@@ -1738,6 +1856,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "helix_echo_ribbons",
     "impactCrestKind": "crown_nova",
     "trajectory": "high_arc",
+    "showMode": "guard_aegis",
     "primaryHex": "#93C5FD",
     "secondaryHex": "#3B82F6",
     "calloutTag": "✦炼金沸腾",
@@ -1752,6 +1871,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "starburst_8",
     "trajectory": "twin_helix",
+    "showMode": "barrage_stream",
     "primaryHex": "#5EEAD4",
     "secondaryHex": "#2DD4BF",
     "calloutTag": "✦痛包徽章",
@@ -1766,6 +1886,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "glacial_spear_counter",
     "impactCrestKind": "starburst_8",
     "trajectory": "twin_helix",
+    "showMode": "guard_aegis",
     "primaryHex": "#BAE6FD",
     "secondaryHex": "#818CF8",
     "calloutTag": "✦重拳出击",
@@ -1780,6 +1901,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "orbital_comet_drop",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "twin_helix",
+    "showMode": "amp_empower",
     "primaryHex": "#FDBA74",
     "secondaryHex": "#EF4444",
     "calloutTag": "✦青铜肉干斩",
@@ -1794,6 +1916,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "helix_echo_ribbons",
     "impactCrestKind": "starburst_8",
     "trajectory": "zig_bolt",
+    "showMode": "guard_aegis",
     "primaryHex": "#E0F2FE",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦折扣暴击",
@@ -1808,6 +1931,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "starburst_8",
     "trajectory": "high_arc",
+    "showMode": "echo_rewind",
     "primaryHex": "#C4B5FD",
     "secondaryHex": "#8B5CF6",
     "calloutTag": "✦心动弹窗",
@@ -1822,6 +1946,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "twin_helix",
+    "showMode": "echo_rewind",
     "primaryHex": "#C4B5FD",
     "secondaryHex": "#8B5CF6",
     "calloutTag": "✦幸运投掷",
@@ -1836,6 +1961,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "starburst_8",
     "trajectory": "high_arc",
+    "showMode": "echo_rewind",
     "primaryHex": "#D8B4FE",
     "secondaryHex": "#A855F7",
     "calloutTag": "✦痛包徽章",
@@ -1850,6 +1976,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "spiral_converge",
+    "showMode": "barrage_stream",
     "primaryHex": "#67E8F9",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦奇思天降",
@@ -1864,6 +1991,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "zig_bolt",
+    "showMode": "amp_empower",
     "primaryHex": "#FED7AA",
     "secondaryHex": "#FB923C",
     "calloutTag": "✦撕页破局",
@@ -1878,6 +2006,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "high_arc",
+    "showMode": "echo_rewind",
     "primaryHex": "#C4B5FD",
     "secondaryHex": "#8B5CF6",
     "calloutTag": "✦齿轮手账",
@@ -1892,6 +2021,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "prism_hyper_lance",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "high_arc",
+    "showMode": "amp_empower",
     "primaryHex": "#FDBA74",
     "secondaryHex": "#EF4444",
     "calloutTag": "✦高压膨爆",
@@ -1906,6 +2036,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "crown_nova",
     "trajectory": "twin_helix",
+    "showMode": "echo_rewind",
     "primaryHex": "#F0ABFC",
     "secondaryHex": "#C084FC",
     "calloutTag": "✦登塔破境",
@@ -1920,6 +2051,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "starburst_8",
     "trajectory": "spiral_converge",
+    "showMode": "echo_rewind",
     "primaryHex": "#F0ABFC",
     "secondaryHex": "#C084FC",
     "calloutTag": "✦热气破阵",
@@ -1934,6 +2066,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "helix_echo_ribbons",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "zig_bolt",
+    "showMode": "guard_aegis",
     "primaryHex": "#E0F2FE",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦盾击穿甲",
@@ -1948,6 +2081,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "spiral_converge",
+    "showMode": "amp_empower",
     "primaryHex": "#FEF08A",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦锐利聚焦",
@@ -1962,6 +2096,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "zig_bolt",
+    "showMode": "echo_rewind",
     "primaryHex": "#C4B5FD",
     "secondaryHex": "#8B5CF6",
     "calloutTag": "✦屏幕闪回",
@@ -1976,6 +2111,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "hex_shatter",
     "trajectory": "zig_bolt",
+    "showMode": "barrage_stream",
     "primaryHex": "#7DD3FC",
     "secondaryHex": "#38BDF8",
     "calloutTag": "✦屏幕闪回",
@@ -1990,6 +2126,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "high_arc",
+    "showMode": "amp_empower",
     "primaryHex": "#FEF08A",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦撕页破局",
@@ -2004,6 +2141,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "prism_hyper_lance",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "twin_helix",
+    "showMode": "signature_drop",
     "primaryHex": "#FDE047",
     "secondaryHex": "#F59E0B",
     "calloutTag": "✦高压电弧",
@@ -2018,6 +2156,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "prism_hyper_lance",
     "impactCrestKind": "starburst_8",
     "trajectory": "twin_helix",
+    "showMode": "signature_drop",
     "primaryHex": "#93C5FD",
     "secondaryHex": "#3B82F6",
     "calloutTag": "✦登塔破境",
@@ -2032,6 +2171,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "starburst_8",
     "trajectory": "zig_bolt",
+    "showMode": "signature_drop",
     "primaryHex": "#C4B5FD",
     "secondaryHex": "#8B5CF6",
     "calloutTag": "✦频段传声",
@@ -2046,6 +2186,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "glacial_spear_counter",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "zig_bolt",
+    "showMode": "guard_aegis",
     "primaryHex": "#93C5FD",
     "secondaryHex": "#3B82F6",
     "calloutTag": "✦甜品暴击",
@@ -2060,6 +2201,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "zig_bolt",
+    "showMode": "echo_rewind",
     "primaryHex": "#D8B4FE",
     "secondaryHex": "#A855F7",
     "calloutTag": "✦声纹律动",
@@ -2074,6 +2216,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "helix_echo_ribbons",
     "impactCrestKind": "crown_nova",
     "trajectory": "spiral_converge",
+    "showMode": "guard_aegis",
     "primaryHex": "#93C5FD",
     "secondaryHex": "#3B82F6",
     "calloutTag": "✦远行箱包",
@@ -2088,6 +2231,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "zig_bolt",
+    "showMode": "amp_empower",
     "primaryHex": "#FEF08A",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦软绵云梦",
@@ -2102,6 +2246,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "glacial_spear_counter",
     "impactCrestKind": "starburst_8",
     "trajectory": "twin_helix",
+    "showMode": "guard_aegis",
     "primaryHex": "#E0F2FE",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦齿轮手账",
@@ -2116,6 +2261,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "spiral_converge",
+    "showMode": "echo_rewind",
     "primaryHex": "#C4B5FD",
     "secondaryHex": "#8B5CF6",
     "calloutTag": "✦高光切帧",
@@ -2130,6 +2276,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "starburst_8",
     "trajectory": "high_arc",
+    "showMode": "amp_empower",
     "primaryHex": "#FDBA74",
     "secondaryHex": "#EF4444",
     "calloutTag": "✦港风飞驰",
@@ -2144,6 +2291,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "twin_helix",
+    "showMode": "echo_rewind",
     "primaryHex": "#F0ABFC",
     "secondaryHex": "#C084FC",
     "calloutTag": "✦整点鸣钟",
@@ -2158,6 +2306,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "spiral_converge",
+    "showMode": "signature_drop",
     "primaryHex": "#67E8F9",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦火漆契约",
@@ -2172,6 +2321,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "starburst_8",
     "trajectory": "zig_bolt",
+    "showMode": "guard_aegis",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#0EA5E9",
     "calloutTag": "✦像素糊屏",
@@ -2186,6 +2336,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "high_arc",
+    "showMode": "amp_empower",
     "primaryHex": "#FDE047",
     "secondaryHex": "#F59E0B",
     "calloutTag": "✦命运飞牌",
@@ -2200,6 +2351,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "rapid_rail_stream",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "spiral_converge",
+    "showMode": "barrage_stream",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦满屏弹雨",
@@ -2214,6 +2366,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "high_arc",
+    "showMode": "barrage_stream",
     "primaryHex": "#5EEAD4",
     "secondaryHex": "#2DD4BF",
     "calloutTag": "✦满屏弹雨",
@@ -2228,6 +2381,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "twin_helix",
+    "showMode": "echo_rewind",
     "primaryHex": "#E9D5FF",
     "secondaryHex": "#60A5FA",
     "calloutTag": "✦衣橱闪光",
@@ -2242,6 +2396,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "helix_echo_ribbons",
     "impactCrestKind": "crown_nova",
     "trajectory": "low_skimmer",
+    "showMode": "echo_rewind",
     "primaryHex": "#C4B5FD",
     "secondaryHex": "#8B5CF6",
     "calloutTag": "✦连胜焰击",
@@ -2256,6 +2411,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "hex_shatter",
     "trajectory": "spiral_converge",
+    "showMode": "barrage_stream",
     "primaryHex": "#7DD3FC",
     "secondaryHex": "#38BDF8",
     "calloutTag": "✦倍弹共振",
@@ -2270,6 +2426,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "glacial_spear_counter",
     "impactCrestKind": "starburst_8",
     "trajectory": "high_arc",
+    "showMode": "guard_aegis",
     "primaryHex": "#93C5FD",
     "secondaryHex": "#3B82F6",
     "calloutTag": "✦回拨专线",
@@ -2284,6 +2441,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "crown_nova",
     "trajectory": "twin_helix",
+    "showMode": "guard_aegis",
     "primaryHex": "#BAE6FD",
     "secondaryHex": "#818CF8",
     "calloutTag": "✦温差冲击",
@@ -2298,6 +2456,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "rapid_rail_stream",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "low_skimmer",
+    "showMode": "amp_empower",
     "primaryHex": "#FDBA74",
     "secondaryHex": "#EF4444",
     "calloutTag": "✦痛包徽章",
@@ -2312,6 +2471,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "starburst_8",
     "trajectory": "zig_bolt",
+    "showMode": "barrage_stream",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦折扣暴击",
@@ -2326,6 +2486,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "glacial_spear_counter",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "twin_helix",
+    "showMode": "guard_aegis",
     "primaryHex": "#93C5FD",
     "secondaryHex": "#3B82F6",
     "calloutTag": "✦提神续杯",
@@ -2340,6 +2501,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "supernova_crystal_burst",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "twin_helix",
+    "showMode": "signature_drop",
     "primaryHex": "#E0F2FE",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦垂丝惊魂",
@@ -2354,6 +2516,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "hex_shatter",
     "trajectory": "zig_bolt",
+    "showMode": "barrage_stream",
     "primaryHex": "#7DD3FC",
     "secondaryHex": "#38BDF8",
     "calloutTag": "✦香辣连击",
@@ -2368,6 +2531,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "prism_hyper_lance",
     "impactCrestKind": "hex_shatter",
     "trajectory": "twin_helix",
+    "showMode": "amp_empower",
     "primaryHex": "#FED7AA",
     "secondaryHex": "#FB923C",
     "calloutTag": "✦拧瓶共鸣",
@@ -2382,6 +2546,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "zig_bolt",
+    "showMode": "barrage_stream",
     "primaryHex": "#5EEAD4",
     "secondaryHex": "#2DD4BF",
     "calloutTag": "✦声纹律动",
@@ -2396,6 +2561,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "hex_shatter",
     "trajectory": "spiral_converge",
+    "showMode": "echo_rewind",
     "primaryHex": "#F0ABFC",
     "secondaryHex": "#C084FC",
     "calloutTag": "✦楼层跃迁",
@@ -2410,6 +2576,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "prism_hyper_lance",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "high_arc",
+    "showMode": "amp_empower",
     "primaryHex": "#FDBA74",
     "secondaryHex": "#EF4444",
     "calloutTag": "✦倍速沙漏",
@@ -2424,6 +2591,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "orbital_comet_drop",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "zig_bolt",
+    "showMode": "amp_empower",
     "primaryHex": "#FED7AA",
     "secondaryHex": "#FB923C",
     "calloutTag": "✦夜播电波",
@@ -2438,6 +2606,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "crown_nova",
     "trajectory": "twin_helix",
+    "showMode": "guard_aegis",
     "primaryHex": "#93C5FD",
     "secondaryHex": "#3B82F6",
     "calloutTag": "✦拧瓶共鸣",
@@ -2452,6 +2621,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "hex_shatter",
     "trajectory": "spiral_converge",
+    "showMode": "echo_rewind",
     "primaryHex": "#F0ABFC",
     "secondaryHex": "#C084FC",
     "calloutTag": "✦软绵云梦",
@@ -2466,6 +2636,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "hex_shatter",
     "trajectory": "spiral_converge",
+    "showMode": "signature_drop",
     "primaryHex": "#FEF08A",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦压轴爆燃",
@@ -2480,6 +2651,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "twin_helix",
+    "showMode": "guard_aegis",
     "primaryHex": "#A5F3FC",
     "secondaryHex": "#0EA5E9",
     "calloutTag": "✦旋盖溅射",
@@ -2494,6 +2666,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "supernova_crystal_burst",
     "impactCrestKind": "hex_shatter",
     "trajectory": "low_skimmer",
+    "showMode": "signature_drop",
     "primaryHex": "#D8B4FE",
     "secondaryHex": "#A855F7",
     "calloutTag": "✦屏幕闪回",
@@ -2508,6 +2681,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "high_arc",
+    "showMode": "echo_rewind",
     "primaryHex": "#E9D5FF",
     "secondaryHex": "#60A5FA",
     "calloutTag": "✦高压电弧",
@@ -2522,6 +2696,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "twin_helix",
+    "showMode": "amp_empower",
     "primaryHex": "#FDE047",
     "secondaryHex": "#F59E0B",
     "calloutTag": "✦提神续杯",
@@ -2536,6 +2711,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "spiral_converge",
+    "showMode": "barrage_stream",
     "primaryHex": "#67E8F9",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦聚光灯束",
@@ -2550,6 +2726,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "supernova_crystal_burst",
     "impactCrestKind": "crown_nova",
     "trajectory": "twin_helix",
+    "showMode": "signature_drop",
     "primaryHex": "#5EEAD4",
     "secondaryHex": "#2DD4BF",
     "calloutTag": "✦双面戏曲",
@@ -2564,6 +2741,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "resonance_mandala_arc",
     "impactCrestKind": "starburst_8",
     "trajectory": "spiral_converge",
+    "showMode": "echo_rewind",
     "primaryHex": "#F0ABFC",
     "secondaryHex": "#C084FC",
     "calloutTag": "✦步频连踏",
@@ -2578,6 +2756,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "scissor_x_cleave",
     "impactCrestKind": "starburst_8",
     "trajectory": "low_skimmer",
+    "showMode": "barrage_stream",
     "primaryHex": "#5EEAD4",
     "secondaryHex": "#2DD4BF",
     "calloutTag": "✦满屏弹雨",
@@ -2592,6 +2771,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "low_skimmer",
+    "showMode": "guard_aegis",
     "primaryHex": "#E0F2FE",
     "secondaryHex": "#22D3EE",
     "calloutTag": "✦团子护卫",
@@ -2606,6 +2786,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "starburst_8",
     "trajectory": "twin_helix",
+    "showMode": "echo_rewind",
     "primaryHex": "#C4B5FD",
     "secondaryHex": "#8B5CF6",
     "calloutTag": "✦屏幕闪回",
@@ -2620,6 +2801,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "helix_echo_ribbons",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "high_arc",
+    "showMode": "echo_rewind",
     "primaryHex": "#E9D5FF",
     "secondaryHex": "#60A5FA",
     "calloutTag": "✦整点鸣钟",
@@ -2634,6 +2816,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "hex_shatter",
     "trajectory": "zig_bolt",
+    "showMode": "barrage_stream",
     "primaryHex": "#5EEAD4",
     "secondaryHex": "#2DD4BF",
     "calloutTag": "✦热汤迷音",
@@ -2648,6 +2831,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "crown_nova",
     "trajectory": "low_skimmer",
+    "showMode": "amp_empower",
     "primaryHex": "#FDBA74",
     "secondaryHex": "#EF4444",
     "calloutTag": "✦青轴连敲",
@@ -2662,6 +2846,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "glacial_spear_counter",
     "impactCrestKind": "sonic_ripples",
     "trajectory": "low_skimmer",
+    "showMode": "guard_aegis",
     "primaryHex": "#BAE6FD",
     "secondaryHex": "#818CF8",
     "calloutTag": "✦香辣连击",
@@ -2676,6 +2861,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "fan_card_barrage",
     "impactCrestKind": "hex_shatter",
     "trajectory": "low_skimmer",
+    "showMode": "barrage_stream",
     "primaryHex": "#5EEAD4",
     "secondaryHex": "#2DD4BF",
     "calloutTag": "✦聚光灯束",
@@ -2690,6 +2876,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "zig_volt_lightning",
     "impactCrestKind": "danmaku_firework",
     "trajectory": "twin_helix",
+    "showMode": "signature_drop",
     "primaryHex": "#FDE047",
     "secondaryHex": "#F59E0B",
     "calloutTag": "✦整点鸣钟",
@@ -2704,6 +2891,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "orbital_comet_drop",
     "impactCrestKind": "cross_slash_x",
     "trajectory": "twin_helix",
+    "showMode": "amp_empower",
     "primaryHex": "#FEF08A",
     "secondaryHex": "#F472B6",
     "calloutTag": "✦考卷飞刃",
@@ -2718,6 +2906,7 @@ export const CARD_VFX_CATALOG: Readonly<Record<string, CardSpecificVfxSpec>> = {
     "weaponSvgKind": "rapid_rail_stream",
     "impactCrestKind": "hex_shatter",
     "trajectory": "spiral_converge",
+    "showMode": "barrage_stream",
     "primaryHex": "#7DD3FC",
     "secondaryHex": "#38BDF8",
     "calloutTag": "✦彩虹声浪",
@@ -2735,167 +2924,167 @@ export function getCardVisualTupleKey(spec: CardSpecificVfxSpec): string {
 export function renderVfxPropSvg(propId: VfxPropId, c1: string, c2: string): string {
   switch (propId) {
     case 'shopping_cart':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M4 6h3l2.4 10h11l2.6-7H8.5" fill="none" stroke="#FFF9E6" stroke-width="1.8" stroke-linejoin="round"/><rect x="10.5" y="10" width="9" height="4.5" rx="1" fill="${c2}" stroke="${c1}" stroke-width="1"/><circle cx="11" cy="20.5" r="2" fill="#FDE047"/><circle cx="19" cy="20.5" r="2" fill="#FDE047"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M4 6h3l2.4 10h11l2.6-7H8.5" fill="none" stroke="#FFF9E6" stroke-width="1.8" stroke-linejoin="round"/><rect x="10.5" y="10" width="9" height="4.5" rx="1" fill="${c2}" stroke="${c1}" stroke-width="1"/><circle cx="11" cy="20.5" r="2" fill="#FDE047"/><circle cx="19" cy="20.5" r="2" fill="#FDE047"/></svg>`;
     case 'folding_fan':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M14 21L4 10A14 14 0 0 1 24 10Z" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><path d="M14 21L9 8M14 21V6M14 21L19 8" stroke="${c1}" stroke-width="1.2"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M14 21L4 10A14 14 0 0 1 24 10Z" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><path d="M14 21L9 8M14 21V6M14 21L19 8" stroke="${c1}" stroke-width="1.2"/></svg>`;
     case 'unicycle_alarm':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><circle cx="14" cy="18" r="6.2" fill="none" stroke="${c1}" stroke-width="2"/><path d="M14 18V7M10 7h8" stroke="#FFF9E6" stroke-width="1.8" stroke-linecap="round"/><polygon points="22,4 25,8 21,9" fill="#FB7185"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><circle cx="14" cy="18" r="6.2" fill="none" stroke="${c1}" stroke-width="2"/><path d="M14 18V7M10 7h8" stroke="#FFF9E6" stroke-width="1.8" stroke-linecap="round"/><polygon points="22,4 25,8 21,9" fill="#FB7185"/></svg>`;
     case 'gear_notebook':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="5" y="4" width="13" height="19" rx="2" fill="${c2}" stroke="#FFF9E6" stroke-width="1.4"/><line x1="8" y1="9" x2="15" y2="9" stroke="#FFF9E6" stroke-width="1.3"/><circle cx="20" cy="19" r="4" fill="${c1}" stroke="#0B1124" stroke-width="1.3"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="5" y="4" width="13" height="19" rx="2" fill="${c2}" stroke="#FFF9E6" stroke-width="1.4"/><line x1="8" y1="9" x2="15" y2="9" stroke="#FFF9E6" stroke-width="1.3"/><circle cx="20" cy="19" r="4" fill="${c1}" stroke="#0B1124" stroke-width="1.3"/></svg>`;
     case 'hourglass_wave':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M7 4h14M7 24h14M8.5 4l5.5 9 5.5-9M8.5 24l5.5-9 5.5 9" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5" stroke-linejoin="round"/><circle cx="14" cy="19" r="2" fill="${c1}"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M7 4h14M7 24h14M8.5 4l5.5 9 5.5-9M8.5 24l5.5-9 5.5 9" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5" stroke-linejoin="round"/><circle cx="14" cy="19" r="2" fill="${c1}"/></svg>`;
     case 'ed_filmstrip':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="3" y="6" width="22" height="16" rx="2" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><path d="M7 9v2M7 17v2M21 9v2M21 17v2" stroke="#0B1124" stroke-width="2"/><polygon points="12,11 18,14 12,17" fill="${c1}"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="3" y="6" width="22" height="16" rx="2" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><path d="M7 9v2M7 17v2M21 9v2M21 17v2" stroke="#0B1124" stroke-width="2"/><polygon points="12,11 18,14 12,17" fill="${c1}"/></svg>`;
     case 'glow_wardrobe':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="5" y="3" width="18" height="22" rx="2" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><line x1="14" y1="3" x2="14" y2="25" stroke="#FFF9E6" stroke-width="1.2"/><circle cx="11.5" cy="14" r="1.2" fill="#FDE047"/><circle cx="16.5" cy="14" r="1.2" fill="#FDE047"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="5" y="3" width="18" height="22" rx="2" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><line x1="14" y1="3" x2="14" y2="25" stroke="#FFF9E6" stroke-width="1.2"/><circle cx="11.5" cy="14" r="1.2" fill="#FDE047"/><circle cx="16.5" cy="14" r="1.2" fill="#FDE047"/></svg>`;
     case 'layer_moon':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M19 4.5A8.8 8.8 0 1 0 22.8 19A7.2 7.2 0 0 1 19 4.5Z" fill="${c1}" stroke="#FFF9E6" stroke-width="1.4"/><polygon points="20,6 21.5,9 24,9.5 21.5,11 20,14 18.5,11 16,9.5 18.5,9" fill="#FDE047"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M19 4.5A8.8 8.8 0 1 0 22.8 19A7.2 7.2 0 0 1 19 4.5Z" fill="${c1}" stroke="#FFF9E6" stroke-width="1.4"/><polygon points="20,6 21.5,9 24,9.5 21.5,11 20,14 18.5,11 16,9.5 18.5,9" fill="#FDE047"/></svg>`;
     case 'frost_badge':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M14 2V26M3.8 8L24.2 20M24.2 8L3.8 20" stroke="${c1}" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="14" r="3.4" fill="#FFF9E6" stroke="${c2}" stroke-width="1.4"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M14 2V26M3.8 8L24.2 20M24.2 8L3.8 20" stroke="${c1}" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="14" r="3.4" fill="#FFF9E6" stroke="${c2}" stroke-width="1.4"/></svg>`;
     case 'laugh_button':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="4" y="16" width="20" height="7" rx="2" fill="#334155" stroke="#FFF9E6" stroke-width="1.3"/><path d="M7 16V10a7 7 0 0 1 14 0v6Z" fill="#EF4444" stroke="#FFF9E6" stroke-width="1.4"/><path d="M10 11h8" stroke="#FEE2E2" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="4" y="16" width="20" height="7" rx="2" fill="#334155" stroke="#FFF9E6" stroke-width="1.3"/><path d="M7 16V10a7 7 0 0 1 14 0v6Z" fill="#EF4444" stroke="#FFF9E6" stroke-width="1.4"/><path d="M10 11h8" stroke="#FEE2E2" stroke-width="1.5" stroke-linecap="round"/></svg>`;
     case 'stage_spotlight':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><polygon points="14,4 25,23 3,23" fill="${c1}" fill-opacity="0.34" stroke="${c1}" stroke-width="1.5"/><circle cx="14" cy="5.5" r="3.2" fill="#FFF9E6" stroke="${c2}" stroke-width="1.3"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><polygon points="14,4 25,23 3,23" fill="${c1}" fill-opacity="0.34" stroke="${c1}" stroke-width="1.5"/><circle cx="14" cy="5.5" r="3.2" fill="#FFF9E6" stroke="${c2}" stroke-width="1.3"/></svg>`;
     case 'aqua_bottle':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="11" y="2.5" width="6" height="3" rx="1" fill="#FFF9E6"/><path d="M9 8L11.5 6H16.5L19 8V22.5A2 2 0 0 1 17 24.5H11A2 2 0 0 1 9 22.5Z" fill="${c2}" stroke="#FFF9E6" stroke-width="1.4"/><line x1="9.5" y1="14" x2="18.5" y2="14" stroke="${c1}" stroke-width="1.8"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="11" y="2.5" width="6" height="3" rx="1" fill="#FFF9E6"/><path d="M9 8L11.5 6H16.5L19 8V22.5A2 2 0 0 1 17 24.5H11A2 2 0 0 1 9 22.5Z" fill="${c2}" stroke="#FFF9E6" stroke-width="1.4"/><line x1="9.5" y1="14" x2="18.5" y2="14" stroke="${c1}" stroke-width="1.8"/></svg>`;
     case 'barber_scissors':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><line x1="6" y1="6" x2="21" y2="21" stroke="#FFF9E6" stroke-width="2" stroke-linecap="round"/><line x1="22" y1="6" x2="7" y2="21" stroke="${c1}" stroke-width="2" stroke-linecap="round"/><circle cx="7.5" cy="21" r="2.8" fill="none" stroke="${c2}" stroke-width="1.5"/><circle cx="20.5" cy="21" r="2.8" fill="none" stroke="${c2}" stroke-width="1.5"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><line x1="6" y1="6" x2="21" y2="21" stroke="#FFF9E6" stroke-width="2" stroke-linecap="round"/><line x1="22" y1="6" x2="7" y2="21" stroke="${c1}" stroke-width="2" stroke-linecap="round"/><circle cx="7.5" cy="21" r="2.8" fill="none" stroke="${c2}" stroke-width="1.5"/><circle cx="20.5" cy="21" r="2.8" fill="none" stroke="${c2}" stroke-width="1.5"/></svg>`;
     case 'sleep_cloud':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M7 20h14a4 4 0 0 0 .5-7.9A5.5 5.5 0 0 0 11 9.5 4.2 4.2 0 0 0 7 20Z" fill="${c2}" stroke="#FFF9E6" stroke-width="1.4"/><path d="M16 5h5l-4.5 4.5H22" fill="none" stroke="#FDE047" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M7 20h14a4 4 0 0 0 .5-7.9A5.5 5.5 0 0 0 11 9.5 4.2 4.2 0 0 0 7 20Z" fill="${c2}" stroke="#FFF9E6" stroke-width="1.4"/><path d="M16 5h5l-4.5 4.5H22" fill="none" stroke="#FDE047" stroke-width="1.6" stroke-linecap="round"/></svg>`;
     case 'mosaic_block':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="4" y="4" width="9" height="9" fill="${c1}"/><rect x="15" y="4" width="9" height="9" fill="${c2}"/><rect x="4" y="15" width="9" height="9" fill="#FFF9E6" fill-opacity="0.8"/><rect x="15" y="15" width="9" height="9" fill="${c1}" fill-opacity="0.7"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="4" y="4" width="9" height="9" fill="${c1}"/><rect x="15" y="4" width="9" height="9" fill="${c2}"/><rect x="4" y="15" width="9" height="9" fill="#FFF9E6" fill-opacity="0.8"/><rect x="15" y="15" width="9" height="9" fill="${c1}" fill-opacity="0.7"/></svg>`;
     case 'delivery_box':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="4" y="7" width="20" height="16" rx="2" fill="#F59E0B" stroke="#FFF9E6" stroke-width="1.5"/><path d="M4 12h20M11 7v5h6V7" fill="none" stroke="#FFF9E6" stroke-width="1.4"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="4" y="7" width="20" height="16" rx="2" fill="#F59E0B" stroke="#FFF9E6" stroke-width="1.5"/><path d="M4 12h20M11 7v5h6V7" fill="none" stroke="#FFF9E6" stroke-width="1.4"/></svg>`;
     case 'elevator_door':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="5" y="4" width="18" height="20" rx="2" fill="#1E293B" stroke="#FFF9E6" stroke-width="1.4"/><line x1="14" y1="9" x2="14" y2="24" stroke="${c1}" stroke-width="1.5"/><circle cx="14" cy="6.5" r="1.4" fill="#EF4444"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="5" y="4" width="18" height="20" rx="2" fill="#1E293B" stroke="#FFF9E6" stroke-width="1.4"/><line x1="14" y1="9" x2="14" y2="24" stroke="${c1}" stroke-width="1.5"/><circle cx="14" cy="6.5" r="1.4" fill="#EF4444"/></svg>`;
     case 'plush_pile':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><circle cx="14" cy="15" r="8.5" fill="#FEF08A" stroke="#78350F" stroke-width="1.5"/><rect x="6" y="15" width="16" height="4.5" rx="2" fill="#EA580C"/><circle cx="19" cy="6.5" r="2.8" fill="#F97316"/><path d="M21 5l2.5-1.5" stroke="#22C55E" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><circle cx="14" cy="15" r="8.5" fill="#FEF08A" stroke="#78350F" stroke-width="1.5"/><rect x="6" y="15" width="16" height="4.5" rx="2" fill="#EA580C"/><circle cx="19" cy="6.5" r="2.8" fill="#F97316"/><path d="M21 5l2.5-1.5" stroke="#22C55E" stroke-width="1.8" stroke-linecap="round"/></svg>`;
     case 'heart_popup':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M14 23.5S4.5 17.5 4.5 10.6A5 5 0 0 1 14 7.5a5 5 0 0 1 9.5 3.1C23.5 17.5 14 23.5 14 23.5Z" fill="#FB7185" stroke="#FFF9E6" stroke-width="1.5"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M14 23.5S4.5 17.5 4.5 10.6A5 5 0 0 1 14 7.5a5 5 0 0 1 9.5 3.1C23.5 17.5 14 23.5 14 23.5Z" fill="#FB7185" stroke="#FFF9E6" stroke-width="1.5"/></svg>`;
     case 'cut_404_frame':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="3" y="6" width="22" height="16" rx="2" fill="#1E1B4B" stroke="${c1}" stroke-width="1.6"/><line x1="7" y1="10" x2="21" y2="18" stroke="#F43F5E" stroke-width="2"/><line x1="21" y1="10" x2="7" y2="18" stroke="#FDE047" stroke-width="2"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="3" y="6" width="22" height="16" rx="2" fill="#1E1B4B" stroke="${c1}" stroke-width="1.6"/><line x1="7" y1="10" x2="21" y2="18" stroke="#F43F5E" stroke-width="2"/><line x1="21" y1="10" x2="7" y2="18" stroke="#FDE047" stroke-width="2"/></svg>`;
     case 'wax_contract':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="6" y="4" width="16" height="20" rx="2" fill="#FEF3C7" stroke="#B45309" stroke-width="1.5"/><line x1="9" y1="9" x2="19" y2="9" stroke="#78350F" stroke-width="1.4"/><circle cx="17" cy="18" r="3.4" fill="#DC2626" stroke="#FDE047" stroke-width="1"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="6" y="4" width="16" height="20" rx="2" fill="#FEF3C7" stroke="#B45309" stroke-width="1.5"/><line x1="9" y1="9" x2="19" y2="9" stroke="#78350F" stroke-width="1.4"/><circle cx="17" cy="18" r="3.4" fill="#DC2626" stroke="#FDE047" stroke-width="1"/></svg>`;
     case 'suitcase_tag':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="6" y="8" width="16" height="15" rx="2.5" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><path d="M10 8V5h8v3" fill="none" stroke="#FFF9E6" stroke-width="1.5"/><circle cx="10" cy="24" r="1.5" fill="${c1}"/><circle cx="18" cy="24" r="1.5" fill="${c1}"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="6" y="8" width="16" height="15" rx="2.5" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><path d="M10 8V5h8v3" fill="none" stroke="#FFF9E6" stroke-width="1.5"/><circle cx="10" cy="24" r="1.5" fill="${c1}"/><circle cx="18" cy="24" r="1.5" fill="${c1}"/></svg>`;
     case 'spider_alert':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><line x1="14" y1="1" x2="14" y2="10" stroke="#FFF9E6" stroke-width="1.2"/><circle cx="14" cy="13" r="4" fill="#1E1B4B" stroke="${c1}" stroke-width="1.4"/><path d="M10 12L5 9M10 14L4 15M18 12L23 9M18 14L24 15" stroke="${c1}" stroke-width="1.4"/><circle cx="22" cy="5.5" r="2.2" fill="#FACC15"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><line x1="14" y1="1" x2="14" y2="10" stroke="#FFF9E6" stroke-width="1.2"/><circle cx="14" cy="13" r="4" fill="#1E1B4B" stroke="${c1}" stroke-width="1.4"/><path d="M10 12L5 9M10 14L4 15M18 12L23 9M18 14L24 15" stroke="${c1}" stroke-width="1.4"/><circle cx="22" cy="5.5" r="2.2" fill="#FACC15"/></svg>`;
     case 'polaroid_album':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="5" y="4" width="18" height="20" rx="1.5" fill="#FFFBEB" stroke="${c2}" stroke-width="1.5"/><rect x="7.5" y="6.5" width="13" height="11" fill="${c2}"/><circle cx="14" cy="12" r="2.6" fill="#FDE047"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="5" y="4" width="18" height="20" rx="1.5" fill="#FFFBEB" stroke="${c2}" stroke-width="1.5"/><rect x="7.5" y="6.5" width="13" height="11" fill="${c2}"/><circle cx="14" cy="12" r="2.6" fill="#FDE047"/></svg>`;
     case 'soup_dove':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M5 14h18a8 8 0 0 1-16 0Z" fill="#FFF9E6" stroke="${c2}" stroke-width="1.4"/><path d="M10 10c0-2 2-2 2-4M14 10c0-2 2-2 2-4M18 10c0-2 2-2 2-4" fill="none" stroke="${c1}" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M5 14h18a8 8 0 0 1-16 0Z" fill="#FFF9E6" stroke="${c2}" stroke-width="1.4"/><path d="M10 10c0-2 2-2 2-4M14 10c0-2 2-2 2-4M18 10c0-2 2-2 2-4" fill="none" stroke="${c1}" stroke-width="1.5" stroke-linecap="round"/></svg>`;
     case 'cactus_glove':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="11" y="5" width="6" height="18" rx="3" fill="#22C55E" stroke="#FFF9E6" stroke-width="1.3"/><path d="M11 13H7V9M17 11h4V8" fill="none" stroke="#22C55E" stroke-width="3" stroke-linecap="round"/><circle cx="21" cy="7" r="2.6" fill="#EF4444"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="11" y="5" width="6" height="18" rx="3" fill="#22C55E" stroke="#FFF9E6" stroke-width="1.3"/><path d="M11 13H7V9M17 11h4V8" fill="none" stroke="#22C55E" stroke-width="3" stroke-linecap="round"/><circle cx="21" cy="7" r="2.6" fill="#EF4444"/></svg>`;
     case 'red_flag_sweat':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><line x1="7" y1="4" x2="7" y2="24" stroke="#FFF9E6" stroke-width="2" stroke-linecap="round"/><polygon points="8,5 23,9 8,14" fill="#EF4444" stroke="#FFF9E6" stroke-width="1.2"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><line x1="7" y1="4" x2="7" y2="24" stroke="#FFF9E6" stroke-width="2" stroke-linecap="round"/><polygon points="8,5 23,9 8,14" fill="#EF4444" stroke="#FFF9E6" stroke-width="1.2"/></svg>`;
     case 'walkie_talkie':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="8" y="9" width="12" height="15" rx="2.5" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><line x1="17" y1="3" x2="17" y2="9" stroke="#FFF9E6" stroke-width="2"/><rect x="10.5" y="12" width="7" height="4" fill="${c1}"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="8" y="9" width="12" height="15" rx="2.5" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><line x1="17" y1="3" x2="17" y2="9" stroke="#FFF9E6" stroke-width="2"/><rect x="10.5" y="12" width="7" height="4" fill="${c1}"/></svg>`;
     case 'devil_mic':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="10" y="7" width="8" height="11" rx="4" fill="#F43F5E" stroke="#FFF9E6" stroke-width="1.4"/><polygon points="9,8 6,3 11,6" fill="#FDE047"/><polygon points="19,8 22,3 17,6" fill="#FDE047"/><path d="M14 18v6M10 24h8" stroke="#FFF9E6" stroke-width="1.6"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="10" y="7" width="8" height="11" rx="4" fill="#F43F5E" stroke="#FFF9E6" stroke-width="1.4"/><polygon points="9,8 6,3 11,6" fill="#FDE047"/><polygon points="19,8 22,3 17,6" fill="#FDE047"/><path d="M14 18v6M10 24h8" stroke="#FFF9E6" stroke-width="1.6"/></svg>`;
     case 'volt_mic':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><polygon points="15,2 6,15 13,15 11,26 22,12 14,12" fill="${c1}" stroke="#FFF9E6" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><polygon points="15,2 6,15 13,15 11,26 22,12 14,12" fill="${c1}" stroke="#FFF9E6" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
     case 'spire_cards':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="5" y="6" width="11" height="16" rx="2" transform="rotate(-14 10 14)" fill="${c2}" stroke="#FFF9E6" stroke-width="1.3"/><rect x="12" y="6" width="11" height="16" rx="2" transform="rotate(12 17 14)" fill="${c1}" stroke="#FFF9E6" stroke-width="1.3"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="5" y="6" width="11" height="16" rx="2" transform="rotate(-14 10 14)" fill="${c2}" stroke="#FFF9E6" stroke-width="1.3"/><rect x="12" y="6" width="11" height="16" rx="2" transform="rotate(12 17 14)" fill="${c1}" stroke="#FFF9E6" stroke-width="1.3"/></svg>`;
     case 'magnifier_lens':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><circle cx="12" cy="12" r="6.5" fill="${c1}" fill-opacity="0.28" stroke="#FFF9E6" stroke-width="1.8"/><line x1="17" y1="17" x2="24" y2="24" stroke="${c2}" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><circle cx="12" cy="12" r="6.5" fill="${c1}" fill-opacity="0.28" stroke="#FFF9E6" stroke-width="1.8"/><line x1="17" y1="17" x2="24" y2="24" stroke="${c2}" stroke-width="2.6" stroke-linecap="round"/></svg>`;
     case 'topaz_gem':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><polygon points="14,3 24,11 19,24 9,24 4,11" fill="#F59E0B" stroke="#FFF9E6" stroke-width="1.5"/><polygon points="14,7 20,12 14,20 8,12" fill="#FEF08A"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><polygon points="14,3 24,11 19,24 9,24 4,11" fill="#F59E0B" stroke="#FFF9E6" stroke-width="1.5"/><polygon points="14,7 20,12 14,20 8,12" fill="#FEF08A"/></svg>`;
     case 'empty_cartridge':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M6 5h14l2 2v16H6Z" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><rect x="9" y="10" width="10" height="8" rx="1" fill="#0B1124" stroke="${c1}" stroke-width="1"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M6 5h14l2 2v16H6Z" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><rect x="9" y="10" width="10" height="8" rx="1" fill="#0B1124" stroke="${c1}" stroke-width="1"/></svg>`;
     case 'bedside_phone':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="7" y="3" width="14" height="22" rx="2.5" fill="#1E293B" stroke="#FFF9E6" stroke-width="1.5"/><rect x="9.5" y="6" width="9" height="14" fill="${c1}" fill-opacity="0.72"/><circle cx="14" cy="22.5" r="1.2" fill="#FFF9E6"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="7" y="3" width="14" height="22" rx="2.5" fill="#1E293B" stroke="#FFF9E6" stroke-width="1.5"/><rect x="9.5" y="6" width="9" height="14" fill="${c1}" fill-opacity="0.72"/><circle cx="14" cy="22.5" r="1.2" fill="#FFF9E6"/></svg>`;
     case 'thermo_map':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="11" y="3" width="6" height="15" rx="3" fill="#0F172A" stroke="#FFF9E6" stroke-width="1.4"/><circle cx="14" cy="20" r="4.5" fill="#EF4444" stroke="#FFF9E6" stroke-width="1.4"/><line x1="14" y1="8" x2="14" y2="20" stroke="#F87171" stroke-width="2.2"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="11" y="3" width="6" height="15" rx="3" fill="#0F172A" stroke="#FFF9E6" stroke-width="1.4"/><circle cx="14" cy="20" r="4.5" fill="#EF4444" stroke="#FFF9E6" stroke-width="1.4"/><line x1="14" y1="8" x2="14" y2="20" stroke="#F87171" stroke-width="2.2"/></svg>`;
     case 'gravity_boot':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M14 4v14M8 13l6 6 6-6M5 23h18" fill="none" stroke="${c1}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M14 4v14M8 13l6 6 6-6M5 23h18" fill="none" stroke="${c1}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     case 'zero_stamp':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><circle cx="14" cy="14" r="9" fill="#450A0A" stroke="#F87171" stroke-width="1.8" stroke-dasharray="3 2"/><text x="14" y="18" text-anchor="middle" font-size="11" font-weight="900" fill="#FCA5A5">0</text></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><circle cx="14" cy="14" r="9" fill="#450A0A" stroke="#F87171" stroke-width="1.8" stroke-dasharray="3 2"/><text x="14" y="18" text-anchor="middle" font-size="11" font-weight="900" fill="#FCA5A5">0</text></svg>`;
     case 'cape_mask':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M4 9c5 3 15 3 20 0l-2 9c-4 2-12 2-16 0Z" fill="${c2}" stroke="#FFF9E6" stroke-width="1.4"/><ellipse cx="10" cy="13" rx="2.5" ry="1.5" fill="#FFF9E6"/><ellipse cx="18" cy="13" rx="2.5" ry="1.5" fill="#FFF9E6"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M4 9c5 3 15 3 20 0l-2 9c-4 2-12 2-16 0Z" fill="${c2}" stroke="#FFF9E6" stroke-width="1.4"/><ellipse cx="10" cy="13" rx="2.5" ry="1.5" fill="#FFF9E6"/><ellipse cx="18" cy="13" rx="2.5" ry="1.5" fill="#FFF9E6"/></svg>`;
     case 'sealed_ballot':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="5" y="9" width="18" height="14" rx="2" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><rect x="9" y="5" width="10" height="4" fill="#FFF9E6"/><line x1="5" y1="16" x2="23" y2="16" stroke="#EF4444" stroke-width="2"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="5" y="9" width="18" height="14" rx="2" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><rect x="9" y="5" width="10" height="4" fill="#FFF9E6"/><line x1="5" y1="16" x2="23" y2="16" stroke="#EF4444" stroke-width="2"/></svg>`;
     case 'carrot_track':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><polygon points="8,10 21,6 15,23" fill="#FB923C" stroke="#FFF9E6" stroke-width="1.4"/><path d="M21 6l3-3M21 6l4 1" stroke="#22C55E" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><polygon points="8,10 21,6 15,23" fill="#FB923C" stroke="#FFF9E6" stroke-width="1.4"/><path d="M21 6l3-3M21 6l4 1" stroke="#22C55E" stroke-width="1.8" stroke-linecap="round"/></svg>`;
     case 'torn_calendar':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="5" y="5" width="18" height="18" rx="2" fill="#FFFBEB" stroke="${c2}" stroke-width="1.5"/><rect x="5" y="5" width="18" height="5" fill="#EF4444"/><path d="M9 14l4 4 6-6" fill="none" stroke="#EF4444" stroke-width="2" stroke-linecap="round"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="5" y="5" width="18" height="18" rx="2" fill="#FFFBEB" stroke="${c2}" stroke-width="1.5"/><rect x="5" y="5" width="18" height="5" fill="#EF4444"/><path d="M9 14l4 4 6-6" fill="none" stroke="#EF4444" stroke-width="2" stroke-linecap="round"/></svg>`;
     case 'headphone_wave':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M6 16v-2a8 8 0 0 1 16 0v2" fill="none" stroke="#FFF9E6" stroke-width="2"/><rect x="4" y="15" width="4.5" height="7" rx="2" fill="${c1}"/><rect x="19.5" y="15" width="4.5" height="7" rx="2" fill="${c2}"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M6 16v-2a8 8 0 0 1 16 0v2" fill="none" stroke="#FFF9E6" stroke-width="2"/><rect x="4" y="15" width="4.5" height="7" rx="2" fill="${c1}"/><rect x="19.5" y="15" width="4.5" height="7" rx="2" fill="${c2}"/></svg>`;
     case 'pedometer_shoe':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M5 17l4-7 5 3 8 2a2.5 2.5 0 0 1 2 2.5V20H5Z" fill="${c1}" stroke="#FFF9E6" stroke-width="1.5"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M5 17l4-7 5 3 8 2a2.5 2.5 0 0 1 2 2.5V20H5Z" fill="${c1}" stroke="#FFF9E6" stroke-width="1.5"/></svg>`;
     case 'yogurt_lid':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><ellipse cx="14" cy="10" rx="9" ry="4" fill="#FFF9E6" stroke="${c1}" stroke-width="1.5"/><path d="M6 11l2 12h12l2-12" fill="${c2}" stroke="#FFF9E6" stroke-width="1.4"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><ellipse cx="14" cy="10" rx="9" ry="4" fill="#FFF9E6" stroke="${c1}" stroke-width="1.5"/><path d="M6 11l2 12h12l2-12" fill="${c2}" stroke="#FFF9E6" stroke-width="1.4"/></svg>`;
     case 'streetlamp_bm':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><line x1="14" y1="8" x2="14" y2="25" stroke="#CBD5E1" stroke-width="2"/><circle cx="14" cy="6.5" r="4" fill="#FDE047" stroke="#FFF9E6" stroke-width="1.3"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><line x1="14" y1="8" x2="14" y2="25" stroke="#CBD5E1" stroke-width="2"/><circle cx="14" cy="6.5" r="4" fill="#FDE047" stroke="#FFF9E6" stroke-width="1.3"/></svg>`;
     case 'spicy_latiao':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="6" y="6" width="5" height="17" rx="2" transform="rotate(-10 8 14)" fill="#EF4444" stroke="#FDE047" stroke-width="1.2"/><rect x="15" y="5" width="5" height="17" rx="2" transform="rotate(14 17 14)" fill="#DC2626" stroke="#FFF9E6" stroke-width="1.2"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="6" y="6" width="5" height="17" rx="2" transform="rotate(-10 8 14)" fill="#EF4444" stroke="#FDE047" stroke-width="1.2"/><rect x="15" y="5" width="5" height="17" rx="2" transform="rotate(14 17 14)" fill="#DC2626" stroke="#FFF9E6" stroke-width="1.2"/></svg>`;
     case 'bow_badge':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><polygon points="4,8 14,14 4,20" fill="${c2}" stroke="#FFF9E6" stroke-width="1.3"/><polygon points="24,8 14,14 24,20" fill="${c1}" stroke="#FFF9E6" stroke-width="1.3"/><circle cx="14" cy="14" r="3" fill="#FFF9E6"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><polygon points="4,8 14,14 4,20" fill="${c2}" stroke="#FFF9E6" stroke-width="1.3"/><polygon points="24,8 14,14 24,20" fill="${c1}" stroke="#FFF9E6" stroke-width="1.3"/><circle cx="14" cy="14" r="3" fill="#FFF9E6"/></svg>`;
     case 'price_chart':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><polyline points="4,22 10,15 16,17 23,6" fill="none" stroke="#FB7185" stroke-width="2.4" stroke-linecap="round"/><polyline points="18,6 23,6 23,11" fill="none" stroke="#FDE047" stroke-width="2"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><polyline points="4,22 10,15 16,17 23,6" fill="none" stroke="#FB7185" stroke-width="2.4" stroke-linecap="round"/><polyline points="18,6 23,6 23,11" fill="none" stroke="#FDE047" stroke-width="2"/></svg>`;
     case 'vintage_radio':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="4" y="8" width="20" height="15" rx="2.5" fill="#78350F" stroke="#FDE68A" stroke-width="1.5"/><circle cx="10" cy="16" r="3.5" fill="#FDE047"/><line x1="16" y1="13" x2="21" y2="13" stroke="#FFF9E6" stroke-width="1.5"/><line x1="8" y1="8" x2="19" y2="3" stroke="#FFF9E6" stroke-width="1.5"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="4" y="8" width="20" height="15" rx="2.5" fill="#78350F" stroke="#FDE68A" stroke-width="1.5"/><circle cx="10" cy="16" r="3.5" fill="#FDE047"/><line x1="16" y1="13" x2="21" y2="13" stroke="#FFF9E6" stroke-width="1.5"/><line x1="8" y1="8" x2="19" y2="3" stroke="#FFF9E6" stroke-width="1.5"/></svg>`;
     case 'fryer_takeout':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M7 9h14l2 14H5Z" fill="#FBBF24" stroke="#FFF9E6" stroke-width="1.5"/><path d="M10 9V6h8v3" fill="none" stroke="#FFF9E6" stroke-width="1.5"/><circle cx="14" cy="16" r="2.8" fill="#EF4444"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M7 9h14l2 14H5Z" fill="#FBBF24" stroke="#FFF9E6" stroke-width="1.5"/><path d="M10 9V6h8v3" fill="none" stroke="#FFF9E6" stroke-width="1.5"/><circle cx="14" cy="16" r="2.8" fill="#EF4444"/></svg>`;
     case 'bass_podium':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><line x1="9" y1="22" x2="20" y2="5" stroke="#FFF9E6" stroke-width="2"/><ellipse cx="9" cy="20" rx="4.5" ry="3.5" fill="${c1}" stroke="#FFF9E6" stroke-width="1.3"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><line x1="9" y1="22" x2="20" y2="5" stroke="#FFF9E6" stroke-width="2"/><ellipse cx="9" cy="20" rx="4.5" ry="3.5" fill="${c1}" stroke="#FFF9E6" stroke-width="1.3"/></svg>`;
     case 'hotel_keycard':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="3" y="7" width="22" height="14" rx="2" fill="${c1}" stroke="#FFF9E6" stroke-width="1.5"/><rect x="3" y="10" width="22" height="3.5" fill="#0F172A"/><rect x="6" y="16" width="6" height="2.5" fill="#FDE047"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="3" y="7" width="22" height="14" rx="2" fill="${c1}" stroke="#FFF9E6" stroke-width="1.5"/><rect x="3" y="10" width="22" height="3.5" fill="#0F172A"/><rect x="6" y="16" width="6" height="2.5" fill="#FDE047"/></svg>`;
     case 'quill_mask':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M22 4C14 5 8 12 6 23l3-3c3-2 9-4 13-16Z" fill="${c1}" stroke="#FFF9E6" stroke-width="1.4"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M22 4C14 5 8 12 6 23l3-3c3-2 9-4 13-16Z" fill="${c1}" stroke="#FFF9E6" stroke-width="1.4"/></svg>`;
     case 'sauce_jar':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="8" y="4" width="12" height="3.5" rx="1" fill="#FDE047"/><rect x="7" y="8" width="14" height="15" rx="3" fill="#B91C1C" stroke="#FFF9E6" stroke-width="1.4"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="8" y="4" width="12" height="3.5" rx="1" fill="#FDE047"/><rect x="7" y="8" width="14" height="15" rx="3" fill="#B91C1C" stroke="#FFF9E6" stroke-width="1.4"/></svg>`;
     case 'ban_sign':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><circle cx="14" cy="14" r="9.5" fill="#450A0A" stroke="#EF4444" stroke-width="2"/><line x1="7.5" y1="7.5" x2="20.5" y2="20.5" stroke="#EF4444" stroke-width="2.4"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><circle cx="14" cy="14" r="9.5" fill="#450A0A" stroke="#EF4444" stroke-width="2"/><line x1="7.5" y1="7.5" x2="20.5" y2="20.5" stroke="#EF4444" stroke-width="2.4"/></svg>`;
     case 'coin_mountain':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><circle cx="10" cy="18" r="5" fill="#FACC15" stroke="#FFF9E6" stroke-width="1.3"/><circle cx="18" cy="18" r="5" fill="#F59E0B" stroke="#FFF9E6" stroke-width="1.3"/><circle cx="14" cy="10" r="5" fill="#FDE047" stroke="#FFF9E6" stroke-width="1.4"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><circle cx="10" cy="18" r="5" fill="#FACC15" stroke="#FFF9E6" stroke-width="1.3"/><circle cx="18" cy="18" r="5" fill="#F59E0B" stroke="#FFF9E6" stroke-width="1.3"/><circle cx="14" cy="10" r="5" fill="#FDE047" stroke="#FFF9E6" stroke-width="1.4"/></svg>`;
     case 'shield_check':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M14 3L23 7V14C23 20 14 25 14 25C14 25 5 20 5 14V7Z" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><polyline points="10,14 13,17 19,11" fill="none" stroke="#FFF9E6" stroke-width="2" stroke-linecap="round"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M14 3L23 7V14C23 20 14 25 14 25C14 25 5 20 5 14V7Z" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><polyline points="10,14 13,17 19,11" fill="none" stroke="#FFF9E6" stroke-width="2" stroke-linecap="round"/></svg>`;
     case 'feather_scroll':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="6" y="4" width="14" height="19" rx="2" fill="#FEF3C7" stroke="${c2}" stroke-width="1.4"/><line x1="21" y1="6" x2="13" y2="17" stroke="${c1}" stroke-width="2" stroke-linecap="round"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="6" y="4" width="14" height="19" rx="2" fill="#FEF3C7" stroke="${c2}" stroke-width="1.4"/><line x1="21" y1="6" x2="13" y2="17" stroke="${c1}" stroke-width="2" stroke-linecap="round"/></svg>`;
     case 'tarot_stars':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="7" y="3" width="14" height="22" rx="2" fill="#1E1B4B" stroke="#FDE047" stroke-width="1.5"/><polygon points="14,8 15.8,12.5 20.5,13 17,16 18,20.5 14,18 10,20.5 11,16 7.5,13 12.2,12.5" fill="#FDE047"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="7" y="3" width="14" height="22" rx="2" fill="#1E1B4B" stroke="#FDE047" stroke-width="1.5"/><polygon points="14,8 15.8,12.5 20.5,13 17,16 18,20.5 14,18 10,20.5 11,16 7.5,13 12.2,12.5" fill="#FDE047"/></svg>`;
     case 'dumpling_dip':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M6 17a8 8 0 0 1 16 0Z" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.4"/><circle cx="9" cy="21" r="2.5" fill="#1E293B"/><circle cx="19" cy="21" r="2.5" fill="#EF4444"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M6 17a8 8 0 0 1 16 0Z" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.4"/><circle cx="9" cy="21" r="2.5" fill="#1E293B"/><circle cx="19" cy="21" r="2.5" fill="#EF4444"/></svg>`;
     case 'blue_keycaps':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="4" y="6" width="20" height="16" rx="3" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><rect x="8" y="9" width="12" height="8" rx="1.5" fill="${c1}"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="4" y="6" width="20" height="16" rx="3" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><rect x="8" y="9" width="12" height="8" rx="1.5" fill="${c1}"/></svg>`;
     case 'alchemy_pot':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><circle cx="14" cy="17" r="7.5" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><rect x="10" y="7" width="8" height="3" rx="1" fill="#FFF9E6"/><circle cx="12" cy="4.5" r="1.5" fill="${c1}"/><circle cx="17" cy="5.5" r="1.8" fill="#FDE047"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><circle cx="14" cy="17" r="7.5" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><rect x="10" y="7" width="8" height="3" rx="1" fill="#FFF9E6"/><circle cx="12" cy="4.5" r="1.5" fill="${c1}"/><circle cx="17" cy="5.5" r="1.8" fill="#FDE047"/></svg>`;
     case 'beef_greatsword':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><polygon points="23,4 19,14 9,20 7,18 13,8" fill="#92400E" stroke="#FDE047" stroke-width="1.5"/><line x1="6" y1="16" x2="12" y2="22" stroke="#FFF9E6" stroke-width="2.2"/><line x1="4" y1="24" x2="9" y2="19" stroke="#FDE047" stroke-width="2.2"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><polygon points="23,4 19,14 9,20 7,18 13,8" fill="#92400E" stroke="#FDE047" stroke-width="1.5"/><line x1="6" y1="16" x2="12" y2="22" stroke="#FFF9E6" stroke-width="2.2"/><line x1="4" y1="24" x2="9" y2="19" stroke="#FDE047" stroke-width="2.2"/></svg>`;
     case 'hotpot_cart':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><circle cx="14" cy="14" r="9.5" fill="#1E293B" stroke="#FFF9E6" stroke-width="1.5"/><path d="M14 4.5A9.5 9.5 0 0 1 14 23.5Z" fill="#EF4444"/><path d="M14 4.5A9.5 9.5 0 0 0 14 23.5Z" fill="#FEF3C7"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><circle cx="14" cy="14" r="9.5" fill="#1E293B" stroke="#FFF9E6" stroke-width="1.5"/><path d="M14 4.5A9.5 9.5 0 0 1 14 23.5Z" fill="#EF4444"/><path d="M14 4.5A9.5 9.5 0 0 0 14 23.5Z" fill="#FEF3C7"/></svg>`;
     case 'd20_dice':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><polygon points="14,3 24,9 24,19 14,25 4,19 4,9" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><polygon points="14,5 21,18 7,18" fill="none" stroke="${c1}" stroke-width="1.3"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><polygon points="14,3 24,9 24,19 14,25 4,19 4,9" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><polygon points="14,5 21,18 7,18" fill="none" stroke="${c1}" stroke-width="1.3"/></svg>`;
     case 'lotus_alien':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><circle cx="14" cy="14" r="7.5" fill="#A7F3D0" stroke="#059669" stroke-width="1.5"/><circle cx="11" cy="12.5" r="1.4" fill="#064E3B"/><circle cx="17" cy="12.5" r="1.4" fill="#064E3B"/><circle cx="14" cy="17" r="1.4" fill="#064E3B"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><circle cx="14" cy="14" r="7.5" fill="#A7F3D0" stroke="#059669" stroke-width="1.5"/><circle cx="11" cy="12.5" r="1.4" fill="#064E3B"/><circle cx="17" cy="12.5" r="1.4" fill="#064E3B"/><circle cx="14" cy="17" r="1.4" fill="#064E3B"/></svg>`;
     case 'puffed_chips':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M7 5c5 2 9 2 14 0l1 18c-5-2-11-2-16 0Z" fill="#FB923C" stroke="#FFF9E6" stroke-width="1.5"/><circle cx="14" cy="14" r="3.5" fill="#FDE047"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M7 5c5 2 9 2 14 0l1 18c-5-2-11-2-16 0Z" fill="#FB923C" stroke="#FFF9E6" stroke-width="1.5"/><circle cx="14" cy="14" r="3.5" fill="#FDE047"/></svg>`;
     case 'stone_tower':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="9" y="5" width="10" height="5" fill="#64748B" stroke="#FFF9E6" stroke-width="1.2"/><rect x="7" y="11" width="14" height="5" fill="#475569" stroke="#FFF9E6" stroke-width="1.2"/><rect x="5" y="17" width="18" height="6" fill="#334155" stroke="#FFF9E6" stroke-width="1.2"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="9" y="5" width="10" height="5" fill="#64748B" stroke="#FFF9E6" stroke-width="1.2"/><rect x="7" y="11" width="14" height="5" fill="#475569" stroke="#FFF9E6" stroke-width="1.2"/><rect x="5" y="17" width="18" height="6" fill="#334155" stroke="#FFF9E6" stroke-width="1.2"/></svg>`;
     case 'steamer_bun':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="5" y="14" width="18" height="9" rx="2" fill="#D97706" stroke="#FFF9E6" stroke-width="1.4"/><circle cx="14" cy="11" r="5" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.2"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="5" y="14" width="18" height="9" rx="2" fill="#D97706" stroke="#FFF9E6" stroke-width="1.4"/><circle cx="14" cy="11" r="5" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.2"/></svg>`;
     case 'egg_tart':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><ellipse cx="14" cy="15" rx="9.5" ry="6" fill="#D97706" stroke="#FFF9E6" stroke-width="1.4"/><ellipse cx="14" cy="14" rx="6.5" ry="3.8" fill="#FDE047"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><ellipse cx="14" cy="15" rx="9.5" ry="6" fill="#D97706" stroke="#FFF9E6" stroke-width="1.4"/><ellipse cx="14" cy="14" rx="6.5" ry="3.8" fill="#FDE047"/></svg>`;
     case 'hk_taxi':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M4 15l3-5h12l4 5v5H4Z" fill="#DC2626" stroke="#FFF9E6" stroke-width="1.4"/><rect x="11" y="7" width="5" height="3" fill="#FFF9E6"/><circle cx="9" cy="21" r="2.2" fill="#0F172A" stroke="#FFF9E6" stroke-width="1.1"/><circle cx="19" cy="21" r="2.2" fill="#0F172A" stroke="#FFF9E6" stroke-width="1.1"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M4 15l3-5h12l4 5v5H4Z" fill="#DC2626" stroke="#FFF9E6" stroke-width="1.4"/><rect x="11" y="7" width="5" height="3" fill="#FFF9E6"/><circle cx="9" cy="21" r="2.2" fill="#0F172A" stroke="#FFF9E6" stroke-width="1.1"/><circle cx="19" cy="21" r="2.2" fill="#0F172A" stroke="#FFF9E6" stroke-width="1.1"/></svg>`;
     case 'twin_bell_clock':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><circle cx="14" cy="15" r="8" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><path d="M14 10v5l3 2M6 6l3 2.5M22 6l-3 2.5" fill="none" stroke="#FDE047" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><circle cx="14" cy="15" r="8" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><path d="M14 10v5l3 2M6 6l3 2.5M22 6l-3 2.5" fill="none" stroke="#FDE047" stroke-width="1.8" stroke-linecap="round"/></svg>`;
     case 'green_owl':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><circle cx="14" cy="15" r="8.5" fill="#22C55E" stroke="#FFF9E6" stroke-width="1.4"/><circle cx="10.5" cy="13" r="2.4" fill="#FFF"/><circle cx="17.5" cy="13" r="2.4" fill="#FFF"/><circle cx="10.5" cy="13" r="1" fill="#0F172A"/><circle cx="17.5" cy="13" r="1" fill="#0F172A"/><polygon points="14,15 16,17.5 12,17.5" fill="#FACC15"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><circle cx="14" cy="15" r="8.5" fill="#22C55E" stroke="#FFF9E6" stroke-width="1.4"/><circle cx="10.5" cy="13" r="2.4" fill="#FFF"/><circle cx="17.5" cy="13" r="2.4" fill="#FFF"/><circle cx="10.5" cy="13" r="1" fill="#0F172A"/><circle cx="17.5" cy="13" r="1" fill="#0F172A"/><polygon points="14,15 16,17.5 12,17.5" fill="#FACC15"/></svg>`;
     case 'rotary_phone':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M6 10c4-4 12-4 16 0" fill="none" stroke="#FEF3C7" stroke-width="3.2" stroke-linecap="round"/><rect x="7" y="13" width="14" height="10" rx="2.5" fill="#FDE68A" stroke="#B45309" stroke-width="1.4"/><circle cx="14" cy="18" r="2.8" fill="#FFF"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M6 10c4-4 12-4 16 0" fill="none" stroke="#FEF3C7" stroke-width="3.2" stroke-linecap="round"/><rect x="7" y="13" width="14" height="10" rx="2.5" fill="#FDE68A" stroke="#B45309" stroke-width="1.4"/><circle cx="14" cy="18" r="2.8" fill="#FFF"/></svg>`;
     case 'opera_masks':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><circle cx="10" cy="14" r="6" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.4"/><circle cx="18" cy="14" r="6" fill="#0F172A" stroke="#FFF9E6" stroke-width="1.4"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><circle cx="10" cy="14" r="6" fill="#F8FAFC" stroke="#0F172A" stroke-width="1.4"/><circle cx="18" cy="14" r="6" fill="#0F172A" stroke="#FFF9E6" stroke-width="1.4"/></svg>`;
     case 'rainbow_voice_mic':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="10" y="4" width="8" height="12" rx="4" fill="${c1}" stroke="#FFF9E6" stroke-width="1.5"/><path d="M6 12a8 8 0 0 0 16 0M14 20v5" fill="none" stroke="#FDE047" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="10" y="4" width="8" height="12" rx="4" fill="${c1}" stroke="#FFF9E6" stroke-width="1.5"/><path d="M6 12a8 8 0 0 0 16 0M14 20v5" fill="none" stroke="#FDE047" stroke-width="1.8" stroke-linecap="round"/></svg>`;
     case 'coffee_cup':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="6" y="10" width="12" height="12" rx="2.2" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><path d="M18 12h3a2.2 2.2 0 0 1 0 4.5h-3" fill="none" stroke="#FFF9E6" stroke-width="1.5"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="6" y="10" width="12" height="12" rx="2.2" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><path d="M18 12h3a2.2 2.2 0 0 1 0 4.5h-3" fill="none" stroke="#FFF9E6" stroke-width="1.5"/></svg>`;
     case 'firework_burst':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M14 2L16.8 11.2L26 14L16.8 16.8L14 26L11.2 16.8L2 14L11.2 11.2Z" fill="${c1}" stroke="#FFF9E6" stroke-width="1.4"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M14 2L16.8 11.2L26 14L16.8 16.8L14 26L11.2 16.8L2 14L11.2 11.2Z" fill="${c1}" stroke="#FFF9E6" stroke-width="1.4"/></svg>`;
     case 'game_pad':
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><rect x="3" y="8" width="22" height="12" rx="6" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><path d="M9 11v6M6 14h6" stroke="#FFF9E6" stroke-width="1.8"/><circle cx="19" cy="13" r="1.4" fill="#FDE047"/><circle cx="21" cy="16" r="1.4" fill="${c1}"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><rect x="3" y="8" width="22" height="12" rx="6" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><path d="M9 11v6M6 14h6" stroke="#FFF9E6" stroke-width="1.8"/><circle cx="19" cy="13" r="1.4" fill="#FDE047"/><circle cx="21" cy="16" r="1.4" fill="${c1}"/></svg>`;
     case 'danmaku_cloud':
     default:
-      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg"><path d="M4 7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H11l-5 4v-4H7a3 3 0 0 1-3-3Z" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><line x1="8" y1="10" x2="20" y2="10" stroke="#FFF9E6" stroke-width="1.6" stroke-linecap="round"/><line x1="8" y1="14" x2="15" y2="14" stroke="${c1}" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+      return `<svg viewBox="0 0 28 28" class="v5-vfx-motif-svg" shape-rendering="crispEdges"><path d="M4 7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H11l-5 4v-4H7a3 3 0 0 1-3-3Z" fill="${c2}" stroke="#FFF9E6" stroke-width="1.5"/><line x1="8" y1="10" x2="20" y2="10" stroke="#FFF9E6" stroke-width="1.6" stroke-linecap="round"/><line x1="8" y1="14" x2="15" y2="14" stroke="${c1}" stroke-width="1.6" stroke-linecap="round"/></svg>`;
   }
 }

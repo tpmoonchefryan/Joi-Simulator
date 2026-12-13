@@ -1096,6 +1096,9 @@ export function renderS3BattleScreen(params: {
                 <div class="v5-s3-fb-dm" data-s3-fb-dm-2></div>
               </div>
             </div>
+            <div class="v5-s3-fb-progress" aria-hidden="true">
+              <div class="v5-s3-fb-progress-fill" data-s3-fb-bar></div>
+            </div>
           </div>
         </div>
       </div>

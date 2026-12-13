@@ -123,6 +123,7 @@ interface S3DomRefs {
   fbTitle: HTMLElement | null;
   fbQuote: HTMLElement | null;
   fbDms: [HTMLElement | null, HTMLElement | null, HTMLElement | null];
+  fbBar: HTMLElement | null;
   victoryToast: HTMLElement | null;
   victorySub: HTMLElement | null;
   vicDmg: HTMLElement | null;
@@ -612,6 +613,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         stageHost.querySelector('[data-s3-fb-dm-1]'),
         stageHost.querySelector('[data-s3-fb-dm-2]'),
       ],
+      fbBar: stageHost.querySelector('[data-s3-fb-bar]'),
       victoryToast: stageHost.querySelector('[data-v5-victory-toast]'),
       victorySub: stageHost.querySelector('[data-s3-victory-sub]'),
       vicDmg: stageHost.querySelector('[data-s3-vic-dmg]'),
@@ -790,8 +792,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   }
 
   function getSpeedFactor(): number {
-    if (profile.settings.reducedMotion) return 0.35;
-    return speed === 2 ? 0.5 : 1;
+    if (profile.settings.reducedMotion) return 0.30;
+    return speed === 2 ? 0.46 : 1;
   }
 
   function scheduleS3Next(delayMs: number): void {
@@ -843,7 +845,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         }
         setS3ZxPose('battle_idle');
         setS3BossPose('idle');
-        delayMs = Math.round(160 * f);
+        delayMs = Math.round(360 * f);
         break;
       }
       case 'slot_start': {
@@ -886,7 +888,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         if (slotCard) {
           s3Refs?.vfxCtrl?.playSlotCast(slotCard, activeIdx, f);
         }
-        delayMs = Math.round(135 * f);
+        delayMs = Math.round(540 * f);
         break;
       }
       case 'boss1_suppress': {
@@ -897,7 +899,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           s3Refs.warnLine.classList.remove('is-blocked');
         }
         s3Refs?.vfxCtrl?.playBossDisruption(game.currentBoss.bossId, 'suppress', 0, f);
-        delayMs = Math.round(160 * f);
+        delayMs = Math.round(520 * f);
         break;
       }
       case 'main_attack': {
@@ -916,7 +918,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           s3Refs?.vfxCtrl?.playMainAttack(card, ev.dmg, ev.highlight, ev.suppressed, f);
         }
         popS3Damage(ev.dmg, l2);
-        delayMs = Math.round(240 * f);
+        delayMs = Math.round(820 * f);
         break;
       }
       case 'armor_shatter': {
@@ -928,7 +930,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         }
         s3Refs?.vfxCtrl?.playArmorShatter(f);
         popS3Damage(0, 'l2-high');
-        delayMs = Math.round(210 * f);
+        delayMs = Math.round(620 * f);
         break;
       }
       case 'danmaku_burst': {
@@ -945,7 +947,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
             }
           });
         }
-        delayMs = Math.round(110 * f);
+        delayMs = Math.round(240 * f);
         break;
       }
       case 'barrage_hit': {
@@ -960,7 +962,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           s3Refs?.vfxCtrl?.playBarrageVolley(bCard, ev.hitsCount, ev.totalDmg, Boolean(ev.fromDevice02), f);
         }
         popS3Damage(ev.totalDmg, ev.fromDevice02 ? 'l2-dev_02' : 'l1-barrage');
-        delayMs = Math.round(230 * f);
+        delayMs = Math.round(640 * f);
         break;
       }
       case 'mood_shift': {
@@ -968,7 +970,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         if (s3Refs?.moodLeds) s3Refs.moodLeds.dataset.mood = ev.mood;
         if (s3Refs?.comboEl) s3Refs.comboEl.textContent = `×${ev.combo.toFixed(2)}`;
         if (s3Refs?.carryEl) s3Refs.carryEl.textContent = `${ev.carryDmg}`;
-        delayMs = Math.round(90 * f);
+        delayMs = Math.round(200 * f);
         break;
       }
       case 'shield_change': {
@@ -977,7 +979,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         if (s3Refs?.shieldsEl) s3Refs.shieldsEl.textContent = String(ev.shieldsAfter);
         if (s3Refs?.vfxLayer) s3Refs.vfxLayer.dataset.v5Vfx = 'l1-guard';
         s3Refs?.vfxCtrl?.updateShieldOrbit(ev.shieldsAfter, f);
-        delayMs = Math.round(150 * f);
+        delayMs = Math.round(440 * f);
         break;
       }
       case 'guard_pierce': {
@@ -988,7 +990,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         updateS3Hp(ev.bossHpAfter);
         s3Refs?.vfxCtrl?.playGuardAttack(gCard, 'pierce', 1, ev.dmg, f);
         popS3Damage(ev.dmg, 'l1-guard');
-        delayMs = Math.round(190 * f);
+        delayMs = Math.round(600 * f);
         break;
       }
       case 'guard_burst': {
@@ -1002,7 +1004,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         s3Refs?.vfxCtrl?.updateShieldOrbit(ev.shieldsAfter, f);
         s3Refs?.vfxCtrl?.playGuardAttack(gCard, 'burst', ev.consumedStacks, ev.burstDmg + ev.deviceDmg, f);
         popS3Damage(ev.burstDmg + ev.deviceDmg, 'l2-story_20');
-        delayMs = Math.round(250 * f);
+        delayMs = Math.round(840 * f);
         break;
       }
       case 'echo_retrigger': {
@@ -1019,7 +1021,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           s3Refs?.vfxCtrl?.playEchoRetrigger(srcCard, tgtCard, tIdx, ev.dmg, false, f);
         }
         popS3Damage(ev.dmg, 'l1-echo');
-        delayMs = Math.round(220 * f);
+        delayMs = Math.round(700 * f);
         break;
       }
       case 'echo_finisher': {
@@ -1032,7 +1034,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           s3Refs?.vfxCtrl?.playEchoRetrigger(srcCard, srcCard, 5, ev.dmg, true, f);
         }
         popS3Damage(ev.dmg, 'l2-story_15');
-        delayMs = Math.round(250 * f);
+        delayMs = Math.round(860 * f);
         break;
       }
       case 'boss_warning': {
@@ -1044,7 +1046,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           s3Refs.warnLine.classList.remove('is-blocked');
         }
         s3Refs?.vfxCtrl?.playBossDisruption(ev.bossId, 'warning', 0, f);
-        delayMs = Math.round(190 * f);
+        delayMs = Math.round(560 * f);
         break;
       }
       case 'boss_shield_block': {
@@ -1061,7 +1063,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         s3Refs?.vfxCtrl?.updateShieldOrbit(ev.shieldsAfter, f);
         s3Refs?.vfxCtrl?.playBossDisruption(ev.bossId, 'blocked', ev.reflectDmg, f);
         if (ev.reflectDmg > 0) popS3Damage(ev.reflectDmg, 'l2-story_19');
-        delayMs = Math.round(220 * f);
+        delayMs = Math.round(640 * f);
         break;
       }
       case 'boss_disruption_hit': {
@@ -1074,7 +1076,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           s3Refs.warnLine.classList.remove('is-blocked');
         }
         s3Refs?.vfxCtrl?.playBossDisruption(ev.bossId, 'hit', 0, f);
-        delayMs = Math.round(210 * f);
+        delayMs = Math.round(580 * f);
         break;
       }
       case 'flashback_cutin': {
@@ -1112,12 +1114,18 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         s3Refs.fbOverlay.dataset.v5FlashbackActive = 'true';
         s3Refs.fbOverlay.setAttribute('aria-hidden', 'false');
 
-        const holdMs = profile.settings.reducedMotion ? 240 : speed === 2 ? 420 : 760;
+        const holdMs = profile.settings.reducedMotion ? 900 : speed === 2 ? 1350 : 2600;
+        if (s3Refs.fbBar && !profile.settings.reducedMotion && typeof s3Refs.fbBar.animate === 'function') {
+          s3Refs.fbBar.animate(
+            [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }],
+            { duration: holdMs, easing: 'linear' }
+          );
+        }
         if (cutinTimerId !== null) window.clearTimeout(cutinTimerId);
         cutinTimerId = window.setTimeout(() => {
           cutinTimerId = null;
           hideS3Cutin();
-          scheduleS3Next(Math.round(90 * getSpeedFactor()));
+          scheduleS3Next(Math.round(220 * getSpeedFactor()));
         }, holdMs);
         return;
       }
@@ -1128,7 +1136,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
             if (p) p.dataset.active = 'false';
           });
         }
-        delayMs = Math.round(180 * f);
+        delayMs = Math.round(360 * f);
         break;
       }
       case 'battle_end': {
@@ -1164,7 +1172,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     });
     s3Refs = bindS3DomRefs();
     preloadS3Images();
-    scheduleS3Next(120);
+    scheduleS3Next(profile.settings.reducedMotion ? 120 : 940);
   }
 
   function applyOrderedReorderWithFlip(selector: string, srcIdx: number, dstIdx: number): void {

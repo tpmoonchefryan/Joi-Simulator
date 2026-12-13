@@ -8,11 +8,19 @@ import {
   type CardSpecificVfxSpec,
   type ImpactCrestKind,
   type VfxPropId,
+  type VfxShowMode,
   type VfxTrajectoryKind,
   type WeaponSvgKind,
 } from './v5CardVfxCatalog.ts';
 
-export type { CardSpecificVfxSpec, ImpactCrestKind, VfxPropId, VfxTrajectoryKind, WeaponSvgKind };
+export type {
+  CardSpecificVfxSpec,
+  ImpactCrestKind,
+  VfxPropId,
+  VfxShowMode,
+  VfxTrajectoryKind,
+  WeaponSvgKind,
+};
 
 export interface CardVfxProfile {
   cardId: string;
@@ -23,6 +31,7 @@ export interface CardVfxProfile {
   pattern: WeaponSvgKind;
   impactCrest: ImpactCrestKind;
   trajectory: VfxTrajectoryKind;
+  showMode: VfxShowMode;
   calloutTag: string;
   projectileCount: number;
   arcBendPx: number;
@@ -39,6 +48,7 @@ const FALLBACK_SPEC: CardSpecificVfxSpec = {
   weaponSvgKind: 'rapid_rail_stream',
   impactCrestKind: 'starburst_8',
   trajectory: 'high_arc',
+  showMode: 'barrage_stream',
   primaryHex: '#67E8F9',
   secondaryHex: '#22D3EE',
   calloutTag: '✦回忆连击',
@@ -60,6 +70,7 @@ export function getCardVfxProfile(card: BattleCardDef): CardVfxProfile {
     pattern: spec.weaponSvgKind,
     impactCrest: spec.impactCrestKind,
     trajectory: spec.trajectory,
+    showMode: spec.showMode,
     calloutTag: spec.calloutTag,
     projectileCount: spec.projectileCount,
     arcBendPx: spec.arcBendPx,
@@ -254,12 +265,21 @@ export function createS3VfxController(
     <div class="v5-vfx-stage-flare" data-vfx-flare></div>
     ${renderArenaWeaponSvgScaffold()}
     <div class="v5-vfx-cast-holo" data-vfx-holo>
-      <img class="v5-pixel-svg v5-vfx-holo-art" data-vfx-holo-img src="" alt="" decoding="async" />
       <div class="v5-vfx-holo-callout" data-vfx-holo-callout></div>
+      <img class="v5-pixel-svg v5-vfx-holo-art" data-vfx-holo-img src="" alt="" decoding="async" />
       <div class="v5-vfx-holo-meta">
         <span class="v5-vfx-holo-motif" data-vfx-holo-motif></span>
         <span class="v5-vfx-holo-name" data-vfx-holo-name></span>
       </div>
+      <div class="v5-vfx-holo-effect" data-vfx-holo-effect></div>
+    </div>
+    <div class="v5-vfx-construct" data-vfx-construct data-mode="">
+      <div class="v5-vfx-construct-aura" aria-hidden="true"></div>
+      <div class="v5-vfx-construct-frame">
+        <span class="v5-vfx-construct-prop" data-vfx-construct-prop></span>
+        <span class="v5-vfx-construct-subprop" data-vfx-construct-subprop></span>
+      </div>
+      <div class="v5-vfx-construct-tag" data-vfx-construct-tag></div>
     </div>
     <div class="v5-vfx-shield-orbit" data-vfx-shields>
       ${[0, 1, 2, 3, 4].map((i) => `<span class="v5-vfx-shield-pip p${i}" data-shield-pip="${i}">${renderPixelBottleShieldPipSvg()}</span>`).join('')}
@@ -291,6 +311,11 @@ export function createS3VfxController(
   const holoCallout = vfxLayer.querySelector<HTMLElement>('[data-vfx-holo-callout]');
   const holoMotif = vfxLayer.querySelector<HTMLElement>('[data-vfx-holo-motif]');
   const holoName = vfxLayer.querySelector<HTMLElement>('[data-vfx-holo-name]');
+  const holoEffect = vfxLayer.querySelector<HTMLElement>('[data-vfx-holo-effect]');
+  const constructEl = vfxLayer.querySelector<HTMLElement>('[data-vfx-construct]');
+  const constructProp = vfxLayer.querySelector<HTMLElement>('[data-vfx-construct-prop]');
+  const constructSubprop = vfxLayer.querySelector<HTMLElement>('[data-vfx-construct-subprop]');
+  const constructTag = vfxLayer.querySelector<HTMLElement>('[data-vfx-construct-tag]');
   const echoTetherEl = vfxLayer.querySelector<HTMLElement>('[data-vfx-echo-tether]');
   const bossWaveEl = vfxLayer.querySelector<HTMLElement>('[data-vfx-boss-wave]');
   const impactEl = vfxLayer.querySelector<HTMLElement>('[data-vfx-impact]');
@@ -345,63 +370,68 @@ export function createS3VfxController(
   ) => {
     if (getReducedMotion()) return;
     const wg = weaponEls.get(kind);
-    const dur = Math.max(170, Math.round(310 * speedFactor));
+    const dur = Math.max(320, Math.round(720 * speedFactor));
     if (wg) {
       trackAnim(
         wg,
         [
-          { transform: 'scale(0.84)', opacity: 0.98 },
-          { transform: `scale(${scaleIntensity.toFixed(2)})`, opacity: 1, offset: 0.42 },
-          { transform: 'scale(1.04)', opacity: 0 },
+          { transform: 'scale(0.86)', opacity: 0.96 },
+          { transform: `scale(${scaleIntensity.toFixed(2)})`, opacity: 1, offset: 0.45 },
+          { transform: 'scale(1.03)', opacity: 0 },
         ],
         { duration: dur, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
       );
     }
   };
 
-  const triggerImpactBurst = (profile: CardVfxProfile, scaleMul: number, speedFactor: number) => {
+  const triggerImpactBurst = (
+    profile: CardVfxProfile,
+    scaleMul: number,
+    speedFactor: number,
+    delayMs = 0
+  ) => {
     if (!impactEl || getReducedMotion()) return;
     impactEl.style.setProperty('--vfx-c1', profile.primaryColor);
     impactEl.style.setProperty('--vfx-c2', profile.secondaryColor);
-    const dur = Math.max(150, Math.round(330 * speedFactor));
+    const dur = Math.max(320, Math.round(720 * speedFactor));
 
     const crest = crestEls.get(profile.impactCrest);
     if (crest) {
       trackAnim(
         crest,
         [
-          { transform: 'translate(290px, 174px) scale(0.28) rotate(0deg)', opacity: 1 },
+          { transform: 'translate(290px, 174px) scale(0.32) rotate(0deg)', opacity: 1 },
           {
-            transform: `translate(290px, 174px) scale(${(1.18 * scaleMul).toFixed(2)}) rotate(${Math.round(profile.spinDeg * 0.25)}deg)`,
-            opacity: 0.92,
+            transform: `translate(290px, 174px) scale(${(1.2 * scaleMul).toFixed(2)}) rotate(${Math.round(profile.spinDeg * 0.25)}deg)`,
+            opacity: 0.94,
             offset: 0.45,
           },
           {
-            transform: `translate(290px, 174px) scale(${(1.48 * scaleMul).toFixed(2)}) rotate(${Math.round(profile.spinDeg * 0.5)}deg)`,
+            transform: `translate(290px, 174px) scale(${(1.5 * scaleMul).toFixed(2)}) rotate(${Math.round(profile.spinDeg * 0.5)}deg)`,
             opacity: 0,
           },
         ],
-        { duration: dur, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+        { duration: dur, delay: delayMs, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
       );
     }
 
     trackAnim(
       ring1El,
       [
-        { transform: 'translate3d(-50%, -50%, 0) scale(0.25)', opacity: 0.96 },
-        { transform: `translate3d(-50%, -50%, 0) scale(${(1.25 * scaleMul).toFixed(2)})`, opacity: 0.65, offset: 0.55 },
-        { transform: `translate3d(-50%, -50%, 0) scale(${(1.75 * scaleMul).toFixed(2)})`, opacity: 0 },
+        { transform: 'translate3d(-50%, -50%, 0) scale(0.28)', opacity: 0.96 },
+        { transform: `translate3d(-50%, -50%, 0) scale(${(1.28 * scaleMul).toFixed(2)})`, opacity: 0.68, offset: 0.55 },
+        { transform: `translate3d(-50%, -50%, 0) scale(${(1.78 * scaleMul).toFixed(2)})`, opacity: 0 },
       ],
-      { duration: dur, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+      { duration: dur, delay: delayMs, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
     );
 
     trackAnim(
       ring2El,
       [
-        { transform: 'translate3d(-50%, -50%, 0) scale(0.18) rotate(0deg)', opacity: 0.9 },
-        { transform: `translate3d(-50%, -50%, 0) scale(${(1.45 * scaleMul).toFixed(2)}) rotate(${Math.round(profile.spinDeg * 0.4)}deg)`, opacity: 0 },
+        { transform: 'translate3d(-50%, -50%, 0) scale(0.2) rotate(0deg)', opacity: 0.9 },
+        { transform: `translate3d(-50%, -50%, 0) scale(${(1.48 * scaleMul).toFixed(2)}) rotate(${Math.round(profile.spinDeg * 0.4)}deg)`, opacity: 0 },
       ],
-      { duration: Math.round(dur * 1.15), easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      { duration: Math.round(dur * 1.1), delay: delayMs, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
     );
 
     const primarySvg = renderVfxPropSvg(profile.motifKind, profile.primaryColor, profile.secondaryColor);
@@ -409,18 +439,112 @@ export function createS3VfxController(
     sparkEls.forEach((sp, idx) => {
       sp.innerHTML = idx % 2 === 0 ? primarySvg : secondarySvg;
       const angle = ((Math.PI * 2) / sparkEls.length) * idx + (profile.spinDeg * 0.01);
-      const radius = (36 + (idx % 2) * 18) * scaleMul;
+      const radius = (40 + (idx % 2) * 20) * scaleMul;
       const tx = Math.round(Math.cos(angle) * radius);
       const ty = Math.round(Math.sin(angle) * radius);
       trackAnim(
         sp,
         [
-          { transform: 'translate3d(0, 0, 0) scale(0.5) rotate(0deg)', opacity: 1 },
-          { transform: `translate3d(${tx}px, ${ty}px, 0) scale(1.12) rotate(${Math.round(profile.spinDeg * 0.6)}deg)`, opacity: 0 },
+          { transform: 'translate3d(0, 0, 0) scale(0.6) rotate(0deg)', opacity: 1 },
+          { transform: `translate3d(${tx}px, ${ty}px, 0) scale(1.25) rotate(${Math.round(profile.spinDeg * 0.6)}deg)`, opacity: 0 },
         ],
-        { duration: Math.round(dur * 1.05), easing: 'cubic-bezier(0.18, 0.9, 0.32, 1)' }
+        { duration: Math.round(dur * 1.04), delay: delayMs, easing: 'cubic-bezier(0.18, 0.9, 0.32, 1)' }
       );
     });
+  };
+
+  const triggerCardConstruct = (
+    profile: CardVfxProfile,
+    card: BattleCardDef,
+    modeOverride: VfxShowMode | null,
+    speedFactor: number
+  ) => {
+    if (!constructEl || getReducedMotion()) return;
+    const mode = modeOverride || profile.showMode;
+    constructEl.dataset.mode = mode;
+    constructEl.style.setProperty('--vfx-c1', profile.primaryColor);
+    constructEl.style.setProperty('--vfx-c2', profile.secondaryColor);
+    if (constructProp) {
+      constructProp.innerHTML = renderVfxPropSvg(profile.motifKind, profile.primaryColor, profile.secondaryColor);
+    }
+    if (constructSubprop) {
+      constructSubprop.innerHTML = renderVfxPropSvg(profile.secondaryProp, profile.secondaryColor, profile.primaryColor);
+    }
+    if (constructTag) {
+      constructTag.textContent =
+        mode === 'amp_empower'
+          ? `▲ ${card.effectShort}`
+          : mode === 'guard_aegis'
+            ? `◆ ${card.effectShort}`
+            : mode === 'echo_rewind'
+              ? `↺ ${card.effectShort}`
+              : mode === 'signature_drop'
+                ? `★ ${profile.calloutTag} · 特攻`
+                : `▸ ${profile.calloutTag}`;
+    }
+
+    const holoEase = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    if (mode === 'signature_drop') {
+      const dur = Math.max(400, Math.round(840 * speedFactor));
+      trackAnim(
+        constructEl,
+        [
+          { transform: 'translate3d(-6px, 12px, 0) scale(0.74)', opacity: 0.98, easing: holoEase },
+          { transform: 'translate3d(16px, -14px, 0) scale(1.12)', opacity: 1, offset: 0.38, easing: holoEase },
+          { transform: 'translate3d(96px, -22px, 0) scale(1.24)', opacity: 1, offset: 0.68, easing: 'ease-in' },
+          { transform: 'translate3d(114px, -28px, 0) scale(1.34)', opacity: 0 },
+        ],
+        { duration: dur, easing: 'linear' }
+      );
+    } else if (mode === 'amp_empower') {
+      const dur = Math.max(360, Math.round(780 * speedFactor));
+      trackAnim(
+        constructEl,
+        [
+          { transform: 'translate3d(0px, 18px, 0) scale(0.76)', opacity: 0.96, easing: holoEase },
+          { transform: 'translate3d(0px, -10px, 0) scale(1.04)', opacity: 1, offset: 0.18, easing: 'linear' },
+          { transform: 'translate3d(0px, -14px, 0) scale(1.04)', opacity: 1, offset: 0.78, easing: holoEase },
+          { transform: 'translate3d(0px, -24px, 0) scale(1.08)', opacity: 0 },
+        ],
+        { duration: dur, easing: 'linear' }
+      );
+    } else if (mode === 'guard_aegis') {
+      const dur = Math.max(360, Math.round(780 * speedFactor));
+      trackAnim(
+        constructEl,
+        [
+          { transform: 'translate3d(-8px, 8px, 0) scale(0.68)', opacity: 0.96, easing: holoEase },
+          { transform: 'translate3d(0px, 0px, 0) scale(1.04)', opacity: 1, offset: 0.16, easing: 'linear' },
+          { transform: 'translate3d(0px, 0px, 0) scale(1.04)', opacity: 1, offset: 0.80, easing: holoEase },
+          { transform: 'translate3d(6px, -4px, 0) scale(1.10)', opacity: 0 },
+        ],
+        { duration: dur, easing: 'linear' }
+      );
+    } else if (mode === 'echo_rewind') {
+      const dur = Math.max(360, Math.round(780 * speedFactor));
+      trackAnim(
+        constructEl,
+        [
+          { transform: 'translate3d(-12px, 10px, 0) scale(0.72)', opacity: 0.96, easing: holoEase },
+          { transform: 'translate3d(0px, 0px, 0) scale(1.03)', opacity: 1, offset: 0.16, easing: 'linear' },
+          { transform: 'translate3d(12px, -10px, 0) scale(1.03)', opacity: 1, offset: 0.78, easing: holoEase },
+          { transform: 'translate3d(38px, -28px, 0) scale(0.95)', opacity: 0 },
+        ],
+        { duration: dur, easing: 'linear' }
+      );
+    } else {
+      const dur = Math.max(320, Math.round(680 * speedFactor));
+      trackAnim(
+        constructEl,
+        [
+          { transform: 'translate3d(-6px, 8px, 0) scale(0.78)', opacity: 0.94, easing: holoEase },
+          { transform: 'translate3d(0px, 0px, 0) scale(1.02)', opacity: 1, offset: 0.20, easing: 'linear' },
+          { transform: 'translate3d(0px, 0px, 0) scale(1.00)', opacity: 0.96, offset: 0.76, easing: holoEase },
+          { transform: 'translate3d(8px, -8px, 0) scale(0.92)', opacity: 0 },
+        ],
+        { duration: dur, easing: 'linear' }
+      );
+    }
   };
 
   const launchProjectiles = (
@@ -434,8 +558,15 @@ export function createS3VfxController(
     const primarySvg = renderVfxPropSvg(profile.motifKind, profile.primaryColor, profile.secondaryColor);
     const secondarySvg = renderVfxPropSvg(profile.secondaryProp, profile.secondaryColor, profile.primaryColor);
     const total = Math.max(2, Math.min(projPool.length, count));
-    const baseDur = Math.max(165, Math.round(310 * speedFactor));
+    const baseDur = Math.max(320, Math.round(680 * speedFactor));
 
+    for (let j = total; j < projPool.length; j++) {
+      const idleSlot = projPool[j];
+      if (idleSlot?.dm) {
+        idleSlot.dm.textContent = '';
+        idleSlot.dm.style.display = 'none';
+      }
+    }
     for (let i = 0; i < total; i++) {
       const slot = projPool[i];
       if (!slot) continue;
@@ -463,19 +594,20 @@ export function createS3VfxController(
       const midX = 82 + spread * 0.6;
       const endX = 152 + (i % 2 === 0 ? -8 : 8);
       const endY = -148 + (i % 3 - 1) * 9;
-      const stagger = Math.round(i * 34 * speedFactor);
+      const stagger = Math.round(i * 44 * speedFactor);
 
+      // Keep root upright so barrage chat-stream tags stay horizontal; spin ONLY the icon svg!
       trackAnim(
         slot.root,
         [
-          { transform: 'translate3d(0px, 0px, 0) scale(0.54) rotate(0deg)', opacity: 0.96 },
+          { transform: 'translate3d(0px, 0px, 0) scale(0.62)', opacity: 0.96 },
           {
-            transform: `translate3d(${Math.round(midX)}px, ${Math.round(-76 + bendY)}px, 0) scale(1.24) rotate(${Math.round(profile.spinDeg * 0.45)}deg)`,
+            transform: `translate3d(${Math.round(midX)}px, ${Math.round(-76 + bendY)}px, 0) scale(1.18)`,
             opacity: 1,
             offset: 0.52,
           },
           {
-            transform: `translate3d(${endX}px, ${endY}px, 0) scale(0.86) rotate(${profile.spinDeg}deg)`,
+            transform: `translate3d(${endX}px, ${endY}px, 0) scale(0.92)`,
             opacity: 0,
           },
         ],
@@ -485,6 +617,21 @@ export function createS3VfxController(
           easing: 'cubic-bezier(0.2, 0.86, 0.35, 1)',
         }
       );
+
+      if (slot.icon) {
+        trackAnim(
+          slot.icon,
+          [
+            { transform: 'rotate(0deg)' },
+            { transform: `rotate(${profile.spinDeg}deg)` },
+          ],
+          {
+            duration: baseDur,
+            delay: stagger,
+            easing: 'cubic-bezier(0.2, 0.86, 0.35, 1)',
+          }
+        );
+      }
     }
   };
 
@@ -492,30 +639,33 @@ export function createS3VfxController(
     const profile = getCardVfxProfile(card);
     vfxLayer.dataset.v5CardVfx = profile.signatureId;
     vfxLayer.dataset.v5Weapon = profile.pattern;
+    vfxLayer.dataset.v5ShowMode = profile.showMode;
     vfxLayer.style.setProperty('--vfx-c1', profile.primaryColor);
     vfxLayer.style.setProperty('--vfx-c2', profile.secondaryColor);
     return profile;
   };
 
   return {
-    playSlotCast(card, _slotIdx, speedFactor) {
+    playSlotCast(card, slotIdx, speedFactor) {
       const profile = applyProfileVars(card);
       if (holoImg) holoImg.src = getCardArtUrlFn(card.id);
-      if (holoCallout) holoCallout.textContent = profile.calloutTag;
+      if (holoCallout) holoCallout.textContent = `#${slotIdx + 1} ${profile.calloutTag}`;
       if (holoMotif) holoMotif.innerHTML = renderVfxPropSvg(profile.motifKind, profile.primaryColor, profile.secondaryColor);
       if (holoName) holoName.textContent = card.shortName;
+      if (holoEffect) holoEffect.textContent = card.effectShort;
 
       if (!getReducedMotion() && holoEl) {
-        const dur = Math.max(180, Math.round(380 * speedFactor));
+        const dur = Math.max(420, Math.round(1320 * speedFactor));
+        const holoEase = 'cubic-bezier(0.22, 1, 0.36, 1)';
         trackAnim(
           holoEl,
           [
-            { transform: 'translate3d(-10px, 18px, 0) scale(0.72) rotate(-4deg)', opacity: 0 },
-            { transform: 'translate3d(0, 0px, 0) scale(1.06) rotate(0deg)', opacity: 1, offset: 0.25 },
-            { transform: 'translate3d(4px, -6px, 0) scale(1) rotate(1deg)', opacity: 0.98, offset: 0.78 },
-            { transform: 'translate3d(12px, -18px, 0) scale(0.9) rotate(2deg)', opacity: 0 },
+            { transform: 'translate3d(-12px, 14px, 0) scale(0.84)', opacity: 0, easing: holoEase },
+            { transform: 'translate3d(0px, 0px, 0) scale(1)', opacity: 1, offset: 0.12, easing: 'linear' },
+            { transform: 'translate3d(0px, 0px, 0) scale(1)', opacity: 1, offset: 0.85, easing: holoEase },
+            { transform: 'translate3d(6px, -10px, 0) scale(0.94)', opacity: 0 },
           ],
-          { duration: dur, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          { duration: dur, easing: 'linear' }
         );
       }
     },
@@ -532,6 +682,7 @@ export function createS3VfxController(
 
       const scaleInt = highlight || dmg >= 80 ? 1.12 : suppressed ? 0.92 : 1.02;
       triggerWeaponChoreography(profile.pattern, scaleInt, speedFactor);
+      triggerCardConstruct(profile, card, null, speedFactor);
 
       if (highlight || profile.hasScreenFlare) {
         trackAnim(
@@ -541,18 +692,31 @@ export function createS3VfxController(
             { opacity: 0.56, offset: 0.25 },
             { opacity: 0 },
           ],
-          { duration: Math.round(310 * speedFactor), easing: 'ease-out' }
+          { duration: Math.round(480 * speedFactor), easing: 'ease-out' }
         );
       }
 
-      launchProjectiles(profile, card, Math.min(5, profile.projectileCount), speedFactor, true);
-      triggerImpactBurst(profile, highlight ? 1.38 : suppressed ? 0.8 : 1.08, speedFactor);
+      const withDanmakuText = profile.showMode === 'barrage_stream';
+      const count = withDanmakuText
+        ? Math.min(5, profile.projectileCount)
+        : profile.showMode === 'signature_drop'
+          ? 3
+          : 2;
+      launchProjectiles(profile, card, count, speedFactor, withDanmakuText);
+      triggerImpactBurst(
+        profile,
+        highlight ? 1.38 : suppressed ? 0.8 : 1.08,
+        speedFactor,
+        profile.showMode === 'signature_drop' ? Math.round(140 * speedFactor) : 0
+      );
     },
 
     playBarrageVolley(card, hitsCount, _totalDmg, fromDev02, speedFactor) {
       const profile = applyProfileVars(card);
       vfxLayer.dataset.v5Vfx = fromDev02 ? 'l2-dev_02' : 'l1-barrage';
+      vfxLayer.dataset.v5ShowMode = 'barrage_stream';
       triggerWeaponChoreography(fromDev02 ? 'fan_card_barrage' : profile.pattern, fromDev02 ? 1.12 : 1.04, speedFactor);
+      triggerCardConstruct(profile, card, 'barrage_stream', speedFactor);
       launchProjectiles(profile, card, Math.max(3, Math.min(7, hitsCount + 2)), speedFactor, true);
       triggerImpactBurst(profile, fromDev02 ? 1.24 : 1.08, speedFactor);
     },
@@ -562,11 +726,12 @@ export function createS3VfxController(
       const tgtProfile = applyProfileVars(targetCard);
       vfxLayer.dataset.v5Vfx = isFinisher ? 'l2-story_15' : 'l1-echo';
       vfxLayer.dataset.v5CardVfx = `${tgtProfile.visualTupleKey}-echo-${targetSlotIdx}`;
+      vfxLayer.dataset.v5ShowMode = isFinisher ? 'signature_drop' : 'echo_rewind';
 
       if (!getReducedMotion() && echoTetherEl) {
         echoTetherEl.style.setProperty('--vfx-c1', tgtProfile.primaryColor);
         echoTetherEl.style.setProperty('--vfx-c2', srcProfile.primaryColor);
-        const dur = Math.max(160, Math.round(300 * speedFactor));
+        const dur = Math.max(260, Math.round(520 * speedFactor));
         trackAnim(
           echoTetherEl,
           [
@@ -579,7 +744,8 @@ export function createS3VfxController(
       }
 
       triggerWeaponChoreography(isFinisher ? 'resonance_mandala_arc' : tgtProfile.pattern, isFinisher ? 1.15 : 1.02, speedFactor);
-      launchProjectiles(tgtProfile, targetCard, isFinisher ? 6 : 4, speedFactor, false);
+      triggerCardConstruct(tgtProfile, targetCard, 'echo_rewind', speedFactor);
+      launchProjectiles(tgtProfile, targetCard, isFinisher ? 4 : 3, speedFactor, false);
       triggerImpactBurst(srcProfile, isFinisher ? 1.38 : 1.12, speedFactor);
     },
 
@@ -595,16 +761,19 @@ export function createS3VfxController(
       vfxLayer.dataset.v5Vfx =
         kind === 'burst' ? 'l2-story_20' : kind === 'reflect' ? 'l2-story_19' : 'l1-guard';
 
-      if (profile) {
+      if (profile && card) {
+        const mode: VfxShowMode = kind === 'burst' ? 'signature_drop' : 'guard_aegis';
+        vfxLayer.dataset.v5ShowMode = mode;
         triggerWeaponChoreography(
           kind === 'burst' ? 'supernova_crystal_burst' : profile.pattern,
           kind === 'burst' ? 1.14 : 1.04,
           speedFactor
         );
+        triggerCardConstruct(profile, card, mode, speedFactor);
         launchProjectiles(
           profile,
           card,
-          kind === 'burst' ? Math.max(3, Math.min(6, stacks + 2)) : 3,
+          kind === 'burst' ? Math.max(3, Math.min(5, stacks + 2)) : 3,
           speedFactor,
           false
         );
@@ -671,6 +840,7 @@ export function createS3VfxController(
       shieldPips.forEach((p) => p.classList.remove('is-active'));
       vfxLayer.dataset.v5Vfx = '';
       vfxLayer.dataset.v5CardVfx = '';
+      vfxLayer.dataset.v5ShowMode = '';
       vfxLayer.dataset.v5Weapon = '';
       vfxLayer.dataset.v5BossVfx = '';
     },
