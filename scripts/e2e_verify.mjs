@@ -1646,6 +1646,28 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     await captureState(page, vp, '11_s3_victory_toast');
     await page.click('[data-v5-action="enter-victory-summary"]');
     await page.waitForSelector('[data-v5-screen="s5_victory"]');
+    const s5BannedEmojis = ['⚙️', '⚙', '💬', '🔁', '⚡', '💧', '❄️', '🎛️', '🔋', '🎤', '📝', '🔘', '🔇', '🔊', '🌙', '⚠️', '🎬', '🛡️', '📋', '✅', '🏔️', '🎧', '🎲', '🃏', '📚', '🌸', '🔒', '🎨', '🗑️', '🗑', '📜'];
+    const s5VicAudit = await page.evaluate((emojis) => {
+      const root = document.querySelector('[data-v5-screen="s5_victory"]');
+      const txt = root?.textContent || '';
+      const hitEmojis = emojis.filter((e) => txt.includes(e));
+      const selectors = ['.v5-stat-tile', '.v5-s5-tower-bar-card', '.v5-s5-deck-box', '.v5-s5-dev-slot', '.v5-s5-mvp-share', '.v5-s5-sub-btn', '.v5-s5-home-pill'];
+      const nonPixelRadius = selectors
+        .map((sel) => {
+          const el = document.querySelector(sel);
+          const r = el ? window.getComputedStyle(el).borderTopLeftRadius : 'missing';
+          return { sel, r };
+        })
+        .filter((x) => x.r !== '0px');
+      return {
+        hasFlowersRoom: Boolean(document.querySelector('[data-v5-screen="s5_victory"] .v5-s4-room-svg.is-flowers')),
+        hitEmojis,
+        nonPixelRadius,
+      };
+    }, s5BannedEmojis);
+    assert.ok(s5VicAudit.hasFlowersRoom, `${labelBase}: S5 Victory Flowers pixel studio room SVG missing`);
+    assert.equal(s5VicAudit.hitEmojis.length, 0, `${labelBase}: S5 Victory contains unpixelized emojis: ${JSON.stringify(s5VicAudit.hitEmojis)}`);
+    assert.equal(s5VicAudit.nonPixelRadius.length, 0, `${labelBase}: S5 Victory elements non-0px borderRadius: ${JSON.stringify(s5VicAudit.nonPixelRadius)}`);
     await assertV5Clean(page, vp, `${labelBase}:15_s5_victory`);
     await captureState(page, vp, '15_s5_victory');
 
@@ -1757,6 +1779,14 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     await page.waitForSelector('[data-v5-victory-toast="true"]');
     await page.click('[data-v5-action="enter-victory-summary"]');
     await page.waitForSelector('[data-v5-screen="s5_victory"]');
+    if (vp.width === 390) {
+      assert.ok(
+        await page.evaluate(() => Boolean(document.querySelector('[data-v5-screen="s5_victory"] .v5-s4-room-svg.is-library'))),
+        `${labelBase}: S5 Victory Library pixel studio room SVG missing`
+      );
+      await assertV5Clean(page, vp, `${labelBase}:15b_s5_victory_library`);
+      await captureState(page, vp, '15b_s5_victory_library');
+    }
     await page.click('[data-v5-action="go-draft"]');
 
     // 12_s4_supply_swap
@@ -1900,6 +1930,27 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     await page.click('[data-v5-action="start-battle"]');
     await page.click('[data-v5-action="fast-forward"]');
     await page.waitForSelector('[data-v5-screen="s5_defeat"]');
+    const s5DefAudit = await page.evaluate((emojis) => {
+      const root = document.querySelector('[data-v5-screen="s5_defeat"]');
+      const txt = root?.textContent || '';
+      const hitEmojis = emojis.filter((e) => txt.includes(e));
+      const selectors = ['.v5-s5d-diag-box', '.v5-s5d-tip', '.v5-s5d-rollback-btn', '.v5-s5-home-pill'];
+      const nonPixelRadius = selectors
+        .map((sel) => {
+          const el = document.querySelector(sel);
+          const r = el ? window.getComputedStyle(el).borderTopLeftRadius : 'missing';
+          return { sel, r };
+        })
+        .filter((x) => x.r !== '0px');
+      return {
+        hasLibRoom: Boolean(document.querySelector('[data-v5-screen="s5_defeat"] .v5-s4-room-svg.is-library')),
+        hitEmojis,
+        nonPixelRadius,
+      };
+    }, s5BannedEmojis);
+    assert.ok(s5DefAudit.hasLibRoom, `${labelBase}: S5 Defeat Library pixel studio room SVG missing`);
+    assert.equal(s5DefAudit.hitEmojis.length, 0, `${labelBase}: S5 Defeat contains unpixelized emojis: ${JSON.stringify(s5DefAudit.hitEmojis)}`);
+    assert.equal(s5DefAudit.nonPixelRadius.length, 0, `${labelBase}: S5 Defeat elements non-0px borderRadius: ${JSON.stringify(s5DefAudit.nonPixelRadius)}`);
     await assertV5Clean(page, vp, `${labelBase}:16_s5_defeat_rollback`);
     await captureState(page, vp, '16_s5_defeat_rollback');
     await page.click('[data-v5-action="rollback-draft"]');
@@ -1926,8 +1977,50 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
         `${labelBase}: Codex card ${ce.cid} effectShort mismatch`
       );
     }
+    const codexAudit = await page.evaluate((emojis) => {
+      const root = document.querySelector('[data-v5-screen="s5_codex"]');
+      const txt = root?.textContent || '';
+      const hitEmojis = emojis.filter((e) => txt.includes(e));
+      const selectors = ['.v5-codex-hero-card', '.v5-codex-tabs', '.v5-filter-pill-inner', '.v5-codex-card', '.v5-codex-pager-box'];
+      const nonPixelRadius = selectors
+        .map((sel) => {
+          const el = document.querySelector(sel);
+          const r = el ? window.getComputedStyle(el).borderTopLeftRadius : 'missing';
+          return { sel, r };
+        })
+        .filter((x) => x.r !== '0px');
+      return { hitEmojis, nonPixelRadius };
+    }, s5BannedEmojis);
+    assert.equal(codexAudit.hitEmojis.length, 0, `${labelBase}: S5 Codex contains unpixelized emojis: ${JSON.stringify(codexAudit.hitEmojis)}`);
+    assert.equal(codexAudit.nonPixelRadius.length, 0, `${labelBase}: S5 Codex elements non-0px borderRadius: ${JSON.stringify(codexAudit.nonPixelRadius)}`);
     await assertV5Clean(page, vp, `${labelBase}:17_s5_codex`);
     await captureState(page, vp, '17_s5_codex');
+    if (vp.width === 390) {
+      await page.click('[data-v5-action="codex-tab"][data-tab="devices"]');
+      const devEmojis = await page.evaluate(
+        (emojis) => emojis.filter((e) => (document.querySelector('[data-v5-screen="s5_codex"]')?.textContent || '').includes(e)),
+        s5BannedEmojis
+      );
+      assert.equal(devEmojis.length, 0, `${labelBase}: Codex devices tab contains unpixelized emojis: ${JSON.stringify(devEmojis)}`);
+      assert.equal(
+        await page.evaluate(() => window.getComputedStyle(document.querySelector('.v5-codex-list-card')).borderTopLeftRadius),
+        '0px',
+        `${labelBase}: Codex devices list card must have 0px borderRadius`
+      );
+      await assertV5Clean(page, vp, `${labelBase}:17b_s5_codex_devices`);
+      await captureState(page, vp, '17b_s5_codex_devices');
+
+      await page.click('[data-v5-action="codex-tab"][data-tab="bosses"]');
+      const bossEmojis = await page.evaluate(
+        (emojis) => emojis.filter((e) => (document.querySelector('[data-v5-screen="s5_codex"]')?.textContent || '').includes(e)),
+        s5BannedEmojis
+      );
+      assert.equal(bossEmojis.length, 0, `${labelBase}: Codex bosses tab contains unpixelized emojis: ${JSON.stringify(bossEmojis)}`);
+      await assertV5Clean(page, vp, `${labelBase}:17c_s5_codex_bosses`);
+      await captureState(page, vp, '17c_s5_codex_bosses');
+
+      await page.click('[data-v5-action="codex-tab"][data-tab="cards"]');
+    }
     await page.click('[data-v5-action="codex-filter"][data-filter="high"]');
     assert.ok(((await page.textContent('[data-v5-codex-page]')) || '').includes('共 24 张'), `${labelBase}: Codex high filter must show 24 cards`);
     await page.click('[data-v5-action="codex-next"]');
@@ -1939,8 +2032,36 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     await page.click('[data-v5-action="toggle-reduced-motion"]');
     assert.equal(await page.getAttribute('.battle-shell', 'data-v5-reduced-motion'), 'true', `${labelBase}: reducedMotion toggle failed`);
     await page.click('[data-v5-action="toggle-reduced-motion"]');
+    const setAudit = await page.evaluate((emojis) => {
+      const sheet = document.querySelector('[data-v5-settings-sheet="true"]');
+      const txt = sheet?.textContent || '';
+      const hitEmojis = emojis.filter((e) => txt.includes(e));
+      const selectors = ['[data-v5-settings-sheet="true"]', '.v5-set-card', '.v5-set-skin-tile', '.v5-switch-track', '.v5-switch-thumb', '.v5-set-action-btn'];
+      const nonPixelRadius = selectors
+        .map((sel) => {
+          const el = document.querySelector(sel);
+          const r = el ? window.getComputedStyle(el).borderTopLeftRadius : 'missing';
+          return { sel, r };
+        })
+        .filter((x) => x.r !== '0px');
+      const pipRect = document.querySelector('.v5-set-kicker .v5-px-shield-pip-svg')?.getBoundingClientRect();
+      return {
+        hitEmojis,
+        nonPixelRadius,
+        pipHeight: pipRect ? pipRect.height : 0,
+      };
+    }, s5BannedEmojis);
+    assert.equal(setAudit.hitEmojis.length, 0, `${labelBase}: Settings drawer contains unpixelized emojis: ${JSON.stringify(setAudit.hitEmojis)}`);
+    assert.equal(setAudit.nonPixelRadius.length, 0, `${labelBase}: Settings drawer elements non-0px borderRadius: ${JSON.stringify(setAudit.nonPixelRadius)}`);
+    assert.ok(setAudit.pipHeight > 0 && setAudit.pipHeight <= 18, `${labelBase}: Settings compliance shield pip icon size out of range (${setAudit.pipHeight}px)`);
     await assertV5Clean(page, vp, `${labelBase}:18_s5_settings`);
     await captureState(page, vp, '18_s5_settings');
+    if (vp.width === 390) {
+      await page.click('[data-v5-action="set-skin"][data-v5-skin-val="flowers"]');
+      await assertV5Clean(page, vp, `${labelBase}:18b_s5_settings_flowers`);
+      await captureState(page, vp, '18b_s5_settings_flowers');
+      await page.click('[data-v5-action="set-skin"][data-v5-skin-val="library"]');
+    }
 
     // V-GATE-5A: 3-scenario CDP + rAF 120fps Proxy Gate on 390x844
     if (vp.width === 390) {

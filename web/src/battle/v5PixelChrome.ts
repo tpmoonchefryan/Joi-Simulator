@@ -775,3 +775,169 @@ export function renderPixelAskboxEnvelopeHeaderSvg(
     <rect x="57" y="8" width="6" height="4" fill="${seal}" />
   </svg>`;
 }
+
+/** Crisp 14x14 golden 8-bit trophy / tower crest replacing mountain emoji */
+export function renderTrophyTowerPixelIconSvg(): string {
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="3" y="1" width="8" height="2" fill="#050812" />
+    <rect x="2" y="2" width="10" height="4" fill="#050812" />
+    <rect x="1" y="3" width="2" height="3" fill="#B45309" />
+    <rect x="11" y="3" width="2" height="3" fill="#B45309" />
+    <rect x="3" y="2" width="8" height="4" fill="#F59E0B" />
+    <rect x="4" y="2" width="6" height="2" fill="#FEF08A" />
+    <rect x="4" y="6" width="6" height="2" fill="#D97706" />
+    <rect x="6" y="8" width="2" height="3" fill="#FFCE65" />
+    <rect x="4" y="11" width="6" height="2" fill="#92400E" />
+    <rect x="3" y="12" width="8" height="1" fill="#050812" />
+  </svg>`;
+}
+
+/** Crisp 14x14 stepped 8-bit pixel die replacing dice emoji */
+export function renderDicePixelIconSvg(skin: CardSkin): string {
+  const rim = skin === 'flowers' ? '#F472B6' : '#60A5FA';
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="1" y="1" width="12" height="12" fill="#050812" />
+    <rect x="2" y="2" width="10" height="10" fill="${rim}" />
+    <rect x="3" y="3" width="8" height="8" fill="#1E293B" />
+    <rect x="4" y="4" width="2" height="2" fill="#FFFDF8" />
+    <rect x="6" y="6" width="2" height="2" fill="#FFCE65" />
+    <rect x="8" y="8" width="2" height="2" fill="#FFFDF8" />
+  </svg>`;
+}
+
+/** Crisp 14x14 stepped cyan pixel rewind arrow replacing return arrow glyph */
+export function renderRewindPixelIconSvg(): string {
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="1" y="4" width="6" height="4" fill="#082F49" />
+    <polygon points="1,5 5,1 6,1 6,4 11,4 13,6 13,11 10,11 10,12 5,12 5,10 10,10 10,7 6,7 6,9 5,9" fill="#082F49" />
+    <polygon points="2,5 5,2 5,4 10,4 12,6 12,11 10,11 10,6 5,6 5,8" fill="#67E8F9" />
+    <rect x="4" y="3" width="1" height="4" fill="#BAE6FD" />
+    <rect x="5" y="10" width="5" height="2" fill="#38BDF8" />
+  </svg>`;
+}
+
+/** Crisp 14x14 twin overlapping TCG cards replacing playing card emoji */
+export function renderCardDeckPixelIconSvg(skin: CardSkin): string {
+  const accent = skin === 'flowers' ? '#F472B6' : '#60A5FA';
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="1" y="1" width="7" height="10" fill="#050812" />
+    <rect x="2" y="2" width="5" height="8" fill="#64748B" />
+    <rect x="5" y="3" width="8" height="10" fill="#050812" />
+    <rect x="6" y="4" width="6" height="8" fill="${accent}" />
+    <rect x="7" y="5" width="4" height="6" fill="#0F172A" />
+    <rect x="8" y="7" width="2" height="2" fill="#FFCE65" />
+  </svg>`;
+}
+
+/** Crisp 14x14 8-bit broadcast headphones replacing headset emoji */
+export function renderHeadsetPixelIconSvg(skin: CardSkin): string {
+  const cup = skin === 'flowers' ? '#F472B6' : '#38BDF8';
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="3" y="1" width="8" height="3" fill="#050812" />
+    <rect x="4" y="2" width="6" height="2" fill="#94A3B8" />
+    <rect x="2" y="3" width="2" height="5" fill="#94A3B8" />
+    <rect x="10" y="3" width="2" height="5" fill="#94A3B8" />
+    <rect x="1" y="7" width="4" height="5" fill="#050812" />
+    <rect x="9" y="7" width="4" height="5" fill="#050812" />
+    <rect x="2" y="8" width="2" height="3" fill="${cup}" />
+    <rect x="10" y="8" width="2" height="3" fill="${cup}" />
+    <rect x="2" y="9" width="1" height="1" fill="#FFCE65" />
+    <rect x="11" y="9" width="1" height="1" fill="#FFCE65" />
+    <rect x="4" y="11" width="3" height="2" fill="#64748B" />
+  </svg>`;
+}
+
+/** Crisp 14x14 horned reality-menace emblem replacing crescent moon emoji */
+export function renderBossCrownPixelIconSvg(): string {
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="2" y="1" width="2" height="4" fill="#A78BFA" />
+    <rect x="10" y="1" width="2" height="4" fill="#A78BFA" />
+    <rect x="6" y="2" width="2" height="3" fill="#FFCE65" />
+    <rect x="2" y="4" width="10" height="8" fill="#050812" />
+    <rect x="3" y="5" width="8" height="6" fill="#7C3AED" />
+    <rect x="4" y="7" width="6" height="2" fill="#050812" />
+    <rect x="6" y="7" width="2" height="2" fill="#FB7185" />
+    <rect x="3" y="11" width="8" height="2" fill="#050812" />
+  </svg>`;
+}
+
+/** Crisp 14x14 8-bit padlock replacing lock emoji */
+export function renderLockPixelIconSvg(): string {
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="4" y="1" width="6" height="5" fill="#050812" />
+    <rect x="5" y="2" width="4" height="4" fill="#94A3B8" />
+    <rect x="6" y="3" width="2" height="3" fill="#050812" />
+    <rect x="2" y="5" width="10" height="8" fill="#050812" />
+    <rect x="3" y="6" width="8" height="6" fill="#475569" />
+    <rect x="6" y="8" width="2" height="3" fill="#FFCE65" />
+  </svg>`;
+}
+
+/** Crisp 14x14 open Library tome replacing book emoji */
+export function renderBookSkinPixelIconSvg(): string {
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="1" y="2" width="12" height="10" fill="#050812" />
+    <rect x="2" y="3" width="10" height="8" fill="#3B82F6" />
+    <rect x="3" y="4" width="3" height="6" fill="#FEF3C7" />
+    <rect x="8" y="4" width="3" height="6" fill="#FEF3C7" />
+    <rect x="6" y="3" width="2" height="8" fill="#1D4ED8" />
+    <rect x="9" y="5" width="2" height="4" fill="#FFCE65" />
+  </svg>`;
+}
+
+/** Crisp 14x14 8-bit pixel sakura blossom replacing cherry blossom emoji */
+export function renderSakuraSkinPixelIconSvg(): string {
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="4" y="1" width="6" height="12" fill="#831843" />
+    <rect x="1" y="4" width="12" height="6" fill="#831843" />
+    <rect x="5" y="2" width="4" height="3" fill="#F472B6" />
+    <rect x="5" y="9" width="4" height="3" fill="#F472B6" />
+    <rect x="2" y="5" width="3" height="4" fill="#FBCFE8" />
+    <rect x="9" y="5" width="3" height="4" fill="#FBCFE8" />
+    <rect x="6" y="6" width="2" height="2" fill="#FEF08A" />
+  </svg>`;
+}
+
+/** Crisp 14x14 8-bit artist palette / color swatches replacing palette emoji */
+export function renderPalettePixelIconSvg(): string {
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="2" y="2" width="10" height="10" fill="#050812" />
+    <rect x="3" y="3" width="8" height="8" fill="#1E293B" />
+    <rect x="4" y="4" width="2" height="2" fill="#60A5FA" />
+    <rect x="8" y="4" width="2" height="2" fill="#F472B6" />
+    <rect x="4" y="8" width="2" height="2" fill="#FFCE65" />
+    <rect x="8" y="8" width="2" height="2" fill="#4ADE80" />
+  </svg>`;
+}
+
+/** Crisp 14x14 8-bit speaker + sound waves or mute cross replacing speaker emojis */
+export function renderSpeakerPixelIconSvg(muted: boolean): string {
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <polygon points="1,5 4,5 7,2 8,2 8,12 7,12 4,9 1,9" fill="#050812" />
+    <rect x="2" y="6" width="2" height="2" fill="#94A3B8" />
+    <polygon points="4,6 6,4 7,4 7,10 6,10 4,8" fill="#F8FAFC" />
+    ${
+      muted
+        ? `<rect x="9" y="4" width="2" height="2" fill="#FB7185" />
+           <rect x="11" y="4" width="2" height="2" fill="#FB7185" />
+           <rect x="10" y="6" width="2" height="2" fill="#FFCE65" />
+           <rect x="9" y="8" width="2" height="2" fill="#FB7185" />
+           <rect x="11" y="8" width="2" height="2" fill="#FB7185" />`
+        : `<rect x="9" y="5" width="1" height="4" fill="#67E8F9" />
+           <rect x="11" y="3" width="2" height="8" fill="#FFCE65" />
+           <rect x="11" y="5" width="1" height="4" fill="#050812" />`
+    }
+  </svg>`;
+}
+
+/** Crisp 14x14 crimson pixel trash bin replacing trash can emoji */
+export function renderTrashPixelIconSvg(): string {
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="5" y="1" width="4" height="2" fill="#050812" />
+    <rect x="2" y="3" width="10" height="2" fill="#FB7185" />
+    <rect x="3" y="5" width="8" height="8" fill="#050812" />
+    <rect x="4" y="6" width="6" height="6" fill="#881337" />
+    <rect x="5" y="7" width="1" height="4" fill="#FDA4AF" />
+    <rect x="8" y="7" width="1" height="4" fill="#FDA4AF" />
+  </svg>`;
+}
