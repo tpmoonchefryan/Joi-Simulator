@@ -1320,12 +1320,17 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     // 04_s2_lobby + verify all 6 S2 cards display complete effectShort (no 4-char stub / no empty black void)
     await page.waitForSelector('[data-v5-screen="s2_lobby"]');
     await assertV5Clean(page, vp, `${labelBase}:04_s2_lobby`);
-    const s2Effects = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('[data-v5-lobby-slot]')).map((el) => ({
+    const s2LibChecks = await page.evaluate(() => ({
+      isLibRoom: Boolean(document.querySelector('.v5-s1-room-svg.is-library')),
+      micSrc: document.querySelector('[data-v5-mic="akg_c214"]')?.getAttribute('src') || '',
+      effects: Array.from(document.querySelectorAll('[data-v5-lobby-slot]')).map((el) => ({
         cid: el.getAttribute('data-battle-card-id') || '',
         effectText: (el.querySelector('[data-v5-card-effect]')?.textContent || '').trim(),
-      }))
-    );
+      })),
+    }));
+    assert.ok(s2LibChecks.isLibRoom, `${labelBase}: S2 lobby expected Library dolly-in room SVG`);
+    assert.equal(s2LibChecks.micSrc, libMicSrc, `${labelBase}: S2 lobby mic must match AKG C214`);
+    const s2Effects = s2LibChecks.effects;
     assert.equal(s2Effects.length, 6, `${labelBase}: expected 6 S2 lobby cards`);
     for (const item of s2Effects) {
       assert.equal(
@@ -1335,6 +1340,32 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
       );
     }
     await captureState(page, vp, '04_s2_lobby');
+
+    if (vp.name === 'mobile390x844') {
+      // Verify S2 Lobby + Workshop Flowers dual-skin visuals cleanly, then restore Library
+      await page.click('[data-v5-action="open-settings"]');
+      await page.waitForSelector('[data-v5-action="set-skin"][data-v5-skin-val="flowers"]');
+      await page.click('[data-v5-action="set-skin"][data-v5-skin-val="flowers"]');
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => (document.activeElement)?.blur?.());
+      assert.ok(
+        await page.evaluate(() => Boolean(document.querySelector('.v5-s1-room-svg.is-flowers'))),
+        `${labelBase}: S2 Flowers lobby room SVG missing`,
+      );
+      await assertV5Clean(page, vp, `${labelBase}:04b_s2_lobby_flowers`);
+      await captureState(page, vp, '04b_s2_lobby_flowers');
+
+      await page.click('[data-v5-action="enter-workshop"]');
+      await page.waitForSelector('[data-v5-screen="s2_workshop"].is-flowers');
+      await assertV5Clean(page, vp, `${labelBase}:05b_s2_workshop_flowers`);
+      await captureState(page, vp, '05b_s2_workshop_flowers');
+
+      await page.click('[data-v5-action="exit-workshop"]');
+      await page.waitForSelector('[data-v5-screen="s2_lobby"]');
+      await page.click('[data-v5-action="open-settings"]');
+      await page.click('[data-v5-action="set-skin"][data-v5-skin-val="library"]');
+      await page.keyboard.press('Escape');
+    }
 
     // 06_s2_boss_intel
     await page.click('[data-v5-action="open-boss-intel"]');
@@ -1391,6 +1422,17 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
       `${labelBase}: 1D drift drag 3->0 ordered shift failed`
     );
     await page.click('[data-v5-action="workshop-reset-order"]');
+    await page.evaluate(async () => {
+      const rail = document.querySelector('.v5-ws-rail');
+      if (rail && typeof rail.getAnimations === 'function') {
+        await Promise.allSettled(
+          rail
+            .getAnimations({ subtree: true })
+            .filter((a) => a.effect?.getTiming?.()?.iterations !== Infinity)
+            .map((a) => a.finished.catch(() => {})),
+        );
+      }
+    });
 
     await dragBetween(page, '[data-v5-workshop-slot="0"]', '[data-v5-workshop-slot="1"]');
     const wsAfterDrag = await page.evaluate(() =>

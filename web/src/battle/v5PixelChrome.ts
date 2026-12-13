@@ -498,3 +498,113 @@ export function renderPixelDmgCrestHtml(
     <span class="v5-oct-dmg-val">${escapeHtml(dmgText)}</span>
   </span>`;
 }
+
+/** Crisp 16x16 pixel right-arrow icon matching renderBackArrowPixelIconSvg */
+export function renderForwardArrowPixelIconSvg(skin: CardSkin): string {
+  const col = skin === 'flowers' ? '#FCE7F3' : '#DBEAFE';
+  const hi = '#FFCE65';
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="6" y="2" width="2" height="2" fill="${col}" />
+    <rect x="8" y="4" width="2" height="2" fill="${col}" />
+    <rect x="10" y="6" width="2" height="4" fill="${hi}" />
+    <rect x="3" y="7" width="7" height="2" fill="${col}" />
+    <rect x="8" y="10" width="2" height="2" fill="${col}" />
+    <rect x="6" y="12" width="2" height="2" fill="${col}" />
+  </svg>`;
+}
+
+/** Crisp 16x16 pixel close X icon for modal topbars */
+export function renderClosePixelIconSvg(skin: CardSkin): string {
+  const col = skin === 'flowers' ? '#FBCFE8' : '#E2E8F0';
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="3" y="3" width="2" height="2" fill="${col}" />
+    <rect x="11" y="3" width="2" height="2" fill="${col}" />
+    <rect x="5" y="5" width="2" height="2" fill="${col}" />
+    <rect x="9" y="5" width="2" height="2" fill="${col}" />
+    <rect x="7" y="7" width="2" height="2" fill="#FFCE65" />
+    <rect x="5" y="9" width="2" height="2" fill="${col}" />
+    <rect x="9" y="9" width="2" height="2" fill="${col}" />
+    <rect x="3" y="11" width="2" height="2" fill="${col}" />
+    <rect x="11" y="11" width="2" height="2" fill="${col}" />
+  </svg>`;
+}
+
+/** Crisp 10x10 icebreak crystal pin (replaces unicode/emoji snowflake) */
+export function renderIcePixelPinSvg(): string {
+  return `<svg class="v5-px-ice-pin" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="4" y="1" width="2" height="8" fill="#7DD3FC" />
+    <rect x="1" y="4" width="8" height="2" fill="#7DD3FC" />
+    <rect x="2" y="2" width="2" height="2" fill="#38BDF8" />
+    <rect x="6" y="2" width="2" height="2" fill="#38BDF8" />
+    <rect x="2" y="6" width="2" height="2" fill="#38BDF8" />
+    <rect x="6" y="6" width="2" height="2" fill="#38BDF8" />
+    <rect x="4" y="4" width="2" height="2" fill="#E0F2FE" />
+  </svg>`;
+}
+
+/**
+ * Full-width unified pixel arcade single-column CTA plaque (no 7:3 vertical seam).
+ * Used for Workshop Save Order and Boss Intel Confirm.
+ */
+export function renderPixelArcadeSingleCtaSvg(skin: CardSkin): string {
+  const isFlowers = skin === 'flowers';
+  const outer = '#100716';
+  const rim = isFlowers ? '#FDBA74' : '#93C5FD';
+  const fillTop = isFlowers ? '#D9468F' : '#B8346F';
+  const fillBot = isFlowers ? '#9D2561' : '#7D224D';
+  const hi = isFlowers ? '#FEF08A' : '#E0F2FE';
+
+  return `<svg class="v5-px-cta-svg v5-px-single-cta-svg" viewBox="0 0 320 56" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
+    <polygon points="6,4 314,4 314,6 318,6 318,50 314,50 314,54 6,54 6,50 2,50 2,6 6,6" fill="${outer}" />
+    <polygon points="6,2 314,2 314,4 316,4 316,48 314,48 314,50 6,50 6,48 4,48 4,4 6,4" fill="${rim}" />
+    <rect x="6" y="4" width="308" height="22" fill="${fillTop}" />
+    <rect x="6" y="26" width="308" height="20" fill="${fillBot}" />
+    <rect x="8" y="6" width="304" height="2" fill="${hi}" fill-opacity="0.52" />
+    <rect x="6" y="44" width="308" height="4" fill="${outer}" fill-opacity="0.55" />
+    <rect x="10" y="9" width="2" height="2" fill="#FFCE65" />
+    <rect x="308" y="9" width="2" height="2" fill="#FFCE65" />
+    <rect x="10" y="39" width="2" height="2" fill="#FFCE65" />
+    <rect x="308" y="39" width="2" height="2" fill="#FFCE65" />
+  </svg>`;
+}
+
+/**
+ * Workshop centerpiece luxury pixel TCG frame (240x320).
+ * Stepped multi-bevel corners, L-bracket studs, and side gem notches.
+ */
+export function renderPixelMasterTcgFrameSvg(
+  archetype: Archetype,
+  opts?: { rarity?: CardRarity; upgraded?: boolean },
+): string {
+  const p = PIXEL_TCG_PALETTES[archetype];
+  const isUpgraded = Boolean(opts?.upgraded);
+  const isHigh = opts?.rarity === 'high';
+  const rim = isUpgraded ? '#FFCE65' : p.rim;
+  const stud = isHigh || isUpgraded ? '#FFCE65' : p.corner;
+
+  return `<svg class="v5-tcg-frame-svg v5-px-master-tcg-svg" viewBox="0 0 240 320" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
+    <polygon points="8,0 232,0 232,2 236,2 236,6 240,6 240,314 236,314 236,318 232,318 232,320 8,320 8,318 4,318 4,314 0,314 0,6 4,6 4,2 8,2" fill="#060812" />
+    <polygon points="8,2 232,2 232,4 236,4 236,8 238,8 238,312 236,312 236,316 232,316 232,318 8,318 8,316 4,316 4,312 2,312 2,8 4,8 4,4 8,4" fill="${rim}" />
+    <rect x="4" y="4" width="232" height="312" fill="${p.rimDark}" />
+    <rect x="7" y="7" width="226" height="306" fill="${p.bgBot}" />
+    <rect x="7" y="7" width="226" height="164" fill="${p.bgTop}" />
+    <rect x="9" y="9" width="222" height="302" fill="none" stroke="${rim}" stroke-opacity="0.32" stroke-width="2" />
+    <!-- Top & bottom luxury pixel bars -->
+    <rect x="14" y="7" width="212" height="2" fill="#FFF8E2" fill-opacity="0.58" />
+    <rect x="14" y="311" width="212" height="2" fill="${rim}" fill-opacity="0.45" />
+    <!-- L-bracket pixel filigree corners -->
+    <rect x="9" y="9" width="14" height="3" fill="${stud}" />
+    <rect x="9" y="9" width="3" height="14" fill="${stud}" />
+    <rect x="217" y="9" width="14" height="3" fill="${stud}" />
+    <rect x="228" y="9" width="3" height="14" fill="${stud}" />
+    <rect x="9" y="308" width="14" height="3" fill="${stud}" />
+    <rect x="9" y="297" width="3" height="14" fill="${stud}" />
+    <rect x="217" y="308" width="14" height="3" fill="${stud}" />
+    <rect x="228" y="297" width="3" height="14" fill="${stud}" />
+    <!-- Side jewel notches -->
+    <rect x="2" y="152" width="5" height="16" fill="${stud}" />
+    <rect x="233" y="152" width="5" height="16" fill="${stud}" />
+    <rect x="3" y="156" width="3" height="8" fill="#FFFDF8" />
+    <rect x="234" y="156" width="3" height="8" fill="#FFFDF8" />
+  </svg>`;
+}

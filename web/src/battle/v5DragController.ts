@@ -228,6 +228,20 @@ export function attachZeroThrashDrag<TItem>(opts: DragBindingOptions<TItem>): ()
     sourceData = sData;
 
     const targets = opts.root.querySelectorAll<HTMLElement>(opts.dropSelector);
+    for (const el of targets) {
+      if (typeof el.getAnimations === 'function') {
+        for (const anim of el.getAnimations()) {
+          const timing = anim.effect?.getTiming?.();
+          if (timing && timing.iterations !== Infinity) {
+            try {
+              anim.finish();
+            } catch {
+              anim.cancel();
+            }
+          }
+        }
+      }
+    }
     const cached: Array<CachedDropRect<TItem>> = [];
     let minL = Infinity;
     let maxR = -Infinity;

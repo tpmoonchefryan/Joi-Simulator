@@ -376,6 +376,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
             workshopEntryFormation.some((cid, i) => game.formation[i] !== cid)
         );
         return renderS2WorkshopScreen({
+          skin,
           floor: game.floor,
           bossId: game.currentBoss.bossId,
           formation: game.formation,
@@ -472,7 +473,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     if (!modal) return '';
     if (modal.kind === 'settings') return renderSettingsDrawer(profile);
     if (modal.kind === 'howto') return renderHowtoModal();
-    if (modal.kind === 'boss_intel') return renderBossIntelModal(modal.bossId, modal.floor, game.formation);
+    if (modal.kind === 'boss_intel') return renderBossIntelModal(modal.bossId, modal.floor, game.formation, profile.settings.skin);
     if (modal.kind === 'detail') {
       const nextBossCtx =
         game.phase === 'post_floor_supply' && game.rollbackSnapshot
