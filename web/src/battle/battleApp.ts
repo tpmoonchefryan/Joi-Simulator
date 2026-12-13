@@ -198,6 +198,9 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   let speed: 1 | 2 = 1;
   let playbackTimerId: number | null = null;
   let cutinTimerId: number | null = null;
+  let idleEasterTimerId: number | null = null;
+  let idleEasterHideTimerId: number | null = null;
+  let orangePokeIdx = 0;
   let s3EventIdx = 0;
   let s3Paused = false;
   let s3CutinActive = false;
@@ -208,6 +211,44 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   let s3Refs: S3DomRefs | null = null;
   let s3PausedByModal = false;
 
+  const clearS0EasterTimers = () => {
+    if (idleEasterTimerId !== null) {
+      window.clearTimeout(idleEasterTimerId);
+      idleEasterTimerId = null;
+    }
+    if (idleEasterHideTimerId !== null) {
+      window.clearTimeout(idleEasterHideTimerId);
+      idleEasterHideTimerId = null;
+    }
+  };
+
+  const showS0ZhouxinBubble = (line: string) => {
+    const bubbleEl = appRoot.querySelector<HTMLElement>('[data-v5-s0-bubble]');
+    if (!bubbleEl) return;
+    if (idleEasterHideTimerId !== null) {
+      window.clearTimeout(idleEasterHideTimerId);
+      idleEasterHideTimerId = null;
+    }
+    bubbleEl.textContent = line;
+    bubbleEl.dataset.active = 'true';
+    idleEasterHideTimerId = window.setTimeout(() => {
+      idleEasterHideTimerId = null;
+      const cur = appRoot.querySelector<HTMLElement>('[data-v5-s0-bubble]');
+      if (cur) cur.dataset.active = 'false';
+    }, 3200);
+  };
+
+  const scheduleS0IdleEasterEgg = () => {
+    clearS0EasterTimers();
+    if (!atHome || atCodex || modal) return;
+    idleEasterTimerId = window.setTimeout(() => {
+      idleEasterTimerId = null;
+      if (atHome && !atCodex && !modal) {
+        showS0ZhouxinBubble('才 8 秒钟，轴芯还在呢 ♪');
+      }
+    }, 8000);
+  };
+
   const clearTimers = () => {
     if (playbackTimerId !== null) {
       window.clearTimeout(playbackTimerId);
@@ -217,6 +258,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       window.clearTimeout(cutinTimerId);
       cutinTimerId = null;
     }
+    clearS0EasterTimers();
     s3Refs?.vfxCtrl?.clearAll();
   };
 
@@ -506,6 +548,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         .map((el) => el.getAttribute('src') || '')
         .filter(Boolean);
       preloadAssetUrls(srcs);
+      scheduleS0IdleEasterEgg();
     }
     if (modalHost) {
       const hadModal = modalHost.childElementCount > 0;
@@ -1617,6 +1660,35 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         return;
       }
 
+      if (action === 'poke-desk-orange') {
+        audio.playTap();
+        motionDirector?.playSpotlightPulse('gold');
+        const orangeLines = [
+          '橘皮微酸，今晚一起去爬塔吧 ♪',
+          '刚擦亮的橘子，22:00 准时开播！',
+          '点一下小橘，今晚手感稳稳的 ✨',
+        ];
+        const line = orangeLines[orangePokeIdx % orangeLines.length];
+        orangePokeIdx += 1;
+        const orangeSprite = actionEl.querySelector<HTMLElement>('.v5-px-orange-svg') || actionEl;
+        if (
+          !profile.settings.reducedMotion &&
+          typeof orangeSprite.animate === 'function'
+        ) {
+          orangeSprite.animate(
+            [
+              { transform: 'translate3d(0, 2px, 0) scale(1)' },
+              { transform: 'translate3d(0, -6px, 0) scale(1.16)', offset: 0.45 },
+              { transform: 'translate3d(0, 2px, 0) scale(1)' },
+            ],
+            { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          );
+        }
+        showS0ZhouxinBubble(line);
+        scheduleS0IdleEasterEgg();
+        return;
+      }
+
       if (action === 'set-skin') {
         audio.playTap();
         const nextSkin = actionEl.dataset.v5SkinVal === 'flowers' ? 'flowers' : 'library';
@@ -1635,6 +1707,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
             { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
           );
         }
+        scheduleS0IdleEasterEgg();
         return;
       }
 

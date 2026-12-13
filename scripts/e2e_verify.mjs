@@ -1205,14 +1205,42 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     await assertV5Clean(page, vp, `${labelBase}:01_s0_library`);
     const libMicSrc = await page.getAttribute('[data-v5-mic="akg_c214"]', 'src');
     assert.ok(libMicSrc && libMicSrc.includes('studio_mic_akg_c214'), `${labelBase}: unified AKG C214 mic missing on Library`);
+    const libRoomShapeCount = await page.evaluate(() => ({
+      isLib: Boolean(document.querySelector('.v5-s0-room-svg.is-library')),
+      rects: document.querySelectorAll('.v5-s0-room-svg rect').length,
+      deskRects: document.querySelectorAll('.v5-s0-desk-svg rect').length,
+    }));
+    assert.ok(libRoomShapeCount.isLib && libRoomShapeCount.rects >= 60, `${labelBase}: Library pixel room lacks distinct structure`);
     await captureState(page, vp, '01_s0_library');
 
-    // 02_s0_flowers (V-GATE-3 identical unified mic)
+    // 02_s0_flowers (V-GATE-3 identical unified mic + structurally distinct room)
     await page.click('[data-v5-action="set-skin"][data-v5-skin-val="flowers"]');
     await assertV5Clean(page, vp, `${labelBase}:02_s0_flowers`);
     const flwMicSrc = await page.getAttribute('[data-v5-mic="akg_c214"]', 'src');
     assert.equal(flwMicSrc, libMicSrc, `${labelBase}: Flowers must use identical unified AKG C214 mic`);
+    const flwRoomShapeCount = await page.evaluate(() => ({
+      isFlw: Boolean(document.querySelector('.v5-s0-room-svg.is-flowers')),
+      rects: document.querySelectorAll('.v5-s0-room-svg rect').length,
+      deskRects: document.querySelectorAll('.v5-s0-desk-svg rect').length,
+    }));
+    assert.ok(
+      flwRoomShapeCount.isFlw &&
+        flwRoomShapeCount.rects !== libRoomShapeCount.rects &&
+        flwRoomShapeCount.deskRects !== libRoomShapeCount.deskRects,
+      `${labelBase}: Flowers pixel room/desk must differ structurally from Library`,
+    );
     await captureState(page, vp, '02_s0_flowers');
+
+    // S0 interactive desktop orange easter egg check
+    await page.click('[data-v5-action="poke-desk-orange"]');
+    await page.waitForSelector('[data-v5-s0-bubble="true"][data-active="true"]');
+    const bubbleText = await page.textContent('[data-v5-s0-bubble="true"]');
+    assert.ok((bubbleText || '').trim().length >= 6, `${labelBase}: orange easter bubble missing text`);
+    await assertV5Clean(page, vp, `${labelBase}:02b_s0_orange_easter`);
+    if (vp.name === 'mobile390x844') {
+      await captureState(page, vp, '02b_s0_orange_easter');
+    }
+
     await page.click('[data-v5-action="set-skin"][data-v5-skin-val="library"]');
     if (vp.height >= 1000) {
       const shellH = await page.evaluate(() => document.querySelector('.battle-shell')?.getBoundingClientRect().height || 0);

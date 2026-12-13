@@ -34,14 +34,25 @@ import {
   getContiguousQuoteExcerpt,
   renderCassetteSvg,
   renderReturnStudioHeaderBgSvg,
-  renderS0StudioSkySvg,
-  renderS0WalnutDeskSvg,
   renderS2LobbySkySvg,
   renderS2LobbyWalnutDeskSvg,
   renderS3RealityArenaSvg,
   renderTiltedStudioSkySvg,
   renderTiltedWalnutDeskSvg,
 } from './v5SceneBackdrop.ts';
+import {
+  renderAskboxPixelIconSvg,
+  renderCassettePixelIconSvg,
+  renderMixerPixelIconSvg,
+  renderPixelArcadeCtaSvg,
+  renderPixelPanelFrameSvg,
+  renderRipeningOrangeSvg,
+  renderSegmentedPixelBarHtml,
+} from './v5PixelChrome.ts';
+import {
+  renderS0StudioDeskSvg,
+  renderS0StudioRoomSvg,
+} from './v5PixelRooms.ts';
 import {
   formatBalancedCardTitle,
   renderLuxuryTcgFrameSvg,
@@ -202,50 +213,72 @@ export function renderS0Screen(
     ? Math.max(12, Math.min(100, Math.round((savedRun.floor / Math.max(savedRun.floor + 2, highestFloor || 6)) * 100)))
     : Math.max(8, Math.min(100, Math.round((encounteredCardIds.length / 186) * 100)));
   const codexPct = Math.max(6, Math.min(100, Math.round((encounteredCardIds.length / 186) * 100)));
+  const orangeTier: 1 | 2 | 3 | 4 = hasResume
+    ? (Math.min(4, Math.max(1, savedRun.floor)) as 1 | 2 | 3 | 4)
+    : (Math.min(4, Math.max(1, Math.ceil(Math.max(1, highestFloor) / 2))) as 1 | 2 | 3 | 4);
+  const roomBadgeText = skin === 'flowers' ? 'Joi · Flowers 花坊阁楼' : 'Joi · Library 深夜书房';
 
   const statusCardInner = `
-    <span class="v5-chamfer-glass-bg" aria-hidden="true"></span>
+    ${renderPixelPanelFrameSvg(skin, 'panel')}
     <span class="v5-s0-dock-icon is-amber" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#FFD686" stroke-width="1.6"><rect x="4" y="6.5" width="16" height="11" rx="2.4"/><line x1="7.5" y1="14.8" x2="16.5" y2="14.8" stroke-width="1.2"/><circle cx="8.8" cy="10.8" r="2"/><circle cx="15.2" cy="10.8" r="2"/></svg>
+      ${renderCassettePixelIconSvg(skin)}
     </span>
     <span class="v5-s0-dock-copy">
       <strong class="v5-s0-dock-title">${hasResume ? '继续夜播' : '现实爬塔记录'}</strong>
       <span class="v5-s0-dock-desc">最高第 ${highestFloor} 层 · 随机回忆构筑</span>
     </span>
-    <span class="v5-s0-progress-pill">
+    <span class="v5-s0-progress-pill is-${skin}">
       <span class="v5-s0-progress-top">
         <strong>${hasResume ? `第 ${towerFloorLabel} 层` : `最高 ${highestFloor} 层`}</strong>
         <span>${hasResume ? `最高 ${highestFloor} 层` : `${encounteredCardIds.length} / 186`}</span>
       </span>
-      <span class="v5-s0-bar-track"><span class="v5-s0-bar-fill is-gold" style="width:${progressPct}%;"></span></span>
+      ${renderSegmentedPixelBarHtml(progressPct / 100, 12, skin, 'gold')}
     </span>
     <span class="v5-s0-chev" aria-hidden="true">›</span>
   `;
 
   return `
-    <div class="v5-screen-layer v5-s0-screen ${isEntering ? 'is-entering' : ''}" data-v5-screen="s0">
+    <div class="v5-screen-layer v5-s0-screen is-${skin} ${isEntering ? 'is-entering' : ''}" data-v5-screen="s0">
       <div class="v5-s0-backdrop" aria-hidden="true">
-        ${renderS0StudioSkySvg(skin)}
+        ${renderS0StudioRoomSvg(skin)}
         <div class="v5-s0-actors-stage">
           ${renderJoiIdleSprite(skin, 'v5-s0-joi-wrap')}
         </div>
-        ${renderS0WalnutDeskSvg()}
+        ${renderS0StudioDeskSvg(skin)}
         <div class="v5-s0-desk-props">
           ${renderUnifiedMic('v5-s0-mic')}
           ${renderSingleZhouxin(zxPose, 'v5-s0-zhouxin')}
         </div>
       </div>
 
+      <div class="v5-s0-desk-interactive">
+        <button
+          type="button"
+          class="v5-s0-orange-btn"
+          data-v5-action="poke-desk-orange"
+          aria-label="戳一戳桌上的绿叶橘子"
+        >
+          ${renderRipeningOrangeSvg(orangeTier)}
+        </button>
+        <div
+          class="v5-s0-bubble is-${skin}"
+          data-v5-s0-bubble="true"
+          data-active="false"
+          role="status"
+          aria-live="polite"
+        ></div>
+      </div>
+
       <div class="v5-s0-foreground">
         <header class="v5-topbar v5-s0-topbar">
-          <div class="v5-onair-pill v5-s0-onair">
+          <div class="v5-onair-pill v5-s0-onair is-pixel">
             <span class="v5-onair-dot" aria-hidden="true"></span>
             <strong>ON AIR</strong>
             <span class="v5-onair-sep" aria-hidden="true">|</span>
             <span>22:00</span>
           </div>
           <div class="v5-top-actions">
-            <div class="v5-skin-switch" role="group" aria-label="主播皮肤切换">
+            <div class="v5-skin-switch is-pixel" role="group" aria-label="主播皮肤切换">
               <button
                 type="button"
                 class="v5-skin-opt ${skin === 'library' ? 'is-active' : ''}"
@@ -263,18 +296,22 @@ export function renderS0Screen(
             </div>
             <button
               type="button"
-              class="v5-orb-btn"
+              class="v5-orb-btn is-pixel"
               data-v5-action="toggle-mute"
               aria-label="${settings.muted ? '取消静音' : '切换静音'}"
             ><span class="v5-orb-inner">${
               settings.muted
-                ? `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="#FCA5A5" stroke-width="1.5" stroke-linecap="round"><polygon points="3,8 6,8 10,4.5 10,15.5 6,12 3,12" fill="#FCA5A5" stroke="none"/><line x1="13" y1="7" x2="17" y2="13"/><line x1="17" y1="7" x2="13" y2="13"/></svg>`
-                : `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="#FFECBC" stroke-width="1.4" stroke-linecap="round"><polygon points="3,8 6,8 10,4.5 10,15.5 6,12 3,12" fill="#FFECBC" stroke="none"/><path d="M12.4 7.2 A 4 4 0 0 1 12.4 12.8"/><path d="M14.8 5.2 A 6.6 6.6 0 0 1 14.8 14.8" stroke-opacity="0.65"/></svg>`
+                ? `<svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="6" width="3" height="4" fill="#FCA5A5"/><polygon points="5,6 9,3 9,13 5,10" fill="#FCA5A5"/><rect x="11" y="5" width="2" height="2" fill="#FCA5A5"/><rect x="13" y="7" width="2" height="2" fill="#FCA5A5"/><rect x="11" y="9" width="2" height="2" fill="#FCA5A5"/><rect x="13" y="5" width="2" height="2" fill="#FCA5A5"/><rect x="11" y="7" width="2" height="2" fill="#FCA5A5"/><rect x="13" y="9" width="2" height="2" fill="#FCA5A5"/></svg>`
+                : `<svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="6" width="3" height="4" fill="#FFCE65"/><polygon points="5,6 9,3 9,13 5,10" fill="#FFCE65"/><rect x="11" y="6" width="2" height="4" fill="#E0F2FE"/><rect x="14" y="4" width="2" height="8" fill="#93C5FD"/></svg>`
             }</span></button>
           </div>
         </header>
 
         <div class="v5-s0-title-card">
+          <div class="v5-s0-room-tag is-${skin}">
+            <span class="v5-px-dot" aria-hidden="true"></span>
+            <span>${roomBadgeText}</span>
+          </div>
           <h1 class="v5-s0-logo" style="margin:0;">轴伊模拟器</h1>
           <div class="v5-s0-eng">JOI SIMULATOR</div>
           <div class="v5-s0-filigree" aria-hidden="true">
@@ -288,8 +325,16 @@ export function renderS0Screen(
         <div class="v5-s0-spacer" aria-hidden="true"></div>
 
         <div class="v5-s0-menu-dock">
-          <button type="button" class="v5-s0-hero-btn" data-v5-action="start-stream">
-            <span class="v5-hero-plaque-rim" aria-hidden="true"></span>
+          <div class="v5-s0-dock-header is-${skin}">
+            <span class="v5-s0-dock-badge">STUDIO DECK · 22:00</span>
+            <span class="v5-s0-citrus-mini">
+              ${renderRipeningOrangeSvg(orangeTier)}
+              <span>STAGE ${String(towerFloorLabel).padStart(2, '0')}</span>
+            </span>
+          </div>
+
+          <button type="button" class="v5-s0-hero-btn is-pixel" data-v5-action="start-stream">
+            ${renderPixelArcadeCtaSvg(skin)}
             <span class="v5-s0-play-ring" aria-hidden="true"><span class="v5-s0-play-tri">▶</span></span>
             <span class="v5-s0-hero-left">
               <strong>开始今晚直播</strong>
@@ -304,27 +349,27 @@ export function renderS0Screen(
 
           ${
             hasResume
-              ? `<button type="button" class="v5-s0-dock-card is-button" data-v5-action="resume-run" data-v5-tower-summary="true">${statusCardInner}</button>`
-              : `<div class="v5-s0-dock-card" data-v5-tower-summary="true">${statusCardInner}</div>`
+              ? `<button type="button" class="v5-s0-dock-card is-button is-pixel" data-v5-action="resume-run" data-v5-tower-summary="true">${statusCardInner}</button>`
+              : `<div class="v5-s0-dock-card is-pixel" data-v5-tower-summary="true">${statusCardInner}</div>`
           }
 
           <div class="v5-s0-dual-row">
-            <button type="button" class="v5-s0-sub-card is-codex" data-v5-action="open-codex" data-focus-key="s0-codex">
-              <span class="v5-chamfer-glass-bg" aria-hidden="true"></span>
+            <button type="button" class="v5-s0-sub-card is-codex is-pixel" data-v5-action="open-codex" data-focus-key="s0-codex">
+              ${renderPixelPanelFrameSvg(skin, 'chip')}
               <span class="v5-s0-dock-icon is-lav" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#C6B6FF" stroke-width="1.45"><rect x="4.5" y="7" width="7" height="11" rx="1.6"/><rect x="12.5" y="7" width="7" height="11" rx="1.6"/><line x1="6.4" y1="11" x2="9.6" y2="11" stroke-opacity="0.75"/><line x1="14.4" y1="11" x2="17.6" y2="11" stroke-opacity="0.75"/><path d="M12 2L12.7 4.2L15 5L12.7 5.8L12 8L11.3 5.8L9 5L11.3 4.2Z" fill="#FFE8A6" stroke="none"/></svg>
+                ${renderAskboxPixelIconSvg(skin)}
               </span>
               <span class="v5-s0-sub-copy">
                 <strong>故事与原话图鉴</strong>
                 <span>已邂逅 ${encounteredCardIds.length}/186 · 原话溯源</span>
-                <span class="v5-s0-bar-track is-thin"><span class="v5-s0-bar-fill is-lav" style="width:${codexPct}%;"></span></span>
+                ${renderSegmentedPixelBarHtml(codexPct / 100, 10, skin, 'accent')}
               </span>
               <span class="v5-s0-chev" aria-hidden="true">›</span>
             </button>
-            <button type="button" class="v5-s0-sub-card is-settings" data-v5-action="open-settings" data-focus-key="s0-settings">
-              <span class="v5-chamfer-glass-bg" aria-hidden="true"></span>
+            <button type="button" class="v5-s0-sub-card is-settings is-pixel" data-v5-action="open-settings" data-focus-key="s0-settings">
+              ${renderPixelPanelFrameSvg(skin, 'chip')}
               <span class="v5-s0-dock-icon is-cyan" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#9EDEFF" stroke-width="1.4" stroke-linecap="round"><line x1="7" y1="5.5" x2="7" y2="18.5" stroke-opacity="0.65"/><line x1="12" y1="5.5" x2="12" y2="18.5" stroke-opacity="0.65"/><line x1="17" y1="5.5" x2="17" y2="18.5" stroke-opacity="0.65"/><circle cx="7" cy="9.5" r="2.2" fill="#18122C"/><circle cx="12" cy="14.5" r="2.2" fill="#18122C"/><circle cx="17" cy="11" r="2.2" fill="#18122C"/></svg>
+                ${renderMixerPixelIconSvg(skin)}
               </span>
               <span class="v5-s0-sub-copy">
                 <strong>设置</strong>
