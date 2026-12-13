@@ -821,6 +821,9 @@ export function simulateBattle(opts: SimulateBattleOptions): BattleSimulationRes
   return {
     win: bossHp <= 0,
     bossId,
+    floor: bossId === 'boss_1' ? 1 : bossId === 'boss_2' ? 2 : 3,
+    maxHp: overrideBossHp ?? boss.maxHp,
+    armorThreshold: boss.armorThreshold,
     formation,
     devices,
     upgrades,
@@ -848,6 +851,7 @@ export function simulateBattle(opts: SimulateBattleOptions): BattleSimulationRes
       carryDmg,
       carryCombo,
     },
+    flashbackEvents: [],
     trace,
     events,
   };

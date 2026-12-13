@@ -4,27 +4,11 @@ export type Archetype = 'barrage' | 'echo' | 'amp' | 'guard';
 
 export type CardRole = 'starter_base' | 'engine' | 'scaler' | 'bridge' | 'finisher';
 
-export type BattleCardId =
-  | 'story_01'
-  | 'story_02'
-  | 'story_03'
-  | 'story_04'
-  | 'story_05'
-  | 'story_06'
-  | 'story_07'
-  | 'story_08'
-  | 'story_09'
-  | 'story_10'
-  | 'story_11'
-  | 'story_12'
-  | 'story_13'
-  | 'story_14'
-  | 'story_15'
-  | 'story_16'
-  | 'story_17'
-  | 'story_18'
-  | 'story_19'
-  | 'story_20';
+export type CardRarity = 'normal' | 'rare' | 'high';
+
+export type CardSkin = 'library' | 'flowers';
+
+export type BattleCardId = string;
 
 export type StarterPackId = 'pack_barrage' | 'pack_echo' | 'pack_amp' | 'pack_guard';
 
@@ -33,6 +17,52 @@ export type DeviceId = 'dev_01' | 'dev_02' | 'dev_03' | 'dev_04' | 'dev_05' | 'd
 export type BossId = 'boss_1' | 'boss_2' | 'boss_3';
 
 export type RoomMood = 'quiet' | 'warm' | 'hyped';
+
+export type EchoTargetKind = 'prev' | 'slot1' | 'slot2' | 'prevIfBackHalf' | 'highestBase';
+
+export interface CardMechanics {
+  onMain?: {
+    quietBonusDmg?: number;
+    slotBonusDmg?: { slots: number[]; bonus: number };
+    highlightMult?: {
+      minMood: RoomMood;
+      minCombo: number;
+      mult: number;
+      pierceArmor?: boolean;
+    };
+  };
+  stateEffect?: {
+    ifQuietWarmCombo?: number;
+    ifNotQuietHypedCarryDmg?: number;
+    ifSlotGteHypedCombo?: { minSlotIdx: number; comboDelta: number };
+    advanceMoodSteps?: number;
+    carryDmgDelta?: number;
+    carryComboDelta?: number;
+    shieldGain?: number;
+  };
+  barrageEffect?: {
+    shots?: number;
+    backHalfBonusShots?: { minSlotIdx: number; bonus: number };
+    slotBonusShots?: { slots: number[]; bonus: number };
+    bonusShotsIfMood?: { minMood: RoomMood; bonus: number };
+    barrageBonusAfter?: number;
+    finisherShots?: { base: number; divByHits: number; capExtra: number };
+  };
+  echoEffect?: {
+    target?: EchoTargetKind;
+    echoMult?: number;
+    selfGrowthOnEchoed?: number;
+    armNextEchoBoost?: { mult: number; growthDelta: number };
+    finisherPerEcho?: number;
+  };
+  guardEffect?: {
+    piercePerShield?: number;
+    passiveReflectOnBossBlock?: number;
+    burstConsume?: { maxStacks: number; dmgPerStack: number; hypedMinStacks?: number };
+    shieldConvertToCarry?: { carryDmgPerShield: number };
+    shieldTriggerBarrage?: { minShields: number; bonusShots: number };
+  };
+}
 
 export type Formation = [
   BattleCardId,
@@ -62,8 +92,14 @@ export interface BattleDanmaku {
 
 export interface BattleCardDef extends ComplianceQuoteInput {
   id: BattleCardId;
+  origin: string;
   archetype: Archetype;
+  rarity: CardRarity;
+  skin: CardSkin;
+  existingArt: string | null;
+  scenePropHint: string;
   role: CardRole;
+  roleLabel: string;
   baseDmg: number;
   isIcebreak: boolean;
   isNewInV42: boolean;
@@ -71,8 +107,10 @@ export interface BattleCardDef extends ComplianceQuoteInput {
   fullTitle: string;
   summary: string;
   effectTitle: string;
+  effectShort: string;
   effectDetail: string;
   compactHint: string;
+  mechanics: CardMechanics;
   quote_id: string;
   verbatim_quote: string;
   quote_tier: 'verbatim';
@@ -123,6 +161,31 @@ export interface BossDef {
   prepHint: string;
   disruptionSlot: 3 | 4 | null;
   disruptionName: string | null;
+}
+
+export interface FloorBossConfig {
+  floor: number;
+  bossId: BossId;
+  maxHp: number;
+  armorThreshold: number | null;
+  slot2ColdGust: boolean;
+}
+
+export type FlashbackTriggerKind =
+  | 'upgraded_card'
+  | 'high_rarity_card'
+  | 'slot_dmg_gte_80'
+  | 'lethal_blow'
+  | 'guard_reflect_block'
+  | 'armor_break';
+
+export interface FlashbackEvent {
+  round: 1 | 2;
+  slot: 1 | 2 | 3 | 4 | 5 | 6;
+  cardId: BattleCardId;
+  triggers: FlashbackTriggerKind[];
+  verbatimSnippet: string;
+  danmaku3: [string, string, string];
 }
 
 export interface SlotTrace {
@@ -248,7 +311,7 @@ export type BattleEvent =
       round: 1 | 2;
       slot: 1 | 2 | 3 | 4 | 5 | 6;
       sourceCardId: BattleCardId;
-      targetSlot: 1 | 2 | 3 | 4 | 5;
+      targetSlot: 1 | 2 | 3 | 4 | 5 | 6;
       targetCardId: BattleCardId;
       dmg: number;
       echoCountTotal: number;
@@ -279,15 +342,15 @@ export type BattleEvent =
   | {
       type: 'boss_warning';
       round: 1 | 2;
-      slot: 3 | 4;
-      bossId: 'boss_2' | 'boss_3';
+      slot: 2 | 3 | 4;
+      bossId: BossId;
       text: string;
     }
   | {
       type: 'boss_shield_block';
       round: 1 | 2;
-      slot: 3 | 4;
-      bossId: 'boss_2' | 'boss_3';
+      slot: 2 | 3 | 4;
+      bossId: BossId;
       reflectDmg: number;
       comboAfter: number;
       shieldsAfter: number;
@@ -296,12 +359,21 @@ export type BattleEvent =
   | {
       type: 'boss_disruption_hit';
       round: 1 | 2;
-      slot: 3 | 4;
-      bossId: 'boss_2' | 'boss_3';
+      slot: 2 | 3 | 4;
+      bossId: BossId;
       moodAfter: RoomMood;
       comboAfter: number;
       carryComboAfter: number;
       text: string;
+    }
+  | {
+      type: 'flashback_cutin';
+      round: 1 | 2;
+      slot: 1 | 2 | 3 | 4 | 5 | 6;
+      cardId: BattleCardId;
+      triggers: FlashbackTriggerKind[];
+      verbatimSnippet: string;
+      danmaku3: [string, string, string];
     }
   | {
       type: 'round_carry';
@@ -334,6 +406,9 @@ export interface BattleFinalState {
 export interface BattleSimulationResult {
   win: boolean;
   bossId: BossId;
+  floor: number;
+  maxHp: number;
+  armorThreshold: number | null;
   formation: Formation;
   devices: DeviceId[];
   upgrades: Record<string, number>;
@@ -350,6 +425,7 @@ export interface BattleSimulationResult {
   armorMitigatedTotal: number;
   dmgByType: Record<DamageType, number>;
   finalState: BattleFinalState;
+  flashbackEvents: FlashbackEvent[];
   trace: SlotTrace[];
   events: BattleEvent[];
 }

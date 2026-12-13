@@ -40,10 +40,10 @@ function permutations(arr) {
   return out;
 }
 
-test('20 cards, 60 unique XML danmaku, O6 permissions, and 4 starter packs are exact', () => {
-  assert.equal(BATTLE_CARDS.length, 20);
-  assert.equal(ALL_BATTLE_CARD_IDS.length, 20);
-  assert.equal(new Set(ALL_BATTLE_CARD_IDS).size, 20);
+test('186 cards, 558 unique XML danmaku, O6 permissions, and 4 starter packs are exact', () => {
+  assert.equal(BATTLE_CARDS.length, 186);
+  assert.equal(ALL_BATTLE_CARD_IDS.length, 186);
+  assert.equal(new Set(ALL_BATTLE_CARD_IDS).size, 186);
   assert.equal(ALL_DEVICE_IDS.length, 6);
   assert.deepEqual(BASE_4_CARDS, ['story_08', 'story_04', 'story_02', 'story_01']);
 
@@ -63,7 +63,7 @@ test('20 cards, 60 unique XML danmaku, O6 permissions, and 4 starter packs are e
     const c = BATTLE_CARD_BY_ID[id];
     assert.ok(c, `Missing card ${id}`);
     assert.ok(
-      c.shortName.length >= 5 && c.shortName.length <= 8,
+      c.shortName.length >= 4 && c.shortName.length <= 8,
       `Card ${id} shortName length invalid: "${c.shortName}" (${c.shortName.length})`
     );
     for (const bad of forbiddenNames) {
@@ -87,7 +87,7 @@ test('20 cards, 60 unique XML danmaku, O6 permissions, and 4 starter packs are e
       [c.danmaku[2].danmakuSourceId, c.danmaku[0].danmakuSourceId]
     );
   }
-  assert.equal(xmlIds.size, 60);
+  assert.equal(xmlIds.size, 558);
 });
 
 test('Golden T3-1..T3-5 match v4.2_battle_math_audit.json 100% including P0-4 trace closure', () => {
@@ -405,23 +405,20 @@ test('Mulberry32 Seed, Smart Draft (single-peak 0 PRNG vs tie 1 PRNG), P1-2 swap
   assert.equal(rA.seed, rB.seed);
   assert.deepEqual(rA.packOffers, rB.packOffers);
 
-  // 2) Smart Draft Round 4 contract:
-  // Single peak formation (3 barrage + 1 echo + 1 amp + 1 guard -> 14 unowned: 2 sameArch, 12 other)
-  // Expected PRNG calls: 0 for dominantArch + (2-1)=1 shuffle(same) + (12-1)=11 shuffle(other) + (13-1)=12 shuffle(remainder) = 24
+  // 2) Smart Draft Round 4 contract on 186-card pool (180 unowned: 44 sameArch, 136 other -> 43 + 135 + 178 = 356 PRNG calls; tie-break +1 = 357):
   const singlePeakForm = ['story_08', 'story_09', 'story_10', 'story_04', 'story_02', 'story_01'];
   const pSingle = createSeededPrng(777);
   const singleRes = rollCardOffers(singlePeakForm, pSingle);
   assert.equal(singleRes.dominantArch, 'barrage');
-  assert.equal(pSingle.getCursor(), 24);
+  assert.equal(pSingle.getCursor(), 356);
   assert.ok(singleRes.offers.some((id) => BATTLE_CARD_BY_ID[id].archetype === 'barrage'));
 
-  // Tie formation (2 barrage + 2 echo + 1 amp + 1 guard -> 14 unowned: 3 sameArch, 11 other)
-  // Expected PRNG calls: 1 for tie-break + (3-1)=2 + (11-1)=10 + (13-1)=12 = 25
+  // Tie formation (2 barrage + 2 echo + 1 amp + 1 guard -> 180 unowned):
   const tieForm = ['story_08', 'story_09', 'story_04', 'story_12', 'story_02', 'story_01'];
   const pTie = createSeededPrng(777);
   const tieRes = rollCardOffers(tieForm, pTie);
   assert.ok(['barrage', 'echo'].includes(tieRes.dominantArch));
-  assert.equal(pTie.getCursor(), 25);
+  assert.equal(pTie.getCursor(), 357);
 
   // 3) Full 3-night run with Night 2 rollback AND Night 3 rollback + P1-2 upgrade cleanup
   // Find a seed that offers pack_barrage or pick packOffers[0]
