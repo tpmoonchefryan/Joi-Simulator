@@ -46,7 +46,7 @@ export function renderUnifiedMic(className: string): string {
   return `<img class="v5-pixel-svg ${className}" data-v5-mic="akg_c214" data-asset-slot="deviceIconSlot" src="${escapeHtml(getStudioMicUrl())}" alt="AKG C214 电容麦" decoding="async" draggable="false" />`;
 }
 
-export function renderSingleZhouxin(pose: 'idle' | 'happy' | 'call' | 'back' | 'battle_idle' | 'battle_cast' | 'battle_guard', className: string): string {
+export function renderSingleZhouxin(pose: 'idle' | 'happy' | 'call' | 'sad' | 'surprised' | 'back' | 'battle_idle' | 'battle_cast' | 'battle_guard', className: string): string {
   return `<img class="v5-pixel-svg ${className}" data-v5-character="zhouxin" data-v5-zhouxin-pose="${escapeHtml(pose)}" data-asset-slot="avatarSlot" src="${escapeHtml(getZhouxinUrl(pose))}" alt="轴芯" decoding="async" draggable="false" />`;
 }
 
@@ -416,12 +416,19 @@ export function renderCardDetailDrawer(params: {
             : ''
         }
 
-        <button
-          type="button"
-          class="v5-cta-secondary"
-          data-v5-action="open-error-report"
-          data-card-id="${escapeHtml(card.id)}"
-        >⚠️ 一键原话报错</button>
+        <div class="battle-cta-row is-dual">
+          <button
+            type="button"
+            class="v5-cta-secondary"
+            data-v5-action="open-error-report"
+            data-card-id="${escapeHtml(card.id)}"
+          >⚠️ 一键原话报错</button>
+          ${
+            params.allowSwapSelect
+              ? `<button type="button" class="v5-cta-primary" data-v5-action="arm-swap-from-detail" data-card-id="${escapeHtml(card.id)}">设为待换入卡</button>`
+              : `<button type="button" class="v5-cta-primary" data-v5-action="close-modal">返回</button>`
+          }
+        </div>
       </div>
     </div>
   `;
@@ -520,3 +527,753 @@ export function renderDeviceSprite(deviceId: DeviceId): string {
   const dev = DEVICES[deviceId];
   return `<img class="v5-pixel-svg" style="width:28px;height:28px;" data-asset-slot="deviceIconSlot" src="${escapeHtml(getDeviceIconUrl(deviceId))}" alt="${escapeHtml(dev.name)}" decoding="async" draggable="false" />`;
 }
+
+export function renderS2LobbyScreen(params: {
+  skin: CardSkin;
+  floor: number;
+  bossId: BossId;
+  maxHp: number;
+  armorThreshold: number | null;
+  formation: readonly BattleCardId[];
+  upgrades: Readonly<Record<string, number>>;
+  devices: readonly DeviceId[];
+  isEntering: boolean;
+}): string {
+  const { skin, floor, bossId, maxHp, armorThreshold, formation, upgrades, devices, isEntering } = params;
+  const boss = BOSSES[bossId];
+  const slot0Card = BATTLE_CARD_BY_ID[formation[0]];
+  const iceReady = slot0Card.isIcebreak || slot0Card.mechanics.onMain?.quietBonusDmg;
+
+  const thumbsHtml = formation
+    .map((cid, idx) => {
+      const card = BATTLE_CARD_BY_ID[cid];
+      const meta = ARCHETYPE_META[card.archetype];
+      const upg = upgrades[cid] || 0;
+      const effDmg = card.baseDmg + upg * UPGRADE_DELTA;
+      return `
+        <button
+          type="button"
+          class="v5-thumb-card-btn ${upg > 0 ? 'is-upgraded' : ''}"
+          data-asset-slot="cardFrameVariant"
+          data-route="${escapeHtml(card.archetype)}"
+          data-v5-action="enter-workshop"
+          data-focus-key="s2-thumb-${idx}"
+          aria-label="进入排阵工坊调整#${idx + 1}${escapeHtml(card.shortName)}"
+        >
+          <div class="v5-row-between" style="width:100%;font-size:10px;font-weight:800;">
+            <span>#${idx + 1} ${escapeHtml(meta.glyph)}</span>
+            <span style="color:${upg > 0 ? '#fde047' : '#bae6fd'};">${upg > 0 ? '★' : ''}${effDmg}</span>
+          </div>
+          <div class="v5-thumb-art">
+            <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="${escapeHtml(card.shortName)}" decoding="async" draggable="false" />
+          </div>
+          <div style="font-size:10.5px;font-weight:800;color:#f8fafc;line-height:1.15;">${escapeHtml(card.shortName)}</div>
+        </button>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="v5-screen-layer ${isEntering ? 'is-entering' : ''}" data-v5-screen="s2_lobby">
+      <header class="v5-topbar">
+        <button type="button" class="v5-icon-btn" data-v5-action="go-home">← 首页</button>
+        <div class="v5-onair-pill">22:00 直播间 · 即将挑战第 ${floor} 层</div>
+        <button
+          type="button"
+          class="v5-icon-btn"
+          data-v5-action="open-boss-intel"
+          data-boss-id="${escapeHtml(bossId)}"
+          data-floor="${floor}"
+          data-focus-key="s2-boss-intel"
+        >首领档案 ⓘ</button>
+        <button type="button" class="v5-icon-btn" data-v5-action="open-settings" data-focus-key="s2-settings" aria-label="设置">⚙️</button>
+      </header>
+
+      <div class="v5-mini-studio-banner">
+        <div class="v5-mini-cast">
+          <img class="v5-pixel-svg v5-mini-joi" data-v5-character="joi" src="${escapeHtml(getJoiSpriteUrl(skin, 'idle'))}" alt="轴伊" decoding="async" draggable="false" />
+          ${renderUnifiedMic('v5-mini-mic')}
+          ${renderSingleZhouxin('call', 'v5-mini-zx')}
+        </div>
+        <div style="flex:1;min-width:0;font-size:11px;color:#cbd5e1;">
+          <div style="font-weight:800;color:#fef3c7;">《${escapeHtml(boss.name)}》 · ${maxHp} 能量${armorThreshold ? ` (${armorThreshold}护甲)` : ''}</div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:3px;">
+            <span>外设 ${devices.length}/2</span>
+            ${devices.map((did) => renderDeviceSprite(did)).join('') || '<span style="color:#94a3b8;">轻装迎战</span>'}
+          </div>
+        </div>
+      </div>
+
+      <div class="v5-lobby-preview-box">
+        <div class="v5-row-between">
+          <span style="font-size:12px;font-weight:800;color:#fef3c7;">今晚 6 槽阵型预览</span>
+          <span style="font-size:10.5px;color:${iceReady ? '#86efac' : '#fde68a'};">${iceReady ? '✓ 首槽破冰就绪' : '⚠ 建议首槽放❄️破冰'}</span>
+        </div>
+        <div class="v5-grid-3x2">${thumbsHtml}</div>
+        <button
+          type="button"
+          class="v5-cta-secondary"
+          data-v5-action="enter-workshop"
+          data-focus-key="s2-enter-workshop"
+        >✎ 进入 6 槽拖拽排阵工坊 ▸</button>
+      </div>
+
+      <button type="button" class="v5-cta-primary" data-v5-action="start-battle">
+        ⚡ 带上能量 · 迎战现实
+      </button>
+    </div>
+  `;
+}
+
+export function renderS2WorkshopScreen(params: {
+  floor: number;
+  bossId: BossId;
+  formation: readonly BattleCardId[];
+  upgrades: Readonly<Record<string, number>>;
+  keyboardGrabSlot: number | null;
+  isEntering: boolean;
+}): string {
+  const { floor, bossId, formation, upgrades, keyboardGrabSlot, isEntering } = params;
+
+  const cardsHtml = formation
+    .map((cid, idx) => {
+      const card = BATTLE_CARD_BY_ID[cid];
+      const meta = ARCHETYPE_META[card.archetype];
+      const upg = upgrades[cid] || 0;
+      const effDmg = card.baseDmg + upg * UPGRADE_DELTA;
+      const isGrabbed = keyboardGrabSlot === idx;
+      return `
+        <button
+          type="button"
+          class="v5-workshop-card ${upg > 0 ? 'is-upgraded' : ''} ${isGrabbed ? 'is-grabbed' : ''}"
+          data-asset-slot="cardFrameVariant"
+          data-route="${escapeHtml(card.archetype)}"
+          data-v5-workshop-slot="${idx}"
+          data-battle-slot-index="${idx}"
+          data-battle-card-id="${escapeHtml(cid)}"
+          data-focus-key="s2b-slot-${idx}"
+          aria-pressed="${isGrabbed ? 'true' : 'false'}"
+        >
+          <div class="v5-row-between" style="width:100%;">
+            <span style="font-size:10.5px;font-weight:900;color:#94a3b8;">#${idx + 1}</span>
+            <span class="battle-tag-badge" data-asset-slot="routeBadgeSlot" data-route="${escapeHtml(card.archetype)}">${escapeHtml(meta.glyph + meta.shortLabel)}</span>
+            <span style="font-size:11px;font-weight:900;color:${upg > 0 ? '#fde047' : '#bae6fd'};">${upg > 0 ? `★${effDmg}` : effDmg}</span>
+          </div>
+          <div class="v5-workshop-art">
+            <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="${escapeHtml(card.shortName)}" decoding="async" draggable="false" />
+          </div>
+          <div style="font-size:11.5px;font-weight:800;color:#f8fafc;line-height:1.15;">${escapeHtml(card.shortName)}</div>
+          <div style="font-size:9.5px;color:#94a3b8;line-height:1.15;">${isGrabbed ? '方向键换位 · Esc取消' : escapeHtml(card.roleLabel)}</div>
+        </button>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="v5-screen-layer ${isEntering ? 'is-entering' : ''}" data-v5-screen="s2_workshop">
+      <header class="v5-topbar">
+        <button type="button" class="v5-icon-btn" data-v5-action="exit-workshop">← 返回大厅</button>
+        <div class="v5-onair-pill">✦ 6 槽排阵工坊 · 第 ${floor} 层</div>
+        <button
+          type="button"
+          class="v5-icon-btn"
+          data-v5-action="open-boss-intel"
+          data-boss-id="${escapeHtml(bossId)}"
+          data-floor="${floor}"
+          data-focus-key="s2b-boss-intel"
+        >首领 ⓘ</button>
+      </header>
+
+      <div style="font-size:11px;color:#cbd5e1;text-align:center;flex-shrink:0;">
+        指针拖拽换位 · 空格/方向键调序 · 轻点仅查原话详情
+      </div>
+
+      <div class="v5-workshop-grid">${cardsHtml}</div>
+
+      <div class="battle-cta-row is-dual">
+        <button type="button" class="v5-cta-secondary" data-v5-action="exit-workshop">保存并返回大厅</button>
+        <button type="button" class="v5-cta-primary" data-v5-action="start-battle">⚡ 直接迎战</button>
+      </div>
+    </div>
+  `;
+}
+
+export function renderS4SupplyScreen(params: {
+  skin: CardSkin;
+  clearedFloor: number;
+  nextBoss: { bossId: BossId; maxHp: number; armorThreshold: number | null };
+  formation: readonly BattleCardId[];
+  upgrades: Readonly<Record<string, number>>;
+  devices: readonly DeviceId[];
+  cardOffers: readonly BattleCardId[];
+  deviceOffers: readonly DeviceId[];
+  draftMode: 'swap' | 'upgrade';
+  draftOfferCardId: BattleCardId | null;
+  draftReplaceSlotIdx: number | null;
+  draftUpgradeSlotIdx: number | null;
+  draftDeviceChoice: null | { type: 'keep' } | { type: 'equip'; deviceId: DeviceId; replaceSlot?: 0 | 1 };
+  isEntering: boolean;
+}): string {
+  const {
+    skin,
+    clearedFloor,
+    nextBoss,
+    formation,
+    upgrades,
+    devices,
+    cardOffers,
+    deviceOffers,
+    draftMode,
+    draftOfferCardId,
+    draftReplaceSlotIdx,
+    draftUpgradeSlotIdx,
+    draftDeviceChoice,
+    isEntering,
+  } = params;
+
+  const nextFloor = clearedFloor + 1;
+  const fullDevices = devices.length >= 2;
+  const bossMeta = BOSSES[nextBoss.bossId];
+
+  let topAreaHtml = '';
+  if (draftMode === 'swap') {
+    const offersHtml = cardOffers
+      .map((cid) => {
+        const card = BATTLE_CARD_BY_ID[cid];
+        const meta = ARCHETYPE_META[card.archetype];
+        const isSel = draftOfferCardId === cid;
+        return `
+          <div
+            class="v5-s4-offer-card ${isSel ? 'is-selected' : ''}"
+            data-asset-slot="cardFrameVariant"
+            data-route="${escapeHtml(card.archetype)}"
+          >
+            <button
+              type="button"
+              class="v5-s4-offer-btn"
+              data-v5-draft-offer="${escapeHtml(cid)}"
+              data-battle-offer-card="${escapeHtml(cid)}"
+              data-focus-key="s4-offer-${escapeHtml(cid)}"
+              aria-pressed="${isSel ? 'true' : 'false'}"
+            >
+              <div class="v5-row-between" style="width:100%;font-size:10px;font-weight:800;">
+                <span>${escapeHtml(meta.glyph)}${card.rarity === 'high' ? '★' : ''}</span>
+                <span>${card.baseDmg}</span>
+              </div>
+              <div class="v5-thumb-art" style="height:30px;">
+                <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="${escapeHtml(card.shortName)}" decoding="async" draggable="false" />
+              </div>
+              <div style="font-size:10.5px;font-weight:800;color:#f8fafc;line-height:1.15;">${escapeHtml(card.shortName)}</div>
+            </button>
+            <button
+              type="button"
+              class="v5-s4-info-btn"
+              data-v5-action="open-detail"
+              data-card-id="${escapeHtml(cid)}"
+              data-allow-swap-select="true"
+              data-focus-key="s4-info-${escapeHtml(cid)}"
+              aria-label="查看${escapeHtml(card.shortName)}详情"
+            >ⓘ 详情</button>
+          </div>
+        `;
+      })
+      .join('');
+
+    const hasPending = draftOfferCardId !== null || draftReplaceSlotIdx !== null;
+    const pendingBar = hasPending
+      ? `
+        <div class="v5-row-between" style="flex-shrink:0;padding:0 2px;">
+          <span style="font-size:10.5px;color:#fde68a;">
+            ${
+              draftOfferCardId && draftReplaceSlotIdx !== null
+                ? `已选：换入「${escapeHtml(BATTLE_CARD_BY_ID[draftOfferCardId].shortName)}」→ #${draftReplaceSlotIdx + 1}`
+                : draftOfferCardId
+                  ? `待换入：${escapeHtml(BATTLE_CARD_BY_ID[draftOfferCardId].shortName)}，请点选下方目标槽`
+                  : `目标槽 #${(draftReplaceSlotIdx ?? 0) + 1}，请按键选定上方候选卡`
+            }
+          </span>
+          <button
+            type="button"
+            class="v5-icon-btn"
+            style="font-size:11px;padding:0 10px;"
+            data-v5-action="cancel-draft-pick"
+          >✕ 取消预选</button>
+        </div>
+      `
+      : `<div style="font-size:10.5px;color:#94a3b8;flex-shrink:0;">拖入下方现役槽换卡 · 轻点仅查详情（Tab+Enter 可无障碍选槽）</div>`;
+
+    const handHtml = formation
+      .map((cid, idx) => {
+        const card = BATTLE_CARD_BY_ID[cid];
+        const meta = ARCHETYPE_META[card.archetype];
+        const upg = upgrades[cid] || 0;
+        const effDmg = card.baseDmg + upg * UPGRADE_DELTA;
+        const isTarget = draftReplaceSlotIdx === idx;
+        return `
+          <button
+            type="button"
+            class="v5-s4-hand-btn ${isTarget ? 'is-selected' : ''}"
+            data-route="${escapeHtml(card.archetype)}"
+            data-v5-draft-slot="${idx}"
+            data-battle-draft-slot="${idx}"
+            data-battle-slot-index="${idx}"
+            data-battle-card-id="${escapeHtml(cid)}"
+            aria-pressed="${isTarget ? 'true' : 'false'}"
+          >
+            <div class="v5-row-between" style="width:100%;font-size:9.5px;font-weight:800;">
+              <span>#${idx + 1} ${escapeHtml(meta.glyph)}</span>
+              <span style="color:${upg > 0 ? '#fde047' : '#bae6fd'};">${upg > 0 ? '★' : ''}${effDmg}</span>
+            </div>
+            <div style="font-size:10.5px;font-weight:800;color:#f8fafc;line-height:1.15;">${escapeHtml(card.shortName)}</div>
+          </button>
+        `;
+      })
+      .join('');
+
+    topAreaHtml = `
+      <div class="v5-s4-offers-3">${offersHtml}</div>
+      ${pendingBar}
+      <div class="v5-grid-3x2">${handHtml}</div>
+    `;
+  } else {
+    const upgSlotsHtml = formation
+      .map((cid, idx) => {
+        const card = BATTLE_CARD_BY_ID[cid];
+        const meta = ARCHETYPE_META[card.archetype];
+        const upg = upgrades[cid] || 0;
+        const curDmg = card.baseDmg + upg * UPGRADE_DELTA;
+        const isSel = draftUpgradeSlotIdx === idx;
+        return `
+          <button
+            type="button"
+            class="v5-thumb-card-btn ${isSel ? 'is-selected' : ''}"
+            style="min-height:66px;"
+            data-route="${escapeHtml(card.archetype)}"
+            data-v5-action="pick-upgrade-slot"
+            data-battle-slot-index="${idx}"
+            data-battle-upgrade-card="${escapeHtml(cid)}"
+            aria-pressed="${isSel ? 'true' : 'false'}"
+          >
+            <div class="v5-row-between" style="width:100%;font-size:10px;font-weight:800;">
+              <span>#${idx + 1} ${escapeHtml(meta.glyph)}</span>
+              <span style="color:#fde047;">${curDmg} → ★${curDmg + UPGRADE_DELTA}</span>
+            </div>
+            <div style="font-size:11px;font-weight:800;color:#f8fafc;">${escapeHtml(card.shortName)}</div>
+          </button>
+        `;
+      })
+      .join('');
+
+    topAreaHtml = `
+      <div class="battle-sheet-block" style="padding:6px 8px;font-size:11px;">
+        <span class="battle-sheet-kicker">★+8 强化现有回忆（仅解锁资格）</span>
+        <div>升级后解锁 22:00 回忆闪回资格（受设置与本场 0–3 次剩余额度限制）。</div>
+      </div>
+      <div class="v5-grid-3x2">${upgSlotsHtml}</div>
+    `;
+  }
+
+  const keepSelected = draftDeviceChoice?.type === 'keep';
+  const equippedEquip = draftDeviceChoice?.type === 'equip' ? draftDeviceChoice : null;
+
+  const devButtonsHtml = deviceOffers
+    .map((did) => {
+      const dev = DEVICES[did];
+      const isSel = equippedEquip?.deviceId === did;
+      return `
+        <button
+          type="button"
+          class="v5-s4-dev-btn ${isSel ? 'is-active' : ''}"
+          data-v5-action="pick-draft-device"
+          data-battle-device-offer="${escapeHtml(did)}"
+          aria-pressed="${isSel ? 'true' : 'false'}"
+        >
+          <div style="display:flex;align-items:center;gap:3px;">
+            ${renderDeviceSprite(did)}
+          </div>
+          <span style="line-height:1.1;">${escapeHtml(dev.name)}</span>
+        </button>
+      `;
+    })
+    .join('');
+
+  const fullDeviceBarHtml = fullDevices
+    ? `
+      <div class="v5-row-between" style="gap:5px;flex-shrink:0;">
+        <button
+          type="button"
+          class="v5-seg-btn ${keepSelected ? 'is-active' : ''}"
+          style="flex:1;min-height:44px;font-size:10.5px;"
+          data-v5-action="pick-keep-devices"
+          aria-pressed="${keepSelected ? 'true' : 'false'}"
+        >✓ 保留现有 2 件外设</button>
+        ${
+          equippedEquip
+            ? `
+              <button
+                type="button"
+                class="v5-seg-btn ${equippedEquip.replaceSlot === 0 ? 'is-active' : ''}"
+                style="min-height:44px;font-size:10.5px;"
+                data-v5-action="pick-device-replace-slot"
+                data-replace-slot="0"
+              >替换#1 ${escapeHtml(DEVICES[devices[0]].glyph)}</button>
+              <button
+                type="button"
+                class="v5-seg-btn ${equippedEquip.replaceSlot === 1 ? 'is-active' : ''}"
+                style="min-height:44px;font-size:10.5px;"
+                data-v5-action="pick-device-replace-slot"
+                data-replace-slot="1"
+              >替换#2 ${escapeHtml(DEVICES[devices[1]].glyph)}</button>
+            `
+            : ''
+        }
+      </div>
+    `
+    : '';
+
+  const cardReady =
+    (draftMode === 'swap' && draftOfferCardId !== null && draftReplaceSlotIdx !== null) ||
+    (draftMode === 'upgrade' && draftUpgradeSlotIdx !== null);
+  const deviceReady =
+    draftDeviceChoice !== null &&
+    (draftDeviceChoice.type === 'keep' ||
+      !fullDevices ||
+      draftDeviceChoice.replaceSlot === 0 ||
+      draftDeviceChoice.replaceSlot === 1);
+
+  return `
+    <div class="v5-screen-layer ${isEntering ? 'is-entering' : ''}" data-v5-screen="s4">
+      <header class="v5-topbar">
+        <div class="v5-onair-pill">22:00 直播间 · 第 ${clearedFloor} 层战后补给</div>
+        <button
+          type="button"
+          class="v5-icon-btn"
+          data-v5-action="open-boss-intel"
+          data-boss-id="${escapeHtml(nextBoss.bossId)}"
+          data-floor="${nextFloor}"
+          data-focus-key="s4-boss-intel"
+        >下层首领 ⓘ</button>
+        <button type="button" class="v5-icon-btn" data-v5-action="open-settings" aria-label="设置">⚙️</button>
+      </header>
+
+      <div class="v5-mini-studio-banner" style="min-height:48px;padding:4px 8px;">
+        <div class="v5-mini-cast">
+          <img class="v5-pixel-svg" style="width:32px;height:42px;" data-v5-character="joi" src="${escapeHtml(getJoiSpriteUrl(skin, 'happy'))}" alt="轴伊" decoding="async" draggable="false" />
+          ${renderUnifiedMic('v5-mini-mic')}
+          ${renderSingleZhouxin('happy', 'v5-mini-zx')}
+        </div>
+        <div style="flex:1;min-width:0;font-size:10.5px;color:#fde68a;line-height:1.25;">
+          下层迎战《${escapeHtml(bossMeta.name)}》(${nextBoss.maxHp}) · 外设 ${devices.length}/2
+        </div>
+        <div class="v5-row-dual" style="width:152px;">
+          <button type="button" class="v5-seg-btn ${draftMode === 'swap' ? 'is-active' : ''}" style="padding:4px 6px;font-size:10.5px;" data-v5-action="draft-mode" data-mode="swap">⇄ 换卡</button>
+          <button type="button" class="v5-seg-btn ${draftMode === 'upgrade' ? 'is-active' : ''}" style="padding:4px 6px;font-size:10.5px;" data-v5-action="draft-mode" data-mode="upgrade">★ 强化+8</button>
+        </div>
+      </div>
+
+      ${topAreaHtml}
+
+      <div style="font-size:10.5px;font-weight:800;color:#93c5fd;flex-shrink:0;">
+        ② 演播间外设（3 选 1${fullDevices ? ' · 满槽可选保留或替换' : ''}）
+      </div>
+      <div class="v5-s4-dev-grid">${devButtonsHtml}</div>
+      ${fullDeviceBarHtml}
+
+      <button type="button" class="v5-cta-primary" data-v5-action="confirm-draft" ${cardReady && deviceReady ? '' : 'disabled'}>
+        🎁 确认补给 · 进入第 ${nextFloor} 层备播
+      </button>
+    </div>
+  `;
+}
+
+export function renderS5VictoryScreen(params: {
+  skin: CardSkin;
+  runNumber: number;
+  floor: number;
+  highestFloor: number;
+  totalDmgRun: number;
+  peakComboRun: number;
+  totalFlashbacksRun: number;
+  recentClears: ReadonlyArray<{ floor: number; bossId: BossId; totalDmg: number }>;
+  formation: readonly BattleCardId[];
+  upgrades: Readonly<Record<string, number>>;
+  copyState: 'idle' | 'copied' | 'failed';
+  isEntering: boolean;
+}): string {
+  const {
+    skin,
+    runNumber,
+    floor,
+    highestFloor,
+    totalDmgRun,
+    peakComboRun,
+    totalFlashbacksRun,
+    recentClears,
+    formation,
+    upgrades,
+    copyState,
+    isEntering,
+  } = params;
+
+  const boss = BOSSES[recentClears[recentClears.length - 1]?.bossId || 'boss_1'];
+  const historyStr = recentClears.slice(-3).map((r) => `${r.floor}层 ${BOSSES[r.bossId].name} ✓`).join(' → ');
+
+  return `
+    <div class="v5-screen-layer ${isEntering ? 'is-entering' : ''}" data-v5-screen="s5_victory">
+      <header class="v5-topbar">
+        <div class="v5-onair-pill">ON AIR · 22:00 爬塔纪念</div>
+        <button type="button" class="v5-icon-btn" data-v5-action="open-settings" aria-label="设置">⚙️</button>
+      </header>
+
+      <div class="v5-mini-studio-banner">
+        <div class="v5-mini-cast">
+          <img class="v5-pixel-svg v5-mini-joi" data-v5-character="joi" src="${escapeHtml(getJoiSpriteUrl(skin, 'happy'))}" alt="轴伊" decoding="async" draggable="false" />
+          ${renderUnifiedMic('v5-mini-mic')}
+          ${renderSingleZhouxin('happy', 'v5-mini-zx')}
+        </div>
+        <div style="flex:1;min-width:0;font-size:11.5px;color:#fef3c7;">
+          <div><strong>🎉 第 ${floor} 层克服《${escapeHtml(boss.name)}》！</strong></div>
+          <div style="font-size:10.5px;color:#cbd5e1;">最高纪录：第 ${highestFloor} 层 · 本局编号 #${runNumber}</div>
+        </div>
+      </div>
+
+      <div class="v5-stat-3">
+        <div class="v5-stat-tile">
+          <div style="font-size:10px;color:#94a3b8;">累计输出</div>
+          <div style="font-size:15px;font-weight:900;color:#fde047;">${totalDmgRun}</div>
+        </div>
+        <div class="v5-stat-tile">
+          <div style="font-size:10px;color:#94a3b8;">峰值倍率</div>
+          <div style="font-size:15px;font-weight:900;color:#7dd3fc;">×${peakComboRun.toFixed(2)}</div>
+        </div>
+        <div class="v5-stat-tile">
+          <div style="font-size:10px;color:#94a3b8;">22:00 闪回</div>
+          <div style="font-size:15px;font-weight:900;color:#f9a8d4;">${totalFlashbacksRun} 次</div>
+        </div>
+      </div>
+
+      ${historyStr ? `<div style="font-size:10.5px;color:#86efac;text-align:center;">近期克敌：${escapeHtml(historyStr)}</div>` : ''}
+
+      <div class="v5-grid-3x2">
+        ${formation
+          .map((cid, i) => {
+            const c = BATTLE_CARD_BY_ID[cid];
+            const u = upgrades[cid] || 0;
+            return `
+              <button type="button" class="v5-s4-hand-btn" data-route="${escapeHtml(c.archetype)}" data-v5-action="open-detail" data-card-id="${escapeHtml(cid)}">
+                <span style="font-size:9.5px;color:#cbd5e1;">#${i + 1} ${u > 0 ? '★+8' : ARCHETYPE_META[c.archetype].glyph}</span>
+                <span style="font-size:10.5px;font-weight:800;">${escapeHtml(c.shortName)}</span>
+              </button>
+            `;
+          })
+          .join('')}
+      </div>
+
+      <button type="button" class="v5-cta-primary" data-v5-action="go-draft">
+        🏔️ 继续攀登第 ${floor + 1} 层（前往补给）
+      </button>
+
+      <div class="battle-cta-row is-dual">
+        <button type="button" class="v5-cta-secondary" data-v5-action="copy-victory-report">
+          ${copyState === 'copied' ? '✅ 战报已复制' : copyState === 'failed' ? '⚠️ 点击复制战报' : '📋 复制战报'}
+        </button>
+        <button type="button" class="v5-cta-secondary" data-v5-action="start-stream">🎲 开启新爬塔</button>
+      </div>
+      ${
+        copyState === 'failed'
+          ? '<div class="battle-copy-fallback-note" role="alert">⚠️ 剪贴板不可用，请手动截屏保存当前战报。</div>'
+          : ''
+      }
+      <button type="button" class="v5-cta-secondary" data-v5-action="go-home">返回 22:00 首页</button>
+    </div>
+  `;
+}
+
+export function renderS5DefeatScreen(params: {
+  skin: CardSkin;
+  floor: number;
+  bossId: BossId;
+  maxHp: number;
+  remainingHp: number;
+  totalDmg: number;
+  diagnosis: string;
+  formation: readonly BattleCardId[];
+  canRollback: boolean;
+  rollbackFloor: number | null;
+  isEntering: boolean;
+}): string {
+  const { skin, floor, bossId, maxHp, remainingHp, totalDmg, diagnosis, formation, canRollback, rollbackFloor, isEntering } = params;
+  const boss = BOSSES[bossId];
+
+  return `
+    <div class="v5-screen-layer ${isEntering ? 'is-entering' : ''}" data-v5-screen="s5_defeat">
+      <header class="v5-topbar">
+        <div class="v5-onair-pill">止步第 ${floor} 层 · 温和复盘</div>
+        <button type="button" class="v5-icon-btn" data-v5-action="open-settings" aria-label="设置">⚙️</button>
+      </header>
+
+      <div class="v5-mini-studio-banner">
+        <div class="v5-mini-cast">
+          <img class="v5-pixel-svg v5-mini-joi" data-v5-character="joi" src="${escapeHtml(getJoiSpriteUrl(skin, 'serious'))}" alt="轴伊" decoding="async" draggable="false" />
+          ${renderUnifiedMic('v5-mini-mic')}
+          ${renderSingleZhouxin('sad', 'v5-mini-zx')}
+        </div>
+        <div style="flex:1;min-width:0;font-size:11.5px;color:#fef3c7;">
+          <div><strong>《${escapeHtml(boss.name)}》剩 ${remainingHp}/${maxHp}</strong></div>
+          <div style="font-size:10.5px;color:#cbd5e1;">打出 ${totalDmg} 能量 · 回演播间调下站位再试试吧 ♪</div>
+        </div>
+      </div>
+
+      <div class="battle-sheet-block" data-battle-diagnosis="true">
+        <span class="battle-sheet-kicker">✦ 关键节点复盘</span>
+        <div>${escapeHtml(diagnosis)}</div>
+      </div>
+
+      <div class="v5-grid-3x2">
+        ${formation
+          .map((cid, i) => {
+            const c = BATTLE_CARD_BY_ID[cid];
+            return `
+              <button type="button" class="v5-s4-hand-btn" data-route="${escapeHtml(c.archetype)}" data-v5-action="open-detail" data-card-id="${escapeHtml(cid)}">
+                <span style="font-size:9.5px;color:#94a3b8;">#${i + 1} ${escapeHtml(ARCHETYPE_META[c.archetype].glyph)}</span>
+                <span style="font-size:10.5px;font-weight:800;">${escapeHtml(c.shortName)}</span>
+              </button>
+            `;
+          })
+          .join('')}
+      </div>
+
+      <button type="button" class="v5-cta-primary" data-v5-action="retry-prep">↺ 回第 ${floor} 层调序重战</button>
+      ${
+        canRollback
+          ? `<button type="button" class="v5-cta-secondary" data-v5-action="rollback-draft">🔄 回滚至第 ${rollbackFloor} 层战后重挑补给</button>`
+          : ''
+      }
+      <button type="button" class="v5-cta-secondary" data-v5-action="go-home">返回 22:00 首页</button>
+    </div>
+  `;
+}
+
+export function renderS5CodexScreen(params: {
+  allCardsCount: number;
+  filteredCards: ReadonlyArray<{ id: BattleCardId; shortName: string; archetype: 'barrage' | 'echo' | 'amp' | 'guard'; rarity: 'normal' | 'rare' | 'high'; baseDmg: number }>;
+  encounteredSet: ReadonlySet<string>;
+  codexTab: 'cards' | 'devices' | 'bosses';
+  codexFilter: 'all' | 'barrage' | 'echo' | 'amp' | 'guard' | 'high';
+  codexPage: number;
+  highestFloor: number;
+  isEntering: boolean;
+}): string {
+  const { allCardsCount, filteredCards, encounteredSet, codexTab, codexFilter, codexPage, highestFloor, isEntering } = params;
+  const pageSize = 6;
+  const totalPages = Math.max(1, Math.ceil(filteredCards.length / pageSize));
+  const safePage = Math.max(0, Math.min(totalPages - 1, codexPage));
+  const slice = filteredCards.slice(safePage * pageSize, (safePage + 1) * pageSize);
+
+  let bodyHtml = '';
+  if (codexTab === 'cards') {
+    bodyHtml = `
+      <div class="v5-filter-row">
+        ${(['all', 'barrage', 'echo', 'amp', 'guard', 'high'] as const)
+          .map((f) => {
+            const label =
+              f === 'all' ? '全部' : f === 'high' ? '★高罕' : ARCHETYPE_META[f].glyph + ARCHETYPE_META[f].shortLabel;
+            return `<button type="button" class="v5-filter-pill ${codexFilter === f ? 'is-active' : ''}" data-v5-action="codex-filter" data-filter="${f}">${label}</button>`;
+          })
+          .join('')}
+      </div>
+      <div class="v5-codex-grid">
+        ${slice
+          .map((c) => {
+            const seen = encounteredSet.has(c.id);
+            return `
+              <button
+                type="button"
+                class="v5-codex-card ${seen ? '' : 'is-locked'}"
+                data-route="${escapeHtml(c.archetype)}"
+                data-v5-action="open-detail"
+                data-card-id="${escapeHtml(c.id)}"
+                data-focus-key="codex-${escapeHtml(c.id)}"
+              >
+                <div class="v5-row-between" style="width:100%;font-size:10px;font-weight:800;">
+                  <span>${escapeHtml(ARCHETYPE_META[c.archetype].glyph)}${c.rarity === 'high' ? '★' : ''}</span>
+                  <span>${seen ? '已邂逅 ✓' : '未邂逅'}</span>
+                </div>
+                <div class="v5-thumb-art" style="height:40px;">
+                  <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(c.id)}" src="${escapeHtml(getCardArtUrl(c.id))}" alt="${escapeHtml(c.shortName)}" decoding="async" draggable="false" />
+                </div>
+                <div style="font-size:11px;font-weight:800;color:#f8fafc;">${escapeHtml(c.shortName)}</div>
+              </button>
+            `;
+          })
+          .join('')}
+      </div>
+      <div class="v5-row-between" style="flex-shrink:0;">
+        <button type="button" class="v5-icon-btn" data-v5-action="codex-prev" ${safePage <= 0 ? 'disabled' : ''}>◀ 上页</button>
+        <span style="font-size:11.5px;color:#cbd5e1;" data-v5-codex-page="${safePage + 1}/${totalPages}">第 ${safePage + 1} / ${totalPages} 页 · 共 ${filteredCards.length} 张</span>
+        <button type="button" class="v5-icon-btn" data-v5-action="codex-next" ${safePage >= totalPages - 1 ? 'disabled' : ''}>下页 ▶</button>
+      </div>
+    `;
+  } else if (codexTab === 'devices') {
+    bodyHtml = `
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px;overflow:hidden;">
+        ${(Object.keys(DEVICES) as DeviceId[])
+          .map((did) => {
+            const d = DEVICES[did];
+            return `
+              <div class="battle-sheet-block" style="flex-direction:row;align-items:center;gap:8px;padding:6px 8px;">
+                ${renderDeviceSprite(did)}
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:11.5px;font-weight:800;color:#fef3c7;">${escapeHtml(d.name)} · ${escapeHtml(d.shortTag)}</div>
+                  <div style="font-size:10.5px;color:#cbd5e1;">${escapeHtml(d.ruleText)}</div>
+                </div>
+              </div>
+            `;
+          })
+          .join('')}
+      </div>
+    `;
+  } else {
+    bodyHtml = `
+      <div style="flex:1;display:flex;flex-direction:column;gap:8px;overflow:hidden;">
+        ${(['boss_1', 'boss_2', 'boss_3'] as BossId[])
+          .map((bid) => {
+            const b = BOSSES[bid];
+            return `
+              <div class="battle-sheet-block" style="flex-direction:row;align-items:center;gap:10px;padding:8px;">
+                <img class="v5-pixel-svg" style="width:68px;height:60px;flex-shrink:0;" src="${escapeHtml(getBossSpriteUrl(bid))}" alt="${escapeHtml(b.name)}" decoding="async" draggable="false" />
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:12px;font-weight:900;color:#bae6fd;">《${escapeHtml(b.name)}》</div>
+                  <div style="font-size:10.5px;color:#cbd5e1;">${escapeHtml(b.passiveRule)}</div>
+                </div>
+              </div>
+            `;
+          })
+          .join('')}
+      </div>
+    `;
+  }
+
+  return `
+    <div class="v5-screen-layer ${isEntering ? 'is-entering' : ''}" data-v5-screen="s5_codex">
+      <header class="v5-topbar">
+        <button type="button" class="v5-icon-btn" data-v5-action="go-home">← 返回</button>
+        <div class="v5-onair-pill">全量随机回忆图鉴 · ${encounteredSet.size}/${allCardsCount}</div>
+        <button type="button" class="v5-icon-btn" data-v5-action="open-settings" aria-label="设置">⚙️</button>
+      </header>
+
+      <div style="font-size:11px;color:#fde68a;text-align:center;flex-shrink:0;">
+        🏔️ 现实爬塔最高：第 ${highestFloor} 层 · 全量 ${allCardsCount} 张与补给同源
+      </div>
+
+      <div class="v5-row-triple">
+        <button type="button" class="v5-seg-btn ${codexTab === 'cards' ? 'is-active' : ''}" data-v5-action="codex-tab" data-tab="cards">🃏 回忆 (${encounteredSet.size}/${allCardsCount})</button>
+        <button type="button" class="v5-seg-btn ${codexTab === 'devices' ? 'is-active' : ''}" data-v5-action="codex-tab" data-tab="devices">🎧 外设 (6/6)</button>
+        <button type="button" class="v5-seg-btn ${codexTab === 'bosses' ? 'is-active' : ''}" data-v5-action="codex-tab" data-tab="bosses">🌙 首领 (3)</button>
+      </div>
+
+      ${bodyHtml}
+    </div>
+  `;
+}
+

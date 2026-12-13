@@ -17,15 +17,18 @@ import {
 } from './battleEngine.ts';
 import {
   applyDraftReward,
+  applyPostFloorSupply,
   chooseStarterPack,
   completeNightBattle,
   createNewRun,
-  createSeededPrng,
+  createPostVictorySnapshot,
+  createPrng,
   enterPostNightDraft,
   restartSameSeed,
   retryNightPrep,
+  rollbackRunToSupply,
   rollbackToPreviousDraft,
-  rollCardOffers,
+  rollSmartDraft186,
   startNightBattle,
   swapRunSlots,
 } from './battleRun.ts';
@@ -398,36 +401,39 @@ test('All 4 starter packs Night 1 720-permutation win rates match design audit e
   }
 });
 
-test('Mulberry32 Seed, Smart Draft (single-peak 0 PRNG vs tie 1 PRNG), P1-2 swap clear, and dual snapshot rollback hold', () => {
+test('Mulberry32 PRNG, Smart Draft 186, full-slot 2/2 devices, P1-2 swap clear & immutable double-defeat rollback', () => {
   // 1) Same seed produces identical offers
   const rA = createNewRun(202612);
   const rB = createNewRun(202612);
   assert.equal(rA.seed, rB.seed);
   assert.deepEqual(rA.packOffers, rB.packOffers);
 
-  // 2) Smart Draft Round 4 contract on 186-card pool (180 unowned: 44 sameArch, 136 other -> 43 + 135 + 178 = 356 PRNG calls; tie-break +1 = 357):
+  // 2) Smart Draft 186 contract: single-peak consumes 0 PRNG for dominantArch, tie consumes 1
+  // Single peak: 3 barrage + 1 echo + 1 amp + 1 guard -> dominantArch='barrage' (0 calls) + 3*(rollRarity 1 + pick 1) = 6 calls
   const singlePeakForm = ['story_08', 'story_09', 'story_10', 'story_04', 'story_02', 'story_01'];
-  const pSingle = createSeededPrng(777);
-  const singleRes = rollCardOffers(singlePeakForm, pSingle);
-  assert.equal(singleRes.dominantArch, 'barrage');
-  assert.equal(pSingle.getCursor(), 356);
-  assert.ok(singleRes.offers.some((id) => BATTLE_CARD_BY_ID[id].archetype === 'barrage'));
+  const s1 = createPrng(777);
+  const resSingle = rollSmartDraft186(singlePeakForm, 1, s1);
+  assert.equal(resSingle.dominantArch, 'barrage');
+  assert.equal(resSingle.offers.length, 3);
+  assert.equal(new Set(resSingle.offers).size, 3);
+  assert.equal(BATTLE_CARD_BY_ID[resSingle.offers[0]].archetype, 'barrage');
+  assert.notEqual(BATTLE_CARD_BY_ID[resSingle.offers[1]].archetype, 'barrage');
 
-  // Tie formation (2 barrage + 2 echo + 1 amp + 1 guard -> 180 unowned):
+  // Tie peak: 2 barrage + 2 echo + 1 amp + 1 guard -> consumes 1 extra PRNG for tie-break
   const tieForm = ['story_08', 'story_09', 'story_04', 'story_12', 'story_02', 'story_01'];
-  const pTie = createSeededPrng(777);
-  const tieRes = rollCardOffers(tieForm, pTie);
-  assert.ok(['barrage', 'echo'].includes(tieRes.dominantArch));
-  assert.equal(pTie.getCursor(), 357);
+  const s2 = createPrng(777);
+  const resTie = rollSmartDraft186(tieForm, 1, s2);
+  assert.ok(['barrage', 'echo'].includes(resTie.dominantArch));
+  assert.equal(resTie.offers.length, 3);
+  assert.notEqual(s1.getState(), s2.getState());
 
-  // 3) Full 3-night run with Night 2 rollback AND Night 3 rollback + P1-2 upgrade cleanup
-  // Find a seed that offers pack_barrage or pick packOffers[0]
+  // 3) Multi-floor progression with immutable deepFreeze snapshot + double defeat rollback + 2/2 full-slot device replacement
   let run = createNewRun(202612);
   const pack0 = run.packOffers[0];
   run = chooseStarterPack(run, pack0);
-  assert.equal(run.phase, 'prep_night1');
+  assert.equal(run.phase, 'prep');
+  assert.equal(run.floor, 1);
 
-  // Force a Night 1 win by swapping to a known winning permutation for that pack
   const winningN1 = {
     pack_barrage: ['story_01', 'story_10', 'story_02', 'story_04', 'story_09', 'story_08'],
     pack_echo: ['story_12', 'story_04', 'story_13', 'story_02', 'story_08', 'story_01'],
@@ -435,155 +441,112 @@ test('Mulberry32 Seed, Smart Draft (single-peak 0 PRNG vs tie 1 PRNG), P1-2 swap
     pack_guard: ['story_01', 'story_02', 'story_04', 'story_03', 'story_18', 'story_08'],
   }[pack0];
   for (let idx = 0; idx < 6; idx++) {
-    const curIdx = run.formation.indexOf(winningN1[idx]);
-    run = swapRunSlots(run, idx, curIdx);
+    run = swapRunSlots(run, idx, run.formation.indexOf(winningN1[idx]));
   }
-  assert.deepEqual(run.formation, winningN1);
   run = startNightBattle(run);
   assert.equal(run.lastResult?.win, true);
   run = completeNightBattle(run);
-  assert.equal(run.phase, 'night1_victory');
-  assert.ok(run.night1Snapshot);
+  assert.equal(run.phase, 'floor_victory');
+  assert.ok(run.rollbackSnapshot);
+  assert.equal(Object.isFrozen(run.rollbackSnapshot), true);
 
-  // Enter post_night1_draft -> apply upgrade on slot 5 card + device 0
   run = enterPostNightDraft(run);
-  const firstOffers = run.draftOffers;
-  assert.ok(firstOffers);
+  const offers1 = run.draftOffers;
+  assert.ok(offers1);
   const upgCard = run.formation[5];
-  const dev0 = firstOffers.deviceOffers[0];
+  const dev0 = offers1.deviceOffers[0];
   run = applyDraftReward(run, {
-    cardChoice: { kind: 'upgrade', cardId: upgCard },
-    deviceId: dev0,
+    cardAction: { type: 'upgrade', slotIndex: 5 },
+    deviceAction: { type: 'equip', newDeviceId: dev0 },
   });
-  assert.equal(run.phase, 'prep_night2');
+  assert.equal(run.phase, 'prep');
+  assert.equal(run.floor, 2);
   assert.equal(run.upgrades[upgCard], 1);
   assert.deepEqual(run.devices, [dev0]);
+  // Independent boss clone check
+  assert.notEqual(run.currentBoss, run.rollbackSnapshot?.lockedNextBoss);
 
-  // Unconditionally find a losing ordering on Boss 2 -> trigger Night 1 snapshot atomic rollback
-  let losingN2 = null;
+  // Double consecutive defeat + JSON serialization reload must keep exact locked offers & 0 stacking!
+  let losingF2 = null;
   for (const p of permutations(run.formation)) {
-    const cand = simulateBattle({
-      formation: p,
-      bossId: 'boss_2',
-      devices: run.devices,
-      upgrades: run.upgrades,
-    });
-    if (!cand.win) {
-      losingN2 = p;
+    if (!simulateBattle({ formation: p, bossId: 'boss_2', devices: run.devices, upgrades: run.upgrades }).win) {
+      losingF2 = p;
       break;
     }
   }
-  assert.ok(losingN2, 'Expected a losing permutation for Night 2 defeat test');
-  for (let i = 0; i < 6; i++) {
-    const ci = run.formation.indexOf(losingN2[i]);
-    run = swapRunSlots(run, i, ci);
-  }
-  run = startNightBattle(run);
-  run = completeNightBattle(run);
-  assert.equal(run.phase, 'night2_defeat');
-  run = rollbackToPreviousDraft(run);
-  assert.equal(run.phase, 'post_night1_draft');
-  // Zero lingering upgrade/device stacking & identical Seed offers!
-  assert.deepEqual(run.upgrades, {});
-  assert.deepEqual(run.devices, []);
-  assert.deepEqual(run.draftOffers, firstOffers);
+  assert.ok(losingF2);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    for (let i = 0; i < 6; i++) {
+      run = swapRunSlots(run, i, run.formation.indexOf(losingF2[i]));
+    }
+    run = startNightBattle(run);
+    run = completeNightBattle(run);
+    assert.equal(run.phase, 'floor_defeat');
+    // Simulate localStorage JSON reload round-trip before rollback
+    run = JSON.parse(JSON.stringify(run));
+    run = rollbackToPreviousDraft(run);
+    assert.equal(run.phase, 'post_floor_supply');
+    assert.equal(run.floor, 1);
+    assert.deepEqual(run.upgrades, {});
+    assert.deepEqual(run.devices, []);
+    assert.deepEqual(run.draftOffers, offers1);
 
-  // Re-draft cleanly: upgrade upgCard -> beat Night 2 -> enter post_night2_draft -> swap out upgCard -> assert P1-2 deleted upgrades[upgCard]!
-  run = applyDraftReward(run, {
-    cardChoice: { kind: 'upgrade', cardId: upgCard },
-    deviceId: dev0,
-  });
-  // Find best ordering for Night 2 and clear it
-  let bestN2 = run.formation;
-  let bestRes = simulateBattle({
-    formation: bestN2,
-    bossId: 'boss_2',
-    devices: run.devices,
-    upgrades: run.upgrades,
-  });
-  if (!bestRes.win) {
+    // Re-apply identical choice for retry test
+    run = applyDraftReward(run, {
+      cardAction: { type: 'upgrade', slotIndex: 5 },
+      deviceAction: { type: 'equip', newDeviceId: dev0 },
+    });
+    assert.equal(run.floor, 2);
+  }
+
+  // Beat Floor 2 -> Supply -> Swap out upgCard (P1-2 delete check) + equip 2nd device -> Beat/Test 2/2 full-slot replace
+  let bestF2 = run.formation;
+  if (!simulateBattle({ formation: bestF2, bossId: 'boss_2', devices: run.devices, upgrades: run.upgrades }).win) {
     for (const p of permutations(run.formation)) {
-      const cand = simulateBattle({
-        formation: p,
-        bossId: 'boss_2',
-        devices: run.devices,
-        upgrades: run.upgrades,
-      });
-      if (cand.win) {
-        bestN2 = p;
+      if (simulateBattle({ formation: p, bossId: 'boss_2', devices: run.devices, upgrades: run.upgrades }).win) {
+        bestF2 = p;
         break;
       }
     }
   }
   for (let i = 0; i < 6; i++) {
-    const ci = run.formation.indexOf(bestN2[i]);
-    run = swapRunSlots(run, i, ci);
+    run = swapRunSlots(run, i, run.formation.indexOf(bestF2[i]));
   }
-  run = startNightBattle(run);
-  assert.equal(run.lastResult?.win, true);
-  run = completeNightBattle(run);
-  assert.equal(run.phase, 'night2_victory');
-  assert.ok(run.night2Snapshot);
-
-  // Enter post_night2_draft -> swap out upgCard -> P1-2 must clear upgrades[upgCard]!
-  run = enterPostNightDraft(run);
+  run = enterPostNightDraft(completeNightBattle(startNightBattle(run)));
   const offers2 = run.draftOffers;
   assert.ok(offers2);
   const upgSlot = run.formation.indexOf(upgCard);
   const newCard = offers2.cardOffers[0];
   const dev1 = offers2.deviceOffers[0];
   run = applyDraftReward(run, {
-    cardChoice: { kind: 'swap', cardId: newCard, replaceSlotIndex: upgSlot },
-    deviceId: dev1,
+    cardAction: { type: 'swap', slotIndex: upgSlot, newCardId: newCard },
+    deviceAction: { type: 'equip', newDeviceId: dev1 },
   });
-  assert.equal(run.phase, 'prep_night3');
-  assert.equal(run.upgrades[upgCard], undefined); // P1-2 verified!
-  assert.equal(run.formation.includes(upgCard), false);
-  assert.equal(run.devices.length, 2);
+  assert.equal(run.floor, 3);
+  assert.equal(run.upgrades[upgCard], undefined);
+  assert.deepEqual(run.devices, [dev0, dev1]);
 
-  // Unconditionally find a losing ordering on Boss 3A -> rollbackToPreviousDraft restores night2Snapshot cleanly with upgrades[upgCard]===1 and devices===[dev0]!
-  let losingN3 = null;
-  for (const p of permutations(run.formation)) {
-    const cand = simulateBattle({
-      formation: p,
-      bossId: 'boss_3',
-      devices: run.devices,
-      upgrades: run.upgrades,
-    });
-    if (!cand.win) {
-      losingN3 = p;
-      break;
-    }
-  }
-  assert.ok(losingN3, 'Expected a losing permutation for Night 3 defeat test');
-  for (let i = 0; i < 6; i++) {
-    const ci = run.formation.indexOf(losingN3[i]);
-    run = swapRunSlots(run, i, ci);
-  }
-  run = startNightBattle(run);
-  run = completeNightBattle(run);
-  assert.equal(run.phase, 'night3_defeat');
-  run = rollbackToPreviousDraft(run);
-  assert.equal(run.phase, 'post_night2_draft');
-  assert.deepEqual(run.draftOffers, offers2);
-  assert.equal(run.upgrades[upgCard], 1);
-  assert.deepEqual(run.devices, [dev0]);
-  assert.equal(run.formation.includes(newCard), false);
-
-  // Test retryNightPrep preserves rewards
-  let prepCheck = applyDraftReward(run, {
-    cardChoice: { kind: 'swap', cardId: newCard, replaceSlotIndex: upgSlot },
-    deviceId: dev1,
+  // Verify createPostVictorySnapshot + applyPostFloorSupply + rollbackRunToSupply with 2/2 full devices (keep & replace slot 0/1)
+  const snapF3 = createPostVictorySnapshot(
+    { floor: 3, currentBoss: run.currentBoss, formation: run.formation, upgrades: run.upgrades, devices: run.devices },
+    createPrng(202612, run.prngState)
+  );
+  assert.equal(snapF3.lockedDeviceOffers.length, 3);
+  const keepState = applyPostFloorSupply(snapF3, {
+    cardAction: { type: 'upgrade', slotIndex: 0 },
+    deviceAction: { type: 'keep' },
   });
-  for (let i = 0; i < 6; i++) {
-    const ci = prepCheck.formation.indexOf(losingN3[i]);
-    prepCheck = swapRunSlots(prepCheck, i, ci);
-  }
-  prepCheck = startNightBattle(prepCheck);
-  prepCheck = completeNightBattle(prepCheck);
-  prepCheck = retryNightPrep(prepCheck);
-  assert.equal(prepCheck.phase, 'prep_night3');
-  assert.equal(prepCheck.devices.length, 2);
+  assert.deepEqual(keepState.devices, [dev0, dev1]);
+  assert.equal(keepState.floor, 4);
+  const replaceSlot1 = applyPostFloorSupply(snapF3, {
+    cardAction: { type: 'upgrade', slotIndex: 0 },
+    deviceAction: { type: 'equip', newDeviceId: snapF3.lockedDeviceOffers[0], replaceSlot: 1 },
+  });
+  assert.deepEqual(replaceSlot1.devices, [dev0, snapF3.lockedDeviceOffers[0]]);
+  const prngCheck = createPrng(202612, 999999);
+  const rolledBackSnap = rollbackRunToSupply(replaceSlot1, prngCheck);
+  assert.equal(prngCheck.getState(), snapF3.postRollRngState);
+  assert.deepEqual(rolledBackSnap.devices, [dev0, dev1]);
 
   // Same-seed restart resets cleanly
   const sameRestart = restartSameSeed(run);

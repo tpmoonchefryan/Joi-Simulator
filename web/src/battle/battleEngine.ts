@@ -74,10 +74,12 @@ export function assertValidDevices(raw: readonly DeviceId[]): DeviceId[] {
 export interface SimulateBattleOptions {
   formation: readonly BattleCardId[];
   bossId: BossId;
+  floor?: number;
   devices?: readonly DeviceId[];
   upgrades?: Readonly<Record<string, number>>;
   noEarlyStop?: boolean;
   overrideBossHp?: number | null;
+  overrideArmorThreshold?: number | null;
 }
 
 export function simulateBattle(opts: SimulateBattleOptions): BattleSimulationResult {

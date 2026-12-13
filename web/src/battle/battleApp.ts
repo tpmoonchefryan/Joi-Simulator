@@ -1,14 +1,13 @@
 import './battleStyles.css';
 import { escapeHtml } from '../assets/assetRegistry.ts';
 import {
-  ARCHETYPE_META,
   BATTLE_CARD_BY_ID,
+  BATTLE_CARDS,
   BATTLE_GOODNIGHT_DANMAKU,
   BOSSES,
   DEVICES,
   MOOD_LABEL,
   STARTER_PACKS,
-  UPGRADE_DELTA,
 } from './battleData.ts';
 import { getDefeatCausalDiagnosis } from './battleEngine.ts';
 import { BattleAudioSynth } from './battleAudio.ts';
@@ -17,6 +16,7 @@ import {
   chooseStarterPack,
   completeNightBattle,
   createNewRun,
+  deepFreeze,
   enterPostNightDraft,
   restartNewSeed,
   restartSameSeed,
@@ -25,6 +25,7 @@ import {
   startNightBattle,
   swapRunSlots,
   type BattleRunState,
+  type DeviceAction,
 } from './battleRun.ts';
 import type {
   BattleCardId,
@@ -35,9 +36,8 @@ import type {
 import {
   ASSET_REGISTRY_COUNTS,
   getBossSpriteUrl,
-  getCardArtUrl,
-  getJoiSpriteUrl,
 } from './v5Assets.ts';
+import { attachZeroThrashDrag } from './v5DragController.ts';
 import {
   loadV5Profile,
   resetV5Profile,
@@ -48,14 +48,18 @@ import {
 import {
   renderBossIntelModal,
   renderCardDetailDrawer,
-  renderDeviceSprite,
   renderErrorReportDrawer,
   renderHowtoModal,
   renderS0Screen,
   renderS1Screen,
+  renderS2LobbyScreen,
+  renderS2WorkshopScreen,
+  renderS4SupplyScreen,
+  renderS5CodexScreen,
+  renderS5DefeatScreen,
+  renderS5VictoryScreen,
   renderSettingsDrawer,
   renderSingleZhouxin,
-  renderUnifiedMic,
 } from './v5StageRender.ts';
 
 type ActiveModal =
@@ -63,8 +67,18 @@ type ActiveModal =
   | { kind: 'settings' }
   | { kind: 'howto' }
   | { kind: 'boss_intel'; bossId: BossId; floor: number }
-  | { kind: 'detail'; cardId: BattleCardId }
+  | { kind: 'detail'; cardId: BattleCardId; allowSwapSelect?: boolean }
   | { kind: 'error'; cardId: BattleCardId };
+
+function hydrateSavedRun(raw: unknown): BattleRunState | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const candidate = raw as BattleRunState;
+  if (!Array.isArray(candidate.formation) || candidate.formation.length !== 6) return null;
+  if (candidate.rollbackSnapshot) {
+    deepFreeze(candidate.rollbackSnapshot);
+  }
+  return candidate;
+}
 
 export function mountBattleApp(appRoot: HTMLElement): () => void {
   appRoot.className = 'battle-root-mode';
@@ -76,19 +90,29 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   audio.setMuted(profile.settings.muted);
 
   let atHome = true;
+  let atCodex = false;
+  let inWorkshop = false;
   let enteringNext = false;
+
   let game: BattleRunState = createNewRun();
   let selectedStarterPackId: StarterPackId | null = null;
-  let selectedPrepSwapSlot: number | null = null;
+  let keyboardGrabSlot: number | null = null;
+
   let draftMode: 'swap' | 'upgrade' = 'swap';
   let draftOfferCardId: BattleCardId | null = null;
   let draftReplaceSlotIdx: number | null = null;
-  let draftUpgradeCardId: BattleCardId | null = null;
-  let draftDeviceId: DeviceId | null = null;
+  let draftUpgradeSlotIdx: number | null = null;
+  let draftDeviceChoice: null | { type: 'keep' } | { type: 'equip'; deviceId: DeviceId; replaceSlot?: 0 | 1 } = null;
+
+  let codexTab: 'cards' | 'devices' | 'bosses' = 'cards';
+  let codexFilter: 'all' | 'barrage' | 'echo' | 'amp' | 'guard' | 'high' = 'all';
+  let codexPage = 0;
+
   let modal: ActiveModal = null;
   let returnFocusSelector: string | null = null;
   let errorNote = '';
   let errorCopyState: 'idle' | 'copied' | 'failed' = 'idle';
+  let victoryCopyState: 'idle' | 'copied' | 'failed' = 'idle';
   let speed: 1 | 2 = 1;
   let playbackTimerId: number | null = null;
 
@@ -99,13 +123,28 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     }
   };
 
-  const focusReturnTarget = () => {
-    if (!returnFocusSelector) return;
-    const target = appRoot.querySelector<HTMLElement>(returnFocusSelector);
+  const persistRun = (saveIt: boolean) => {
+    profile = {
+      ...profile,
+      savedRun: saveIt ? game : null,
+    };
+    saveV5Profile(profile);
+  };
+
+  const resetSupplySelections = () => {
+    draftMode = 'swap';
+    draftOfferCardId = null;
+    draftReplaceSlotIdx = null;
+    draftUpgradeSlotIdx = null;
+    draftDeviceChoice = null;
+  };
+
+  const focusSelector = (selector: string | null) => {
+    if (!selector) return;
+    const target = appRoot.querySelector<HTMLElement>(selector);
     if (target && typeof target.focus === 'function') {
       target.focus();
     }
-    returnFocusSelector = null;
   };
 
   const recordEncountered = (ids: readonly BattleCardId[]) => {
@@ -125,14 +164,37 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     enteringNext = false;
   };
 
+  const getFilteredCodexCards = () => {
+    return BATTLE_CARDS.filter((c) => {
+      if (codexFilter === 'all') return true;
+      if (codexFilter === 'high') return c.rarity === 'high';
+      return c.archetype === codexFilter;
+    });
+  };
+
   const renderMainBody = (): string => {
+    const skin = profile.settings.skin;
+
+    if (atCodex) {
+      return renderS5CodexScreen({
+        allCardsCount: BATTLE_CARDS.length,
+        filteredCards: getFilteredCodexCards(),
+        encounteredSet: new Set(profile.encounteredCardIds),
+        codexTab,
+        codexFilter,
+        codexPage,
+        highestFloor: profile.highestFloor,
+        isEntering: enteringNext,
+      });
+    }
+
     if (atHome) {
-      return renderS0Screen(profile, profile.savedRun !== null, enteringNext);
+      return renderS0Screen(profile, hydrateSavedRun(profile.savedRun) !== null, enteringNext);
     }
 
     if (game.phase === 'start_draft') {
       return renderS1Screen({
-        skin: profile.settings.skin,
+        skin,
         packOffers: game.packOffers,
         selectedStarterPackId,
         runNumber: game.seed,
@@ -140,105 +202,51 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       });
     }
 
-    const bossId: BossId =
-      game.night === 1 ? 'boss_1' : game.night === 2 ? 'boss_2' : 'boss_3';
-    const boss = BOSSES[bossId];
-    const skin = profile.settings.skin;
-
-    if (
-      game.phase === 'prep_night1' ||
-      game.phase === 'prep_night2' ||
-      game.phase === 'prep_night3'
-    ) {
-      const slotsHtml = game.formation
-        .map((cid, idx) => {
-          const card = BATTLE_CARD_BY_ID[cid];
-          const meta = ARCHETYPE_META[card.archetype];
-          const isSel = selectedPrepSwapSlot === idx;
-          return `
-            <button
-              type="button"
-              class="v5-slot6-btn ${isSel ? 'is-selected' : ''}"
-              data-asset-slot="cardFrameVariant"
-              data-route="${escapeHtml(card.archetype)}"
-              data-v5-action="pick-prep-slot"
-              data-battle-slot-index="${idx}"
-              data-battle-card-id="${escapeHtml(cid)}"
-              aria-pressed="${isSel ? 'true' : 'false'}"
-            >
-              <div class="v5-slot6-top">
-                <span>#${idx + 1} ${escapeHtml(meta.glyph + meta.shortLabel)}</span>
-                <span>${card.baseDmg + (game.upgrades[cid] || 0) * UPGRADE_DELTA}</span>
-              </div>
-              <div class="v5-slot6-name">${escapeHtml(card.shortName)}</div>
-            </button>
-          `;
-        })
-        .join('');
-
-      return `
-        <div class="v5-screen-layer ${enteringNext ? 'is-entering' : ''}" data-v5-screen="s2_lobby">
-          <header class="v5-topbar">
-            <button type="button" class="v5-icon-btn" data-v5-action="go-home">← 首页</button>
-            <div class="v5-onair-pill">22:00 直播间 · 第 ${game.night} 层</div>
-            <button
-              type="button"
-              class="v5-icon-btn"
-              data-v5-action="open-boss-intel"
-              data-boss-id="${escapeHtml(bossId)}"
-              data-floor="${game.night}"
-              data-focus-key="s2-boss-intel"
-            >首领 ⓘ</button>
-            <button type="button" class="v5-icon-btn" data-v5-action="open-settings" aria-label="设置">⚙️</button>
-          </header>
-
-          <div class="v5-mini-studio-banner">
-            <div class="v5-mini-cast">
-              <img class="v5-pixel-svg v5-mini-joi" data-v5-character="joi" src="${escapeHtml(getJoiSpriteUrl(skin, 'idle'))}" alt="轴伊" decoding="async" draggable="false" />
-              ${renderUnifiedMic('v5-mini-mic')}
-              ${renderSingleZhouxin('call', 'v5-mini-zx')}
-            </div>
-            <div style="flex:1;min-width:0;font-size:11px;color:#cbd5e1;">
-              <div style="font-weight:800;color:#fef3c7;">即将迎战《${escapeHtml(boss.name)}》</div>
-              <div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
-                <span>已带外设 ${game.devices.length}/2</span>
-                ${game.devices.map((did) => renderDeviceSprite(did)).join('')}
-              </div>
-            </div>
-          </div>
-
-          <div class="battle-grid-6">${slotsHtml}</div>
-
-          <button type="button" class="v5-cta-primary" data-v5-action="start-battle">
-            ⚡ 带上能量 · 迎战现实
-          </button>
-        </div>
-      `;
+    if (game.phase === 'prep') {
+      if (inWorkshop) {
+        return renderS2WorkshopScreen({
+          floor: game.floor,
+          bossId: game.currentBoss.bossId,
+          formation: game.formation,
+          upgrades: game.upgrades,
+          keyboardGrabSlot,
+          isEntering: enteringNext,
+        });
+      }
+      return renderS2LobbyScreen({
+        skin,
+        floor: game.floor,
+        bossId: game.currentBoss.bossId,
+        maxHp: game.currentBoss.maxHp,
+        armorThreshold: game.currentBoss.armorThreshold,
+        formation: game.formation,
+        upgrades: game.upgrades,
+        devices: game.devices,
+        isEntering: enteringNext,
+      });
     }
 
-    if (
-      game.phase === 'battle_night1' ||
-      game.phase === 'battle_night2' ||
-      game.phase === 'battle_night3'
-    ) {
+    if (game.phase === 'battle') {
+      const boss = BOSSES[game.currentBoss.bossId];
       const res = game.lastResult;
       return `
         <div class="v5-screen-layer ${enteringNext ? 'is-entering' : ''}" data-v5-screen="s3">
           <header class="v5-topbar">
-            <div class="v5-onair-pill">第 ${game.night} 层 · 现实连携中</div>
+            <div class="v5-onair-pill">第 ${game.floor} 层 · 第 1 / 2 轮</div>
             <div class="v5-top-actions">
               <button type="button" class="v5-icon-btn" data-v5-action="set-speed" data-battle-speed="1">${speed === 1 ? '▶ 1×' : '1×'}</button>
               <button type="button" class="v5-icon-btn" data-v5-action="set-speed" data-battle-speed="2">${speed === 2 ? '⏩ 2×' : '2×'}</button>
+              <button type="button" class="v5-icon-btn" data-v5-action="open-settings" aria-label="设置">⚙️</button>
             </div>
           </header>
 
-          <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:10px;border-radius:14px;background:linear-gradient(180deg,#0f172a,#1e293b);border:1px solid rgba(148,163,184,0.3);">
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:12px;border-radius:14px;background:linear-gradient(180deg,#0e172e 0%,#1c2b4d 60%,#11192e 100%);border:1px solid rgba(148,163,184,0.34);">
             <div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;">
               <div style="text-align:right;">
                 <div style="font-size:13px;font-weight:900;color:#bae6fd;">《${escapeHtml(boss.name)}》</div>
-                <div style="font-size:11px;color:#93c5fd;">${res ? `${res.remainingHp} / ${boss.maxHp}` : boss.maxHp} · 气氛 ${res ? MOOD_LABEL[res.finalState.mood] : '安静'}</div>
+                <div style="font-size:11px;color:#93c5fd;">${res ? `${res.remainingHp} / ${game.currentBoss.maxHp}` : game.currentBoss.maxHp} · 气氛 ${res ? MOOD_LABEL[res.finalState.mood] : '安静'}</div>
               </div>
-              <img class="v5-pixel-svg" style="width:92px;height:82px;" data-asset-slot="bossBannerSlot" src="${escapeHtml(getBossSpriteUrl(bossId))}" alt="${escapeHtml(boss.name)}" decoding="async" draggable="false" />
+              <img class="v5-pixel-svg" style="width:94px;height:84px;" data-asset-slot="bossBannerSlot" src="${escapeHtml(getBossSpriteUrl(game.currentBoss.bossId))}" alt="${escapeHtml(boss.name)}" decoding="async" draggable="false" />
             </div>
 
             <div style="display:flex;justify-content:flex-start;align-items:flex-end;">
@@ -253,167 +261,56 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       `;
     }
 
-    if (game.phase === 'post_night1_draft' || game.phase === 'post_night2_draft') {
-      const offers = game.draftOffers;
-      if (!offers) return '';
-      const offerCardsHtml = offers.cardOffers
-        .map((cid) => {
-          const card = BATTLE_CARD_BY_ID[cid];
-          const isSel = draftMode === 'swap' && draftOfferCardId === cid;
-          return `
-            <div class="v5-starter-card ${isSel ? 'is-selected' : ''}" data-route="${escapeHtml(card.archetype)}">
-              <div class="v5-row-between">
-                <button
-                  type="button"
-                  class="v5-starter-pick-btn"
-                  data-v5-action="pick-draft-offer"
-                  data-battle-offer-card="${escapeHtml(cid)}"
-                  aria-pressed="${isSel ? 'true' : 'false'}"
-                >
-                  <strong>${escapeHtml(card.shortName)} (${card.baseDmg})</strong>
-                  <span style="font-size:10.5px;color:#cbd5e1;">${escapeHtml(card.compactHint)}</span>
-                </button>
-                <button
-                  type="button"
-                  class="v5-icon-btn"
-                  data-v5-action="open-detail"
-                  data-card-id="${escapeHtml(cid)}"
-                  data-focus-key="s4-info-${escapeHtml(cid)}"
-                  aria-label="查看详情"
-                >ⓘ</button>
-              </div>
-            </div>
-          `;
-        })
-        .join('');
+    if (game.phase === 'post_floor_supply' && game.draftOffers && game.rollbackSnapshot) {
+      return renderS4SupplyScreen({
+        skin,
+        clearedFloor: game.floor,
+        nextBoss: game.rollbackSnapshot.lockedNextBoss,
+        formation: game.formation,
+        upgrades: game.upgrades,
+        devices: game.devices,
+        cardOffers: game.draftOffers.cardOffers,
+        deviceOffers: game.draftOffers.deviceOffers,
+        draftMode,
+        draftOfferCardId,
+        draftReplaceSlotIdx,
+        draftUpgradeSlotIdx,
+        draftDeviceChoice,
+        isEntering: enteringNext,
+      });
+    }
 
-      const slotsHtml = game.formation
-        .map((cid, idx) => {
-          const card = BATTLE_CARD_BY_ID[cid];
-          const isTarget = draftReplaceSlotIdx === idx || draftUpgradeCardId === cid;
-          return `
-            <button
-              type="button"
-              class="v5-slot6-btn ${isTarget ? 'is-selected' : ''}"
-              data-route="${escapeHtml(card.archetype)}"
-              data-v5-action="pick-draft-slot"
-              data-battle-slot-index="${idx}"
-              data-battle-card-id="${escapeHtml(cid)}"
-            >
-              <div class="v5-slot6-top">
-                <span>#${idx + 1}</span>
-                <span>${card.baseDmg}</span>
-              </div>
-              <div class="v5-slot6-name">${escapeHtml(card.shortName)}</div>
-            </button>
-          `;
-        })
-        .join('');
-
-      const devsHtml = offers.deviceOffers
-        .map((did) => {
-          const dev = DEVICES[did];
-          const isSel = draftDeviceId === did;
-          return `
-            <button
-              type="button"
-              class="v5-seg-btn ${isSel ? 'is-active' : ''}"
-              style="display:flex;align-items:center;gap:4px;"
-              data-v5-action="pick-draft-device"
-              data-battle-device-offer="${escapeHtml(did)}"
-            >
-              ${renderDeviceSprite(did)}
-              <span>${escapeHtml(dev.name)}</span>
-            </button>
-          `;
-        })
-        .join('');
-
-      const canConfirm =
-        draftDeviceId !== null &&
-        ((draftMode === 'swap' && draftOfferCardId !== null && draftReplaceSlotIdx !== null) ||
-          (draftMode === 'upgrade' && draftUpgradeCardId !== null));
-
-      return `
-        <div class="v5-screen-layer ${enteringNext ? 'is-entering' : ''}" data-v5-screen="s4">
-          <header class="v5-topbar">
-            <div class="v5-onair-pill">22:00 直播间 · 第 ${game.night} 层战后补给</div>
-            <button type="button" class="v5-icon-btn" data-v5-action="open-settings" aria-label="设置">⚙️</button>
-          </header>
-
-          <div class="v5-row-dual">
-            <button type="button" class="v5-seg-btn ${draftMode === 'swap' ? 'is-active' : ''}" data-v5-action="draft-mode" data-mode="swap">⇄ 换入新回忆</button>
-            <button type="button" class="v5-seg-btn ${draftMode === 'upgrade' ? 'is-active' : ''}" data-v5-action="draft-mode" data-mode="upgrade">★ 强化 +8</button>
-          </div>
-
-          <div style="display:flex;flex-direction:column;gap:5px;overflow:hidden;">${offerCardsHtml}</div>
-          <div class="battle-grid-6">${slotsHtml}</div>
-          <div class="v5-seg-group">${devsHtml}</div>
-
-          <button type="button" class="v5-cta-primary" data-v5-action="confirm-draft" ${canConfirm ? '' : 'disabled'}>
-            🎁 确认补给 · 进入第 ${game.night + 1} 层
-          </button>
-        </div>
-      `;
+    if (game.phase === 'floor_victory') {
+      return renderS5VictoryScreen({
+        skin,
+        runNumber: game.seed,
+        floor: game.floor,
+        highestFloor: profile.highestFloor,
+        totalDmgRun: game.totalDmgRun,
+        peakComboRun: game.peakComboRun,
+        totalFlashbacksRun: game.totalFlashbacksRun,
+        recentClears: game.recentClears,
+        formation: game.formation,
+        upgrades: game.upgrades,
+        copyState: victoryCopyState,
+        isEntering: enteringNext,
+      });
     }
 
     const res = game.lastResult;
-    const isWin = game.phase === 'night1_victory' || game.phase === 'night2_victory' || game.phase === 'run_victory';
-    if (isWin && res) {
-      const canNext = game.phase === 'night1_victory' || game.phase === 'night2_victory';
-      return `
-        <div class="v5-screen-layer ${enteringNext ? 'is-entering' : ''}" data-v5-screen="s5_victory">
-          <header class="v5-topbar">
-            <div class="v5-onair-pill">ON AIR · 22:00 凯旋纪念</div>
-            <button type="button" class="v5-icon-btn" data-v5-action="open-settings" aria-label="设置">⚙️</button>
-          </header>
-
-          <div class="v5-mini-studio-banner">
-            <div class="v5-mini-cast">
-              <img class="v5-pixel-svg v5-mini-joi" data-v5-character="joi" src="${escapeHtml(getJoiSpriteUrl(skin, 'happy'))}" alt="轴伊" decoding="async" draggable="false" />
-              ${renderUnifiedMic('v5-mini-mic')}
-              ${renderSingleZhouxin('happy', 'v5-mini-zx')}
-            </div>
-            <div style="font-size:12px;color:#fef3c7;">
-              <div><strong>🎉 第 ${game.night} 层突破！《${escapeHtml(boss.name)}》克服成功</strong></div>
-              <div style="font-size:11px;color:#cbd5e1;">累计输出 ${res.totalDmg} · ${escapeHtml(BATTLE_GOODNIGHT_DANMAKU.join(' · '))}</div>
-            </div>
-          </div>
-
-          <div class="v5-cta-row">
-            ${
-              canNext
-                ? `<button type="button" class="v5-cta-primary" data-v5-action="go-draft">🎁 前往第 ${game.night} 层战后补给</button>`
-                : `<button type="button" class="v5-cta-primary" data-v5-action="restart-new-seed">🎲 再看一场 22:00 直播开启新爬塔</button>`
-            }
-          </div>
-          <button type="button" class="v5-cta-secondary" data-v5-action="go-home">返回 22:00 首页</button>
-        </div>
-      `;
-    }
-
-    const canRollback = game.phase === 'night2_defeat' || game.phase === 'night3_defeat';
-    return `
-      <div class="v5-screen-layer ${enteringNext ? 'is-entering' : ''}" data-v5-screen="s5_defeat">
-        <header class="v5-topbar">
-          <div class="v5-onair-pill">止步第 ${game.night} 层 · 温和复盘</div>
-          <button type="button" class="v5-icon-btn" data-v5-action="open-settings" aria-label="设置">⚙️</button>
-        </header>
-
-        <div class="battle-sheet-block">
-          <span class="battle-sheet-kicker">🌙 回演播间喘口气，零惩罚再试一次吧</span>
-          <div>${res ? escapeHtml(getDefeatCausalDiagnosis(res)) : '调整站位后再次出发。'}</div>
-        </div>
-
-        <button type="button" class="v5-cta-primary" data-v5-action="retry-prep">↺ 回第 ${game.night} 层调序重战</button>
-        ${
-          canRollback
-            ? `<button type="button" class="v5-cta-secondary" data-v5-action="rollback-draft">🔄 回滚至第 ${game.night - 1} 层战后重挑补给</button>`
-            : ''
-        }
-        <button type="button" class="v5-cta-secondary" data-v5-action="go-home">返回 22:00 首页</button>
-      </div>
-    `;
+    return renderS5DefeatScreen({
+      skin,
+      floor: game.floor,
+      bossId: game.currentBoss.bossId,
+      maxHp: game.currentBoss.maxHp,
+      remainingHp: res ? res.remainingHp : game.currentBoss.maxHp,
+      totalDmg: res ? res.totalDmg : 0,
+      diagnosis: res ? getDefeatCausalDiagnosis(res) : '调整站位后再次出发。',
+      formation: game.formation,
+      canRollback: game.rollbackSnapshot !== null,
+      rollbackFloor: game.rollbackSnapshot ? game.rollbackSnapshot.floor : null,
+      isEntering: enteringNext,
+    });
   };
 
   const renderModal = (): string => {
@@ -425,6 +322,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       return renderCardDetailDrawer({
         cardId: modal.cardId,
         upgradeCount: game.upgrades[modal.cardId] || 0,
+        allowSwapSelect: Boolean(modal.allowSwapSelect),
       });
     }
     return renderErrorReportDrawer({
@@ -448,6 +346,67 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       </div>
     `;
   }
+
+  // Drag Controller #1: S2-B 6-Slot Workshop Reorder (6px tap threshold -> tap opens detail!)
+  const abortWorkshopDrag = attachZeroThrashDrag<number>({
+    root: appRoot,
+    sourceSelector: '[data-v5-workshop-slot]',
+    dropSelector: '[data-v5-workshop-slot]',
+    readSourceData: (el) => {
+      const idx = Number.parseInt(el.dataset.v5WorkshopSlot || '', 10);
+      return Number.isInteger(idx) && idx >= 0 && idx <= 5 ? idx : null;
+    },
+    readDropData: (el) => {
+      const idx = Number.parseInt(el.dataset.v5WorkshopSlot || '', 10);
+      return Number.isInteger(idx) && idx >= 0 && idx <= 5 ? idx : null;
+    },
+    getGhostLabel: (_el, idx) => {
+      const cid = game.formation[idx];
+      return `#${idx + 1} ${BATTLE_CARD_BY_ID[cid]?.shortName || ''}`;
+    },
+    onTap: (el, idx) => {
+      audio.playTap();
+      const cid = game.formation[idx];
+      returnFocusSelector = el.dataset.focusKey ? `[data-focus-key="${el.dataset.focusKey}"]` : null;
+      modal = { kind: 'detail', cardId: cid };
+      render();
+    },
+    onDrop: (srcIdx, dstIdx) => {
+      if (srcIdx === dstIdx) return;
+      audio.playSwap();
+      keyboardGrabSlot = null;
+      game = swapRunSlots(game, srcIdx, dstIdx);
+      persistRun(true);
+      render();
+    },
+    signal,
+  });
+
+  // Drag Controller #2: S4 Candidate Offer -> Hand Slot (6px tap threshold -> tap opens detail ONLY!)
+  const abortSupplyDrag = attachZeroThrashDrag<string>({
+    root: appRoot,
+    sourceSelector: '[data-v5-draft-offer]',
+    dropSelector: '[data-v5-draft-slot]',
+    readSourceData: (el) => el.dataset.v5DraftOffer || null,
+    readDropData: (el) => el.dataset.v5DraftSlot || null,
+    getGhostLabel: (_el, cid) => `⇄ ${BATTLE_CARD_BY_ID[cid]?.shortName || ''}`,
+    onTap: (el, cid) => {
+      audio.playTap();
+      returnFocusSelector = el.dataset.focusKey ? `[data-focus-key="${el.dataset.focusKey}"]` : null;
+      modal = { kind: 'detail', cardId: cid, allowSwapSelect: true };
+      render();
+    },
+    onDrop: (offerCid, slotStr) => {
+      const slotIdx = Number.parseInt(slotStr, 10);
+      if (!BATTLE_CARD_BY_ID[offerCid] || !Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx > 5) return;
+      audio.playSwap();
+      draftMode = 'swap';
+      draftOfferCardId = offerCid;
+      draftReplaceSlotIdx = slotIdx;
+      render();
+    },
+    signal,
+  });
 
   appRoot.addEventListener(
     'input',
@@ -479,15 +438,117 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   appRoot.addEventListener(
     'keydown',
     (ev) => {
-      if (ev.key === 'Escape' && modal) {
-        ev.preventDefault();
-        if (modal.kind === 'error') {
-          modal = { kind: 'detail', cardId: modal.cardId };
-        } else {
-          modal = null;
+      if (ev.key === 'Escape') {
+        if (modal) {
+          ev.preventDefault();
+          const prevFocus = returnFocusSelector;
+          if (modal.kind === 'error') {
+            modal = { kind: 'detail', cardId: modal.cardId };
+          } else {
+            modal = null;
+            returnFocusSelector = null;
+          }
+          render();
+          if (!modal) focusSelector(prevFocus);
+          return;
         }
-        render();
-        if (!modal) focusReturnTarget();
+        if (game.phase === 'prep' && inWorkshop && keyboardGrabSlot !== null) {
+          ev.preventDefault();
+          keyboardGrabSlot = null;
+          render();
+          return;
+        }
+        if (game.phase === 'post_floor_supply' && (draftOfferCardId !== null || draftReplaceSlotIdx !== null)) {
+          ev.preventDefault();
+          draftOfferCardId = null;
+          draftReplaceSlotIdx = null;
+          render();
+          return;
+        }
+      }
+
+      const target = ev.target as HTMLElement | null;
+      if (!target || modal) return;
+
+      // S2-B Keyboard Navigation & Grab/Arrow Swap
+      const workshopEl = target.closest<HTMLElement>('[data-v5-workshop-slot]');
+      if (workshopEl && game.phase === 'prep' && inWorkshop) {
+        const idx = Number.parseInt(workshopEl.dataset.v5WorkshopSlot || '', 10);
+        if (!Number.isInteger(idx)) return;
+        if (ev.key === ' ' || ev.key === 'Spacebar') {
+          ev.preventDefault();
+          audio.playTap();
+          keyboardGrabSlot = keyboardGrabSlot === idx ? null : idx;
+          render();
+          focusSelector(`[data-v5-workshop-slot="${idx}"]`);
+          return;
+        }
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          if (keyboardGrabSlot !== null) {
+            if (keyboardGrabSlot !== idx) {
+              audio.playSwap();
+              game = swapRunSlots(game, keyboardGrabSlot, idx);
+              persistRun(true);
+            }
+            keyboardGrabSlot = null;
+            render();
+            focusSelector(`[data-v5-workshop-slot="${idx}"]`);
+          } else {
+            audio.playTap();
+            modal = { kind: 'detail', cardId: game.formation[idx] };
+            returnFocusSelector = `[data-v5-workshop-slot="${idx}"]`;
+            render();
+          }
+          return;
+        }
+        if (
+          (keyboardGrabSlot === idx || ev.shiftKey) &&
+          (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight' || ev.key === 'ArrowUp' || ev.key === 'ArrowDown')
+        ) {
+          ev.preventDefault();
+          let nextIdx = idx;
+          if (ev.key === 'ArrowLeft' && idx % 2 === 1) nextIdx = idx - 1;
+          else if (ev.key === 'ArrowRight' && idx % 2 === 0) nextIdx = idx + 1;
+          else if (ev.key === 'ArrowUp' && idx >= 2) nextIdx = idx - 2;
+          else if (ev.key === 'ArrowDown' && idx <= 3) nextIdx = idx + 2;
+          if (nextIdx !== idx) {
+            audio.playSwap();
+            game = swapRunSlots(game, idx, nextIdx);
+            keyboardGrabSlot = keyboardGrabSlot !== null ? nextIdx : null;
+            persistRun(true);
+            render();
+            focusSelector(`[data-v5-workshop-slot="${nextIdx}"]`);
+          }
+          return;
+        }
+      }
+
+      // S4 Keyboard A11y Swap: Tab -> Offer (Enter selects offer) -> Tab -> Hand Slot (Enter assigns slot)
+      const offerBtn = target.closest<HTMLElement>('[data-v5-draft-offer]');
+      if (offerBtn && game.phase === 'post_floor_supply' && (ev.key === 'Enter' || ev.key === ' ')) {
+        ev.preventDefault();
+        const cid = offerBtn.dataset.v5DraftOffer || '';
+        if (BATTLE_CARD_BY_ID[cid]) {
+          audio.playTap();
+          draftMode = 'swap';
+          draftOfferCardId = draftOfferCardId === cid ? null : cid;
+          render();
+          focusSelector(`[data-v5-draft-offer="${cid}"]`);
+        }
+        return;
+      }
+
+      const handBtn = target.closest<HTMLElement>('[data-v5-draft-slot]');
+      if (handBtn && game.phase === 'post_floor_supply' && (ev.key === 'Enter' || ev.key === ' ')) {
+        ev.preventDefault();
+        const idx = Number.parseInt(handBtn.dataset.v5DraftSlot || '', 10);
+        if (Number.isInteger(idx) && idx >= 0 && idx <= 5) {
+          audio.playTap();
+          draftReplaceSlotIdx = draftReplaceSlotIdx === idx ? null : idx;
+          render();
+          focusSelector(`[data-v5-draft-slot="${idx}"]`);
+        }
       }
     },
     { signal }
@@ -498,6 +559,25 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     async (ev) => {
       const target = ev.target as HTMLElement | null;
       if (!target) return;
+
+      // S4 Hand Slot click (pointer detail=0 clicks should only act if offer pending; tap with no offer opens detail!)
+      const draftSlotEl = target.closest<HTMLElement>('[data-v5-draft-slot]');
+      if (draftSlotEl && game.phase === 'post_floor_supply' && draftMode === 'swap' && ev.detail > 0) {
+        const idx = Number.parseInt(draftSlotEl.dataset.v5DraftSlot || '', 10);
+        if (Number.isInteger(idx) && idx >= 0 && idx <= 5) {
+          audio.playTap();
+          if (draftOfferCardId !== null) {
+            draftReplaceSlotIdx = draftReplaceSlotIdx === idx ? null : idx;
+            render();
+          } else {
+            returnFocusSelector = `[data-v5-draft-slot="${idx}"]`;
+            modal = { kind: 'detail', cardId: game.formation[idx] };
+            render();
+          }
+          return;
+        }
+      }
+
       const actionEl = target.closest<HTMLElement>('[data-v5-action]');
       if (!actionEl) return;
       const action = actionEl.dataset.v5Action || '';
@@ -506,9 +586,11 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
 
       if (action === 'close-modal' || action === 'close-modal-backdrop') {
         audio.playTap();
+        const prev = returnFocusSelector;
         modal = null;
+        returnFocusSelector = null;
         render();
-        focusReturnTarget();
+        focusSelector(prev);
         return;
       }
 
@@ -547,7 +629,22 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         if (!cid || !BATTLE_CARD_BY_ID[cid]) return;
         const fk = actionEl.dataset.focusKey;
         returnFocusSelector = fk ? `[data-focus-key="${fk}"]` : null;
-        modal = { kind: 'detail', cardId: cid };
+        modal = {
+          kind: 'detail',
+          cardId: cid,
+          allowSwapSelect: actionEl.dataset.allowSwapSelect === 'true',
+        };
+        render();
+        return;
+      }
+
+      if (action === 'arm-swap-from-detail') {
+        const cid = actionEl.dataset.cardId;
+        if (!cid || !BATTLE_CARD_BY_ID[cid]) return;
+        audio.playTap();
+        draftMode = 'swap';
+        draftOfferCardId = cid;
+        modal = null;
         render();
         return;
       }
@@ -579,13 +676,30 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         return;
       }
 
+      if (action === 'copy-victory-report') {
+        const report = [
+          `《轴伊模拟器》现实爬塔第 ${game.floor} 层战报`,
+          `本局编号 #${game.seed} · 累计输出 ${game.totalDmgRun} · 峰值倍率 ×${game.peakComboRun.toFixed(2)} · 22:00 闪回 ${game.totalFlashbacksRun} 次`,
+          `卡组：${game.formation.map((cid) => BATTLE_CARD_BY_ID[cid].shortName).join(' / ')}`,
+          `祝你今晚也拥有温柔的 22:00 回忆 · ${BATTLE_GOODNIGHT_DANMAKU[0]}`,
+        ].join('\n');
+        try {
+          if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+            throw new Error('Clipboard unavailable');
+          }
+          await navigator.clipboard.writeText(report);
+          victoryCopyState = 'copied';
+        } catch {
+          victoryCopyState = 'failed';
+        }
+        render();
+        return;
+      }
+
       if (action === 'set-skin') {
         audio.playTap();
         const nextSkin = actionEl.dataset.v5SkinVal === 'flowers' ? 'flowers' : 'library';
-        profile = {
-          ...profile,
-          settings: { ...profile.settings, skin: nextSkin },
-        };
+        profile = { ...profile, settings: { ...profile.settings, skin: nextSkin } };
         saveV5Profile(profile);
         render();
         return;
@@ -616,10 +730,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       if (action === 'set-flashback-mode') {
         audio.playTap();
         const m = (actionEl.dataset.mode || 'highlight') as FlashbackPreference;
-        profile = {
-          ...profile,
-          settings: { ...profile.settings, flashbackMode: m },
-        };
+        profile = { ...profile, settings: { ...profile.settings, flashbackMode: m } };
         saveV5Profile(profile);
         render();
         return;
@@ -627,10 +738,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
 
       if (action === 'toggle-mute') {
         const muted = audio.toggleMute();
-        profile = {
-          ...profile,
-          settings: { ...profile.settings, muted },
-        };
+        profile = { ...profile, settings: { ...profile.settings, muted } };
         saveV5Profile(profile);
         render();
         return;
@@ -641,7 +749,53 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         profile = resetV5Profile();
         audio.setMuted(profile.settings.muted);
         atHome = true;
+        atCodex = false;
+        inWorkshop = false;
         modal = null;
+        render();
+        return;
+      }
+
+      if (action === 'open-codex') {
+        audio.playTap();
+        transitionScreen(() => {
+          atCodex = true;
+          codexPage = 0;
+        });
+        return;
+      }
+
+      if (action === 'codex-tab') {
+        audio.playTap();
+        const t = actionEl.dataset.tab;
+        codexTab = t === 'devices' ? 'devices' : t === 'bosses' ? 'bosses' : 'cards';
+        codexPage = 0;
+        render();
+        return;
+      }
+
+      if (action === 'codex-filter') {
+        audio.playTap();
+        const f = actionEl.dataset.filter || 'all';
+        if (f === 'all' || f === 'barrage' || f === 'echo' || f === 'amp' || f === 'guard' || f === 'high') {
+          codexFilter = f;
+          codexPage = 0;
+          render();
+        }
+        return;
+      }
+
+      if (action === 'codex-prev') {
+        audio.playTap();
+        codexPage = Math.max(0, codexPage - 1);
+        render();
+        return;
+      }
+
+      if (action === 'codex-next') {
+        audio.playTap();
+        const maxPage = Math.max(0, Math.ceil(getFilteredCodexCards().length / 6) - 1);
+        codexPage = Math.min(maxPage, codexPage + 1);
         render();
         return;
       }
@@ -651,9 +805,28 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         clearTimers();
         game = restartNewSeed();
         selectedStarterPackId = null;
-        selectedPrepSwapSlot = null;
+        inWorkshop = false;
+        keyboardGrabSlot = null;
+        resetSupplySelections();
+        victoryCopyState = 'idle';
         transitionScreen(() => {
           atHome = false;
+          atCodex = false;
+        });
+        return;
+      }
+
+      if (action === 'resume-run') {
+        const saved = hydrateSavedRun(profile.savedRun);
+        if (!saved) return;
+        audio.playTap();
+        game = saved;
+        inWorkshop = false;
+        keyboardGrabSlot = null;
+        resetSupplySelections();
+        transitionScreen(() => {
+          atHome = false;
+          atCodex = false;
         });
         return;
       }
@@ -663,6 +836,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         clearTimers();
         transitionScreen(() => {
           atHome = true;
+          atCodex = false;
+          inWorkshop = false;
         });
         return;
       }
@@ -681,33 +856,37 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         audio.playSwap();
         game = chooseStarterPack(game, selectedStarterPackId);
         recordEncountered(game.formation);
+        persistRun(true);
         selectedStarterPackId = null;
+        inWorkshop = false;
         transitionScreen(() => {
           atHome = false;
         });
         return;
       }
 
-      if (action === 'pick-prep-slot') {
-        const idx = Number.parseInt(actionEl.dataset.battleSlotIndex || '', 10);
-        if (!Number.isInteger(idx) || idx < 0 || idx > 5) return;
-        if (selectedPrepSwapSlot === null) {
-          audio.playTap();
-          selectedPrepSwapSlot = idx;
-        } else if (selectedPrepSwapSlot === idx) {
-          audio.playTap();
-          selectedPrepSwapSlot = null;
-        } else {
-          audio.playSwap();
-          game = swapRunSlots(game, selectedPrepSwapSlot, idx);
-          selectedPrepSwapSlot = null;
-        }
-        render();
+      if (action === 'enter-workshop') {
+        audio.playTap();
+        keyboardGrabSlot = null;
+        transitionScreen(() => {
+          inWorkshop = true;
+        });
+        return;
+      }
+
+      if (action === 'exit-workshop') {
+        audio.playTap();
+        keyboardGrabSlot = null;
+        transitionScreen(() => {
+          inWorkshop = false;
+        });
         return;
       }
 
       if (action === 'start-battle') {
         audio.playTap();
+        inWorkshop = false;
+        keyboardGrabSlot = null;
         game = startNightBattle(game);
         transitionScreen(() => {});
         return;
@@ -726,12 +905,15 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           audio.playVictory();
           profile = {
             ...profile,
-            highestFloor: Math.max(profile.highestFloor, game.night),
+            highestFloor: Math.max(profile.highestFloor, game.floor),
+            savedRun: game,
           };
           saveV5Profile(profile);
         } else {
           audio.playDefeat();
+          persistRun(true);
         }
+        victoryCopyState = 'idle';
         transitionScreen(() => {});
         return;
       }
@@ -739,6 +921,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       if (action === 'retry-prep') {
         audio.playTap();
         game = retryNightPrep(game);
+        persistRun(true);
+        inWorkshop = false;
         transitionScreen(() => {});
         return;
       }
@@ -746,11 +930,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       if (action === 'rollback-draft') {
         audio.playTap();
         game = rollbackToPreviousDraft(game);
-        draftMode = 'swap';
-        draftOfferCardId = null;
-        draftReplaceSlotIdx = null;
-        draftUpgradeCardId = null;
-        draftDeviceId = null;
+        resetSupplySelections();
+        persistRun(true);
         transitionScreen(() => {});
         return;
       }
@@ -758,11 +939,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       if (action === 'go-draft') {
         audio.playTap();
         game = enterPostNightDraft(game);
-        draftMode = 'swap';
-        draftOfferCardId = null;
-        draftReplaceSlotIdx = null;
-        draftUpgradeCardId = null;
-        draftDeviceId = null;
+        resetSupplySelections();
+        persistRun(true);
         transitionScreen(() => {});
         return;
       }
@@ -772,31 +950,24 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         draftMode = actionEl.dataset.mode === 'upgrade' ? 'upgrade' : 'swap';
         draftOfferCardId = null;
         draftReplaceSlotIdx = null;
-        draftUpgradeCardId = null;
+        draftUpgradeSlotIdx = null;
         render();
         return;
       }
 
-      if (action === 'pick-draft-offer') {
+      if (action === 'cancel-draft-pick') {
         audio.playTap();
-        const cid = actionEl.dataset.battleOfferCard || '';
-        if (!BATTLE_CARD_BY_ID[cid]) return;
-        draftMode = 'swap';
-        draftOfferCardId = draftOfferCardId === cid ? null : cid;
+        draftOfferCardId = null;
+        draftReplaceSlotIdx = null;
         render();
         return;
       }
 
-      if (action === 'pick-draft-slot') {
+      if (action === 'pick-upgrade-slot') {
         audio.playTap();
         const idx = Number.parseInt(actionEl.dataset.battleSlotIndex || '', 10);
-        const cid = actionEl.dataset.battleCardId || '';
-        if (!Number.isInteger(idx) || idx < 0 || idx > 5 || !cid) return;
-        if (draftMode === 'upgrade') {
-          draftUpgradeCardId = draftUpgradeCardId === cid ? null : cid;
-        } else {
-          draftReplaceSlotIdx = draftReplaceSlotIdx === idx ? null : idx;
-        }
+        if (!Number.isInteger(idx) || idx < 0 || idx > 5) return;
+        draftUpgradeSlotIdx = draftUpgradeSlotIdx === idx ? null : idx;
         render();
         return;
       }
@@ -805,40 +976,89 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         audio.playTap();
         const did = (actionEl.dataset.battleDeviceOffer || '') as DeviceId;
         if (!DEVICES[did]) return;
-        draftDeviceId = draftDeviceId === did ? null : did;
+        if (draftDeviceChoice?.type === 'equip' && draftDeviceChoice.deviceId === did) {
+          draftDeviceChoice = null;
+        } else {
+          draftDeviceChoice = { type: 'equip', deviceId: did };
+        }
         render();
         return;
       }
 
+      if (action === 'pick-keep-devices') {
+        audio.playTap();
+        draftDeviceChoice = draftDeviceChoice?.type === 'keep' ? null : { type: 'keep' };
+        render();
+        return;
+      }
+
+      if (action === 'pick-device-replace-slot') {
+        audio.playTap();
+        const slot = actionEl.dataset.replaceSlot === '1' ? 1 : 0;
+        if (draftDeviceChoice?.type === 'equip') {
+          draftDeviceChoice = { ...draftDeviceChoice, replaceSlot: slot };
+          render();
+        }
+        return;
+      }
+
       if (action === 'confirm-draft') {
-        if (!draftDeviceId) return;
-        audio.playSwap();
+        if (!draftDeviceChoice) return;
+        const full = game.devices.length >= 2;
+        if (
+          draftDeviceChoice.type === 'equip' &&
+          full &&
+          draftDeviceChoice.replaceSlot !== 0 &&
+          draftDeviceChoice.replaceSlot !== 1
+        ) {
+          return;
+        }
+        const devAction: DeviceAction =
+          draftDeviceChoice.type === 'keep'
+            ? { type: 'keep' }
+            : {
+                type: 'equip',
+                newDeviceId: draftDeviceChoice.deviceId,
+                replaceSlot: draftDeviceChoice.replaceSlot,
+              };
+
         if (draftMode === 'swap' && draftOfferCardId && draftReplaceSlotIdx !== null) {
+          audio.playSwap();
           game = applyDraftReward(game, {
-            cardChoice: { kind: 'swap', cardId: draftOfferCardId, replaceSlotIndex: draftReplaceSlotIdx },
-            deviceId: draftDeviceId,
+            cardAction: {
+              type: 'swap',
+              slotIndex: draftReplaceSlotIdx,
+              newCardId: draftOfferCardId,
+            },
+            deviceAction: devAction,
           });
-        } else if (draftMode === 'upgrade' && draftUpgradeCardId) {
+        } else if (draftMode === 'upgrade' && draftUpgradeSlotIdx !== null) {
+          audio.playSwap();
           game = applyDraftReward(game, {
-            cardChoice: { kind: 'upgrade', cardId: draftUpgradeCardId },
-            deviceId: draftDeviceId,
+            cardAction: { type: 'upgrade', slotIndex: draftUpgradeSlotIdx },
+            deviceAction: devAction,
           });
         } else {
           return;
         }
         recordEncountered(game.formation);
+        persistRun(true);
+        resetSupplySelections();
+        inWorkshop = false;
         transitionScreen(() => {});
+        return;
       }
 
       if (action === 'restart-same-seed') {
         audio.playTap();
         game = restartSameSeed(game);
+        persistRun(false);
+        resetSupplySelections();
         transitionScreen(() => {
           atHome = false;
+          atCodex = false;
         });
       }
-
-      void ASSET_REGISTRY_COUNTS;
     },
     { signal }
   );
@@ -847,6 +1067,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
 
   return () => {
     clearTimers();
+    abortWorkshopDrag();
+    abortSupplyDrag();
     audio.dispose();
     controller.abort();
     appRoot.className = '';
