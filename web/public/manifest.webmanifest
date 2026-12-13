@@ -1,8 +1,8 @@
 {
   "name": "轴伊模拟器",
   "short_name": "轴伊模拟器",
-  "description": "虚拟主播轴伊 Joi（VirtuaReal）非官方免费同人 22:00 直播演播间 × 现实随机爬塔策略游戏（v5.0）",
-  "start_url": "/toy",
+  "description": "虚拟主播轴伊 Joi（VirtuaReal）非官方免费同人 22:00 深夜演播间 × 现实爬塔策略游戏",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

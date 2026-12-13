@@ -28,8 +28,7 @@ import {
   getZhouxinUrl,
 } from './v5Assets.ts';
 import type { V5ProfileState } from './v5Storage.ts';
-import { BATTLE_PACK_VERSION } from './battleData.ts';
-import { buildQuoteErrorReport, getBilibiliJumpInfo } from '../lib/quoteCompliance.ts';
+import { getBilibiliJumpInfo } from '../lib/quoteCompliance.ts';
 import { getContiguousQuoteExcerpt } from './v5SceneBackdrop.ts';
 import {
   renderAskboxPixelIconSvg,
@@ -122,30 +121,43 @@ const DEVICE_SHORT_NAME: Record<DeviceId, string> = {
 };
 
 const DEVICE_COMPACT_RULE: Record<DeviceId, string> = {
-  dev_01: '每弹+5伤 · 4弹升1档',
-  dev_02: '复发×1.25 · 追1穿甲弹',
-  dev_03: '上限×3.5 · 次轮蓄力+6',
-  dev_04: '开局+1盾 · 耗盾反震15',
+  dev_01: '每发弹幕+5伤 · 满4弹升气氛',
+  dev_02: '复发×1.25 · 追加1发穿甲弹',
+  dev_03: '倍率上限×3.5 · 次轮蓄力+6',
+  dev_04: '开局+1盾 · 消盾反震15穿甲',
   dev_05: '#1/#6基础伤+6 · 复发继承',
-  dev_06: '双流派+4 · 4同流#6×1.25',
+  dev_06: '2流派+4伤 · 4同流#6×1.25',
 };
 
 const DEVICE_EXPANDED_RULE: Record<DeviceId, string> = {
-  dev_01: '每发弹幕额外 +5 伤；每跨过 4 发弹幕立即升 1 档能量',
-  dev_02: '每次回响复发 ×1.25；命中未致死追加 1 条穿甲弹幕',
+  dev_01: '每发弹幕额外 +5 伤；每跨过 4 发弹幕立即升 1 档气氛',
+  dev_02: '每次回响复发 ×1.25；命中未致死追加 1 发穿甲弹幕',
   dev_03: '倍率上限扩至 ×3.5；第 2 轮向蓄力池额外注入 +6',
-  dev_04: '每战开局自带 1 层水瓶盾；护盾每减少 1 层追加 +15 穿甲',
+  dev_04: '开局自带 1 层水瓶盾；每次消盾追加 +15 穿甲反震伤',
   dev_05: '#1 与 #6 号位基础伤 +6；回响复发 #1 时完整继承',
   dev_06: '2 流派各≥2 张全队 +4；同流派≥4 张时 #6 全伤 ×1.25',
 };
+
+const DEVICE_SYNERGY_TIP: Record<DeviceId, string> = {
+  dev_01: '适合搭配高频连射与散射弹幕回忆，每波多发弹幕可快速推升全队气氛倍率。',
+  dev_02: '与「复发前槽」及连携成长卡配合极佳，追加的穿甲弹也能同步联动直连麦升档。',
+  dev_03: '适合长线叠倍率的蓄力核心阵型，第 2 轮自动补能，方便 #5/#6 号位高额收尾。',
+  dev_04: '克制高干扰首领，既提供开局容错水瓶盾，也让护盾反震与爆盾流稳定输出穿甲伤。',
+  dev_05: '将高基础或关键连携回忆放在 #1 与 #6 号位收益最大，前位被复发时加成照常生效。',
+  dev_06: '「4+2」双流派阵型可同时吃满全队 +4 与 6 号位 ×1.25 双重加成，主爆发放 #6 最稳妥。',
+};
+
+function renderDeviceEffectSummary(deviceId: DeviceId): string {
+  return escapeHtml(DEVICE_COMPACT_RULE[deviceId]);
+}
 
 const DEVICE_PIXEL_TAG: Record<DeviceId, { text: string; route: Archetype | null }> = {
   dev_01: { text: '弹幕专精', route: 'barrage' },
   dev_02: { text: '混响桥接', route: 'echo' },
   dev_03: { text: '蓄力专精', route: 'amp' },
   dev_04: { text: '盾反专精', route: 'guard' },
-  dev_05: { text: '跨流派·首尾', route: null },
-  dev_06: { text: '跨流派·纯度', route: null },
+  dev_05: { text: '首尾强化', route: null },
+  dev_06: { text: '双流协同', route: null },
 };
 
 function getCardCompactActionLabel(card: BattleCardDef): string {
@@ -179,20 +191,20 @@ function getWorkshopCausalSummary(
   if (focusIdx === 0) {
     if (iceReady) {
       return {
-        headline: '✓ 当前槽位 #1 因果预览 · 首槽破冰已克制首领',
+        headline: '✓ #1 号位连携预览 · 首槽破冰已就绪',
         detail: `开场立即暖场 +0.5× 并激活后续连携 · ${card.effectShort}`,
         isPositive: true,
       };
     }
     return {
-      headline: '⚠ 当前槽位 #1 因果预览 · 首槽非破冰将受冷气压 ×0.7',
-      detail: `建议拖入带 ❄️ 破冰标记的回忆至 #1 号位暖开直播间气氛`,
+      headline: '⚠ #1 号位连携预览 · 首槽未破冰将受冷气压 ×0.7',
+      detail: '建议将带破冰标记的回忆移至 #1 号位暖开直播间气氛',
       isPositive: false,
     };
   }
   const boss = BOSSES[bossId];
   return {
-    headline: `✦ 当前槽位 #${focusIdx + 1} 因果预览 · 《${card.shortName}》`,
+    headline: `✦ #${focusIdx + 1} 号位连携预览 · 《${card.shortName}》`,
     detail: `${card.effectShort}（当前面对：${boss.name}）`,
     isPositive: true,
   };
@@ -693,12 +705,12 @@ export function renderS2LobbyScreen(params: {
               .filter((a) => a !== topArch)
               .map((a) => `${ARCHETYPE_META[a].shortLabel.slice(0, 1)}×${counts[a]}`)
               .join(' · ')}</span>
-            <div class="v5-s2-dev-slots">
+            <div class="v5-s2-dev-slots ${devices.length > 0 ? 'has-devices' : ''}">
               ${[0, 1]
                 .map((i) => {
                   const did = devices[i];
                   if (did) {
-                    return `<span class="v5-s2-dev-chip is-pixel is-filled">${renderDeviceSprite(did, 'v5-s2-dev-svg')}<span>${escapeHtml(DEVICE_SHORT_NAME[did])}</span></span>`;
+                    return `<button type="button" class="v5-s2-dev-chip is-pixel is-filled is-btn" data-v5-action="open-device-detail" data-device-id="${escapeHtml(did)}" data-focus-key="s2-dev-${i}" aria-label="查看外设 ${escapeHtml(DEVICE_SHORT_NAME[did])} 效果">${renderDeviceSprite(did, 'v5-s2-dev-svg')}<span class="v5-s2-dev-copy"><strong>${escapeHtml(DEVICE_SHORT_NAME[did])} ⓘ</strong><small>${renderDeviceEffectSummary(did)}</small></span></button>`;
                   }
                   return `<span class="v5-s2-dev-chip is-pixel is-empty">外设${i + 1} 空</span>`;
                 })
@@ -717,7 +729,7 @@ export function renderS2LobbyScreen(params: {
           <span class="v5-s0-hero-div" aria-hidden="true"></span>
           <span class="v5-s0-hero-right">
             <strong>自动战斗</strong>
-            <span>120FPS LIVE</span>
+            <span>AUTO BATTLE</span>
           </span>
         </button>
         <div class="v5-bottom-hint">直接拖动卡面调整出战顺序 · 轻点卡片进入工坊详查</div>
@@ -732,12 +744,14 @@ export function renderS2WorkshopScreen(params: {
   bossId: BossId;
   formation: readonly BattleCardId[];
   upgrades: Readonly<Record<string, number>>;
+  devices?: readonly DeviceId[];
   keyboardGrabSlot: number | null;
   focusIdx: number;
   dirty: boolean;
   isEntering: boolean;
 }): string {
   const { skin, floor, bossId, formation, upgrades, keyboardGrabSlot, focusIdx, dirty, isEntering } = params;
+  const devices = params.devices || [];
   const safeIdx = Math.max(0, Math.min(5, focusIdx));
   const heroCid = formation[safeIdx];
   const heroCard = BATTLE_CARD_BY_ID[heroCid];
@@ -899,6 +913,20 @@ export function renderS2WorkshopScreen(params: {
           <span>阵型构成：弹幕×${counts.barrage} · 回响×${counts.echo} · 蓄力×${counts.amp} · 盾反×${counts.guard}</span>
           <span class="v5-ws-dirty-flag">${dirty ? '已改动 · 待保存' : '已同步阵型'}</span>
         </div>
+        ${
+          devices.length > 0
+            ? `
+              <div class="v5-ws-dev-strip is-pixel">
+                ${devices
+                  .map(
+                    (did, idx) =>
+                      `<button type="button" class="v5-ws-dev-pill is-pixel" data-v5-action="open-device-detail" data-device-id="${escapeHtml(did)}" data-focus-key="s2b-dev-${idx}">${renderDeviceSprite(did, 'v5-ws-dev-svg')}<span><strong>${escapeHtml(DEVICE_SHORT_NAME[did])} ⓘ</strong><em>${renderDeviceEffectSummary(did)}</em></span></button>`
+                  )
+                  .join('')}
+              </div>
+            `
+            : ''
+        }
       </div>
 
       <div class="v5-ws-bottom-dock">
@@ -911,7 +939,7 @@ export function renderS2WorkshopScreen(params: {
           </span>
         </button>
       </div>
-      <div class="v5-bottom-hint">拖动时序卡筹排序 · 轻点仅查原话详情 · 保存后同步 S2 预览</div>
+      <div class="v5-bottom-hint">拖动卡筹调整出手顺序 · 轻点卡牌查看原话出处</div>
     </div>
   `;
 }
@@ -1143,22 +1171,24 @@ export function renderS3BattleScreen(params: {
       <div class="v5-s3-rail-console is-pixel">
         <div class="v5-s3-rail-head">
           <strong>✦ 直播回忆能量轨 (#1 → #6)</strong>
-          <div class="v5-s3-dots">${dotsHtml}</div>
+          <div class="v5-s3-rail-meta">
+            <span class="v5-s3-total-dmg">累计输出 <strong data-s3-total-dmg>0</strong></span>
+            <div class="v5-s3-dots">${dotsHtml}</div>
+          </div>
         </div>
         <div class="v5-s3-rail" aria-label="6槽回忆自动演出队列">${railHtml}</div>
         <div class="v5-s3-rail-foot">
-          <div class="v5-s3-dev-row">
+          <div class="v5-s3-dev-row ${devices.length > 0 ? 'has-devices' : ''}">
             ${[0, 1]
               .map((i) => {
                 const did = devices[i];
                 if (did) {
-                  return `<span class="v5-s3-dev-pill is-pixel is-filled">${renderDeviceSprite(did, 'v5-s3-dev-svg')}<span>${escapeHtml(DEVICE_SHORT_NAME[did])}</span></span>`;
+                  return `<button type="button" class="v5-s3-dev-pill is-pixel is-filled is-btn" data-v5-action="open-device-detail" data-device-id="${escapeHtml(did)}" data-focus-key="s3-dev-${i}">${renderDeviceSprite(did, 'v5-s3-dev-svg')}<span class="v5-s3-dev-copy"><strong>${escapeHtml(DEVICE_SHORT_NAME[did])} ⓘ</strong><small>${renderDeviceEffectSummary(did)}</small></span></button>`;
                 }
-                return `<span class="v5-s3-dev-pill is-pixel">外设 ${i + 1} · 空</span>`;
+                return `<span class="v5-s3-dev-pill is-pixel is-empty">外设 ${i + 1} · 空</span>`;
               })
               .join('')}
           </div>
-          <div class="v5-s3-total-dmg">本轮累计能量输出 <strong data-s3-total-dmg>0</strong></div>
         </div>
       </div>
 
@@ -1193,7 +1223,7 @@ export function renderS3BattleScreen(params: {
           data-v5-action="fast-forward"
         ><span class="v5-s3-btn-inner is-pixel">${renderFastForwardPixelIconSvg(skin)}<span>快进</span></span></button>
       </div>
-      <div class="v5-bottom-hint">自动战斗 · 满足条件且设置允许时可闪回，单场最多 3 次</div>
+      <div class="v5-bottom-hint">自动迎战现实 · 高光时刻将浮现 22:00 直播间回忆</div>
 
       <!-- Full S3 Victory Celebration & ON AIR 22:00 Notification Overlay -->
       <div class="v5-s3-victory-toast is-pixel" data-v5-victory-toast="false" aria-hidden="true">
@@ -1245,7 +1275,7 @@ export function renderS3BattleScreen(params: {
             ${renderPixelArcadeSingleCtaSvg(skin)}
             <span class="v5-px-single-cta-copy">
               <strong>22:00 回到直播间 · 领取新回忆</strong>
-              <span>RETURN TO 22:00 STREAM · S4 SUPPLY</span>
+              <span>RETURN TO 22:00 STREAM</span>
             </span>
           </button>
         </div>
@@ -1257,6 +1287,7 @@ export function renderS3BattleScreen(params: {
 export function renderS4SupplyScreen(params: {
   skin: CardSkin;
   clearedFloor: number;
+  clearedBossId?: BossId;
   nextBoss: { bossId: BossId; maxHp: number; armorThreshold: number | null };
   formation: readonly BattleCardId[];
   upgrades: Readonly<Record<string, number>>;
@@ -1273,6 +1304,7 @@ export function renderS4SupplyScreen(params: {
   const {
     skin,
     clearedFloor,
+    clearedBossId,
     nextBoss,
     formation,
     upgrades,
@@ -1289,7 +1321,9 @@ export function renderS4SupplyScreen(params: {
 
   const nextFloor = clearedFloor + 1;
   const fullDevices = devices.length >= 2;
-  const clearedBossName = clearedFloor % 3 === 1 ? BOSSES.boss_1.name : clearedFloor % 3 === 2 ? BOSSES.boss_2.name : BOSSES.boss_3.name;
+  const resolvedClearedBossId: BossId =
+    clearedBossId ?? (clearedFloor % 3 === 1 ? 'boss_1' : clearedFloor % 3 === 2 ? 'boss_2' : 'boss_3');
+  const clearedBossName = BOSSES[resolvedClearedBossId].name;
   const nextBossMeta = BOSSES[nextBoss.bossId];
 
   const counts: Record<Archetype, number> = { barrage: 0, echo: 0, amp: 0, guard: 0 };
@@ -1305,11 +1339,11 @@ export function renderS4SupplyScreen(params: {
         const excerpt = getContiguousQuoteExcerpt(card.verbatim_quote, 12);
         const topBadge =
           idx === 0
-            ? `★ 主修保底`
+            ? `★ 流派契合`
             : card.archetype === 'guard' && nextBoss.bossId === 'boss_2'
               ? `✦ 克制睡神`
               : card.rarity === 'high'
-                ? `★ 高罕终结`
+                ? `★ 珍藏高光`
                 : `✦ 来信推荐`;
         return `
           <div
@@ -1403,7 +1437,7 @@ export function renderS4SupplyScreen(params: {
           ${
             hasPending
               ? `<button type="button" class="v5-pill-btn is-pixel is-cancel" data-v5-action="cancel-draft-pick"><span class="v5-pill-btn-inner">✕ 取消预选</span></button>`
-              : `<span class="v5-s4-a11y-hint">Tab+Enter 无障碍选槽</span>`
+              : `<span class="v5-s4-a11y-hint">选定来信点槽或直接拖入</span>`
           }
         </div>
         <div class="v5-s4-hand-6">${handHtml}</div>
@@ -1467,7 +1501,7 @@ export function renderS4SupplyScreen(params: {
             <span class="v5-gold-pill is-pixel">${renderStarForgePixelIconSvg()}<span>鎏金 ★+8</span></span>
           </div>
           <div class="v5-s4-upg-desc">${escapeHtml(prevCard.effectShort)}（+${UPGRADE_DELTA} 基础伤害）</div>
-          <div class="v5-s4-upg-flash is-pixel">✦ 22:00 闪回受设置与本场剩余次数限制</div>
+          <div class="v5-s4-upg-flash is-pixel">✦ 强化后更容易在战斗中唤醒 22:00 直播间高光回忆</div>
         </div>
       </div>
 
@@ -1492,42 +1526,58 @@ export function renderS4SupplyScreen(params: {
       const isCounter = nextBoss.bossId === 'boss_2' && dev.id === 'dev_04';
       const cleanName = dev.name.replace(/（.*）/, '');
       const tagGlyphHtml = tag.route ? renderRoutePixelGlyphSvg(tag.route) : renderMixerPixelIconSvg(skin);
+      const infoBtnHtml = `
+        <button
+          type="button"
+          class="v5-s4-dev-info-btn is-pixel"
+          data-v5-action="open-device-detail"
+          data-device-id="${escapeHtml(did)}"
+          data-focus-key="s4-dev-info-${escapeHtml(did)}"
+          aria-label="查看${escapeHtml(cleanName)}具体效果"
+        ><span class="v5-px-info-badge">${renderInfoPixelPinSvg(skin)}</span></button>
+      `;
       if (isExpandedDev) {
         return `
+          <div class="v5-s4-dev-card is-pixel is-expanded ${isSel ? 'is-active' : ''}">
+            <button
+              type="button"
+              class="v5-s4-dev-btn is-pixel is-expanded ${isSel ? 'is-active' : ''}"
+              data-v5-action="pick-draft-device"
+              data-battle-device-offer="${escapeHtml(did)}"
+              aria-pressed="${isSel ? 'true' : 'false'}"
+            >
+              ${isCounter ? '<span class="v5-s4-dev-pill-badge is-pixel is-cyan">✦ 克制睡神</span>' : ''}
+              <span class="v5-s4-dev-exp-tag is-pixel">${tagGlyphHtml}<span>${escapeHtml(tag.text)}</span></span>
+              <span class="v5-s4-dev-exp-icon-box is-pixel">${renderDeviceSprite(did, 'v5-s4-dev-exp-svg')}</span>
+              <strong class="v5-s4-dev-exp-name">${escapeHtml(cleanName)}</strong>
+              <span class="v5-s4-dev-exp-rule">${escapeHtml(DEVICE_EXPANDED_RULE[did])}</span>
+              <span class="v5-s4-dev-exp-pick is-pixel ${isSel ? 'is-active' : ''}">${isSel ? '✓ 已选装入' : '点击选择'}</span>
+            </button>
+            ${infoBtnHtml}
+          </div>
+        `;
+      }
+      return `
+        <div class="v5-s4-dev-card is-pixel ${isSel ? 'is-active' : ''}">
           <button
             type="button"
-            class="v5-s4-dev-btn is-pixel is-expanded ${isSel ? 'is-active' : ''}"
+            class="v5-s4-dev-btn is-pixel ${isSel ? 'is-active' : ''}"
             data-v5-action="pick-draft-device"
             data-battle-device-offer="${escapeHtml(did)}"
             aria-pressed="${isSel ? 'true' : 'false'}"
           >
-            ${isCounter ? '<span class="v5-s4-dev-pill-badge is-pixel is-cyan">✦ 克制睡神</span>' : ''}
-            <span class="v5-s4-dev-exp-tag is-pixel">${tagGlyphHtml}<span>${escapeHtml(tag.text)}</span></span>
-            <span class="v5-s4-dev-exp-icon-box is-pixel">${renderDeviceSprite(did, 'v5-s4-dev-exp-svg')}</span>
-            <strong class="v5-s4-dev-exp-name">${escapeHtml(cleanName)}</strong>
-            <span class="v5-s4-dev-exp-rule">${escapeHtml(DEVICE_EXPANDED_RULE[did])}</span>
-            <span class="v5-s4-dev-exp-pick is-pixel ${isSel ? 'is-active' : ''}">${isSel ? '✓ 已选装入' : '点击选择'}</span>
-          </button>
-        `;
-      }
-      return `
-        <button
-          type="button"
-          class="v5-s4-dev-btn is-pixel ${isSel ? 'is-active' : ''}"
-          data-v5-action="pick-draft-device"
-          data-battle-device-offer="${escapeHtml(did)}"
-          aria-pressed="${isSel ? 'true' : 'false'}"
-        >
-          ${isSel ? '<span class="v5-s4-dev-pill-badge is-pixel is-sel">✓ 已选</span>' : isCounter ? '<span class="v5-s4-dev-pill-badge is-pixel is-cyan">✦ 克制睡神</span>' : ''}
-          <div class="v5-s4-dev-row">
-            ${renderDeviceSprite(did, 'v5-s4-dev-svg')}
-            <div class="v5-s4-dev-meta">
-              <strong class="v5-s4-dev-name">${escapeHtml(cleanName)}</strong>
-              <span class="v5-s4-dev-tag is-pixel">${tagGlyphHtml}<span>${escapeHtml(tag.text)}</span></span>
+            ${isSel ? '<span class="v5-s4-dev-pill-badge is-pixel is-sel">✓ 已选</span>' : isCounter ? '<span class="v5-s4-dev-pill-badge is-pixel is-cyan">✦ 克制睡神</span>' : ''}
+            <div class="v5-s4-dev-row">
+              ${renderDeviceSprite(did, 'v5-s4-dev-svg')}
+              <div class="v5-s4-dev-meta">
+                <strong class="v5-s4-dev-name">${escapeHtml(cleanName)}</strong>
+                <span class="v5-s4-dev-tag is-pixel">${tagGlyphHtml}<span>${escapeHtml(tag.text)}</span></span>
+              </div>
             </div>
-          </div>
-          <div class="v5-s4-dev-rule">${escapeHtml(DEVICE_COMPACT_RULE[did])}</div>
-        </button>
+            <div class="v5-s4-dev-rule">${escapeHtml(DEVICE_COMPACT_RULE[did])}</div>
+          </button>
+          ${infoBtnHtml}
+        </div>
       `;
     })
     .join('');
@@ -1540,7 +1590,7 @@ export function renderS4SupplyScreen(params: {
           class="v5-seg-btn is-pixel ${keepSelected ? 'is-active' : ''}"
           data-v5-action="pick-keep-devices"
           aria-pressed="${keepSelected ? 'true' : 'false'}"
-        >${renderCheckPixelIconSvg()}<span>保留现有 2 件</span></button>
+        >${renderCheckPixelIconSvg()}<span class="v5-s4-rep-copy"><strong>保留现有 2 件</strong><small>${escapeHtml(DEVICE_SHORT_NAME[devices[0]])} · ${escapeHtml(DEVICE_SHORT_NAME[devices[1]])}</small></span></button>
         ${
           equippedEquip
             ? `
@@ -1549,13 +1599,13 @@ export function renderS4SupplyScreen(params: {
                 class="v5-seg-btn is-pixel ${equippedEquip.replaceSlot === 0 ? 'is-active' : ''}"
                 data-v5-action="pick-device-replace-slot"
                 data-replace-slot="0"
-              >${renderDeviceSprite(devices[0], 'v5-s4-rep-dev-svg')}<span>替换#1 ${escapeHtml(DEVICE_SHORT_NAME[devices[0]])}</span></button>
+              >${renderDeviceSprite(devices[0], 'v5-s4-rep-dev-svg')}<span class="v5-s4-rep-copy"><strong>替换#1 ${escapeHtml(DEVICE_SHORT_NAME[devices[0]])}</strong><small>${renderDeviceEffectSummary(devices[0])}</small></span></button>
               <button
                 type="button"
                 class="v5-seg-btn is-pixel ${equippedEquip.replaceSlot === 1 ? 'is-active' : ''}"
                 data-v5-action="pick-device-replace-slot"
                 data-replace-slot="1"
-              >${renderDeviceSprite(devices[1], 'v5-s4-rep-dev-svg')}<span>替换#2 ${escapeHtml(DEVICE_SHORT_NAME[devices[1]])}</span></button>
+              >${renderDeviceSprite(devices[1], 'v5-s4-rep-dev-svg')}<span class="v5-s4-rep-copy"><strong>替换#2 ${escapeHtml(DEVICE_SHORT_NAME[devices[1]])}</strong><small>${renderDeviceEffectSummary(devices[1])}</small></span></button>
             `
             : ''
         }
@@ -1762,7 +1812,7 @@ export function renderS5VictoryScreen(params: {
                   const d = DEVICES[did];
                   const pTag = DEVICE_PIXEL_TAG[did];
                   const tagGlyph = pTag.route ? renderRoutePixelGlyphSvg(pTag.route) : renderMixerPixelIconSvg(skin);
-                  return `<div class="v5-s5-dev-slot is-pixel">${renderDeviceSprite(did, 'v5-s5-dev-svg')}<div><strong>${escapeHtml(d.name.replace(/（.*）/, ''))}</strong><span class="v5-s5-dev-tag">${tagGlyph}<span>${escapeHtml(pTag.text)}</span></span></div></div>`;
+                  return `<button type="button" class="v5-s5-dev-slot is-pixel is-btn" data-v5-action="open-device-detail" data-device-id="${escapeHtml(did)}" data-focus-key="s5v-dev-${i}">${renderDeviceSprite(did, 'v5-s5-dev-svg')}<span class="v5-s5-dev-copy"><span class="v5-s5-dev-head"><strong>${escapeHtml(d.name.replace(/（.*）/, ''))} ⓘ</strong><span class="v5-s5-dev-tag">${tagGlyph}<span>${escapeHtml(pTag.text)}</span></span></span><em class="v5-s5-dev-rule">${renderDeviceEffectSummary(did)}</em></span></button>`;
                 })
                 .join('')}
             </div>
@@ -1817,11 +1867,13 @@ export function renderS5DefeatScreen(params: {
   totalDmg: number;
   diagnosis: string;
   formation: readonly BattleCardId[];
+  devices?: readonly DeviceId[];
   canRollback: boolean;
   rollbackFloor: number | null;
   isEntering: boolean;
 }): string {
   const { skin, floor, bossId, maxHp, remainingHp, totalDmg, diagnosis, formation, canRollback, rollbackFloor, isEntering } = params;
+  const devices = params.devices || [];
   const boss = BOSSES[bossId];
   const remainPct = Math.max(4, Math.min(100, Math.round((remainingHp / Math.max(1, maxHp)) * 100)));
   const cleanDiagnosis = diagnosis.replace(/[❄️💧]/gu, '');
@@ -1882,10 +1934,10 @@ export function renderS5DefeatScreen(params: {
             </div>
             ${renderSegmentedPixelBarHtml(remainingHp / Math.max(1, maxHp), 12, skin, 'accent')}
             <div class="v5-s5d-dmg-summary">本场累计输出 ${totalDmg} 能量（仅差 ${remainPct}% 即可破局！）</div>
-            <div class="v5-s5d-kicker">✦ 关键节点定位（一看就懂怎么改阵）</div>
+            <div class="v5-s5d-kicker">✦ 本场战局复盘</div>
             <div class="v5-s5d-tip is-pixel is-red">${escapeHtml(cleanDiagnosis)}</div>
             <div class="v5-s5d-tip is-pixel is-cyan">✦ 破局建议 A（调阵）：点击下方阵型任意卡查效果，回到备播工坊调整触发顺序</div>
-            <div class="v5-s5d-tip is-pixel is-gold">✦ 破局建议 B（回退）：${canRollback ? `无损回到第 ${rollbackFloor} 层战后补给，重选本轮推荐回忆与外设` : '在当前层调整 6 槽站位，零惩罚立即再战'}</div>
+            <div class="v5-s5d-tip is-pixel is-gold">✦ 破局建议 B（回退）：${canRollback ? `回到第 ${rollbackFloor} 层 22:00 演播间，重新挑选当晚回忆与外设` : '在当前层调整 6 槽站位，零惩罚立即再战'}</div>
           </div>
 
           <div class="v5-s5-deck-box is-pixel is-defeat-grid">
@@ -1894,6 +1946,20 @@ export function renderS5DefeatScreen(params: {
               <span class="v5-rule-pill is-pixel is-rose">${disruptSlot ? `▲ #${disruptSlot} 后遇【${escapeHtml(boss.disruptionName || '')}】` : '▲ #1 首槽破冰检定'}</span>
             </div>
             <div class="v5-s5d-grid-3x2">${chipsHtml}</div>
+            ${
+              devices.length > 0
+                ? `
+                  <div class="v5-s5-dev-dual is-defeat">
+                    ${devices
+                      .map((did, i) => {
+                        const d = DEVICES[did];
+                        return `<button type="button" class="v5-s5-dev-slot is-pixel is-btn" data-v5-action="open-device-detail" data-device-id="${escapeHtml(did)}" data-focus-key="s5d-dev-${i}">${renderDeviceSprite(did, 'v5-s5-dev-svg')}<span class="v5-s5-dev-copy"><strong>${escapeHtml(d.name.replace(/（.*）/, ''))} ⓘ</strong><em class="v5-s5-dev-rule">${renderDeviceEffectSummary(did)}</em></span></button>`;
+                      })
+                      .join('')}
+                  </div>
+                `
+                : ''
+            }
           </div>
         </div>
 
@@ -1911,15 +1977,15 @@ export function renderS5DefeatScreen(params: {
               ? `
                 <button type="button" class="v5-s5d-rollback-btn is-pixel" data-v5-action="rollback-draft">
                   <strong>${renderRewindPixelIconSvg()}<span>回到 22:00 补给 · 重选回忆与外设</span></strong>
-                  <span>原子快照完整回退第 ${rollbackFloor} 层 · 同一组 3 选 1 推荐池零损重选</span>
+                  <span>回到第 ${rollbackFloor} 层战后演播间 · 重新搭配当晚来信与外设</span>
                 </button>
               `
               : ''
           }
 
           <div class="v5-s5d-foot-dual">
-            <button type="button" class="v5-s5-home-pill is-pixel" data-v5-action="open-settings">演播间设置与合规</button>
-            <button type="button" class="v5-s5-home-pill is-pixel" data-v5-action="go-home">返回首页 (S0)</button>
+            <button type="button" class="v5-s5-home-pill is-pixel" data-v5-action="open-settings">演播间设置</button>
+            <button type="button" class="v5-s5-home-pill is-pixel" data-v5-action="go-home">返回演播间首页</button>
           </div>
         </footer>
       </div>
@@ -1956,7 +2022,7 @@ export function renderS5CodexScreen(params: {
               f === 'all'
                 ? '<span>全部</span>'
                 : f === 'high'
-                  ? '<span>高罕 ★</span>'
+                  ? '<span>珍藏 ★</span>'
                   : `${renderRoutePixelGlyphSvg(f)}<span>${escapeHtml(ARCH_BADGE_MICRO[f])}</span>`;
             return `<button type="button" class="v5-filter-pill is-pixel ${codexFilter === f ? 'is-active' : ''}" data-v5-action="codex-filter" data-filter="${f}"><span class="v5-filter-pill-inner is-pixel">${labelHtml}</span></button>`;
           })
@@ -1982,7 +2048,7 @@ export function renderS5CodexScreen(params: {
                 <div class="v5-tcg-inner">
                   <div class="v5-codex-card-top">
                     <span class="v5-codex-card-top-tag">${seen ? `${renderRoutePixelGlyphSvg(c.archetype)}<span>${escapeHtml(meta.shortLabel)}</span>` : `${renderLockPixelIconSvg()}<span>待解锁</span>`}</span>
-                    ${seen ? renderPixelDmgCrestHtml(String(c.baseDmg), c.archetype, false) : `<span class="v5-codex-lock-pool ${c.rarity === 'high' ? 'is-high' : ''}">${c.rarity === 'high' ? '高罕★' : '随机池'}</span>`}
+                    ${seen ? renderPixelDmgCrestHtml(String(c.baseDmg), c.archetype, false) : `<span class="v5-codex-lock-pool ${c.rarity === 'high' ? 'is-high' : ''}">${c.rarity === 'high' ? '珍藏★' : '随机池'}</span>`}
                   </div>
                   <div class="v5-codex-art-wrap is-pixel">
                     ${
@@ -2007,7 +2073,7 @@ export function renderS5CodexScreen(params: {
 
       <div class="v5-codex-pager-box is-pixel">
         <div class="v5-codex-pager-info is-pixel" data-v5-codex-page="第 ${safePage + 1} / ${totalPages} 页 · 共 ${filteredCards.length} 张">
-          ${renderCardDeckPixelIconSvg(skin)}<span>全量随机池图鉴浏览（第 ${safePage + 1} / ${totalPages} 页 · 共 ${filteredCards.length} 张）</span>
+          ${renderCardDeckPixelIconSvg(skin)}<span>演播间回忆档案（第 ${safePage + 1} / ${totalPages} 页 · 共 ${filteredCards.length} 张）</span>
         </div>
         <div class="v5-codex-pager-row">
           <button type="button" class="v5-pill-btn is-pixel" data-v5-action="codex-prev" ${safePage <= 0 ? 'disabled' : ''}><span class="v5-pill-btn-inner is-pixel">${renderBackArrowPixelIconSvg(skin)}<span>上一页</span></span></button>
@@ -2025,13 +2091,19 @@ export function renderS5CodexScreen(params: {
             const pTag = DEVICE_PIXEL_TAG[did];
             const tagGlyph = pTag.route ? renderRoutePixelGlyphSvg(pTag.route) : renderMixerPixelIconSvg(skin);
             return `
-              <div class="v5-codex-list-card is-pixel">
-                <div class="v5-codex-icon-frame is-pixel">${renderDeviceSprite(did, 'v5-codex-dev-svg')}</div>
-                <div class="v5-codex-list-copy">
-                  <strong class="v5-codex-dev-title"><span>${escapeHtml(d.name)}</span><span class="v5-codex-dev-badge is-pixel">${tagGlyph}<span>${escapeHtml(pTag.text)}</span></span></strong>
+              <button
+                type="button"
+                class="v5-codex-list-card is-pixel is-btn"
+                data-v5-action="open-device-detail"
+                data-device-id="${escapeHtml(did)}"
+                data-focus-key="codex-dev-${escapeHtml(did)}"
+              >
+                <span class="v5-codex-icon-frame is-pixel">${renderDeviceSprite(did, 'v5-codex-dev-svg')}</span>
+                <span class="v5-codex-list-copy">
+                  <strong class="v5-codex-dev-title"><span>${escapeHtml(d.name)}</span><span class="v5-codex-dev-badge is-pixel">${tagGlyph}<span>${escapeHtml(pTag.text)} ⓘ</span></span></strong>
                   <span>${escapeHtml(d.ruleText)}</span>
-                </div>
-              </div>
+                </span>
+              </button>
             `;
           })
           .join('')}
@@ -2062,13 +2134,13 @@ export function renderS5CodexScreen(params: {
     <div class="v5-screen-layer v5-s5c-screen is-pixel is-${skin} ${isEntering ? 'is-entering' : ''}" data-v5-screen="s5_codex">
       <header class="v5-topbar v5-s5c-topbar">
         <button type="button" class="v5-pill-btn is-pixel" data-v5-action="go-home"><span class="v5-pill-btn-inner is-pixel">${renderBackArrowPixelIconSvg(skin)}<span>返回</span></span></button>
-        <div class="v5-s5c-title">全量随机回忆图鉴</div>
+        <div class="v5-s5c-title">故事与演播间图鉴</div>
         <button type="button" class="v5-pill-btn is-pixel is-time" data-v5-action="open-settings" data-focus-key="codex-settings" aria-label="设置与22:00演播间"><span class="v5-pill-btn-inner is-pixel"><span>22:00</span>${renderMixerPixelIconSvg(skin)}</span></button>
       </header>
 
       <div class="v5-codex-hero-card is-pixel is-${skin}">
         <div class="v5-codex-hero-top">
-          <span class="v5-rule-pill is-pixel">两年直播全量随机卡池</span>
+          <span class="v5-rule-pill is-pixel">22:00 直播间回忆全集</span>
           <strong class="v5-codex-count">${encounteredSet.size} / ${allCardsCount}</strong>
         </div>
         <div class="v5-codex-hero-sub">实战已邂逅 ${encounteredSet.size} 张随机回忆卡（图鉴度 ${pct}%）</div>
@@ -2083,7 +2155,7 @@ export function renderS5CodexScreen(params: {
       </div>
 
       ${bodyHtml}
-      <div class="v5-bottom-hint">全部卡面原话源自两年公开直播并遵循 O6 溯源 · 支持 B 站空降核对</div>
+      <div class="v5-bottom-hint">全部故事原话均摘自公开直播录播 · 支持前往 B 站原片核对</div>
     </div>
   `;
 }
@@ -2092,10 +2164,10 @@ export function renderSettingsDrawer(profile: V5ProfileState): string {
   const { settings } = profile;
   const fbLabel =
     settings.flashbackMode === 'highlight'
-      ? '高光闪回 (0–3)'
+      ? '标准高光'
       : settings.flashbackMode === 'compact'
-        ? '精简高罕'
-        : '关闭闪回';
+        ? '仅珍藏时刻'
+        : '已关闭';
   const nextFbMode =
     settings.flashbackMode === 'highlight' ? 'compact' : settings.flashbackMode === 'compact' ? 'off' : 'highlight';
 
@@ -2103,12 +2175,12 @@ export function renderSettingsDrawer(profile: V5ProfileState): string {
     <div class="battle-sheet-backdrop" data-v5-action="close-modal-backdrop">
       <div class="battle-sheet v5-settings-sheet is-pixel is-${settings.skin}" role="dialog" aria-modal="true" data-v5-settings-sheet="true">
         <div class="battle-sheet-header">
-          <div class="battle-sheet-title">${renderMixerPixelIconSvg(settings.skin)}<span>演播间设置与合规说明</span></div>
+          <div class="battle-sheet-title">${renderMixerPixelIconSvg(settings.skin)}<span>演播间设置与作品说明</span></div>
           <button type="button" class="v5-orb-btn is-pixel" data-v5-action="close-modal" aria-label="关闭设置"><span class="v5-orb-inner">${renderClosePixelIconSvg(settings.skin)}</span></button>
         </div>
 
         <div class="v5-set-card is-pixel">
-          <span class="v5-set-kicker">${renderPalettePixelIconSvg()}<span>演播间主播皮肤（麦克风统一样式不变）</span></span>
+          <span class="v5-set-kicker">${renderPalettePixelIconSvg()}<span>演播间服装主题</span></span>
           <div class="v5-set-skin-grid">
             <button
               type="button"
@@ -2117,8 +2189,8 @@ export function renderSettingsDrawer(profile: V5ProfileState): string {
               data-v5-skin-val="library"
               aria-pressed="${settings.skin === 'library' ? 'true' : 'false'}"
             >
-              <strong>${renderBookSkinPixelIconSvg()}<span>Library 经典${settings.skin === 'library' ? ' ✓' : ''}</span></strong>
-              <img class="v5-pixel-svg v5-set-portrait" src="${escapeHtml(getJoiSpriteUrl('library', 'bust_idle'))}" alt="Library 经典" decoding="async" draggable="false" />
+              <strong>${renderBookSkinPixelIconSvg()}<span>Library 深夜书房${settings.skin === 'library' ? ' ✓' : ''}</span></strong>
+              <img class="v5-pixel-svg v5-set-portrait" src="${escapeHtml(getJoiSpriteUrl('library', 'bust_idle'))}" alt="Library 深夜书房" decoding="async" draggable="false" />
             </button>
             <button
               type="button"
@@ -2127,31 +2199,31 @@ export function renderSettingsDrawer(profile: V5ProfileState): string {
               data-v5-skin-val="flowers"
               aria-pressed="${settings.skin === 'flowers' ? 'true' : 'false'}"
             >
-              <strong>${renderSakuraSkinPixelIconSvg()}<span>Flowers V7${settings.skin === 'flowers' ? ' ✓' : ''}</span></strong>
-              <img class="v5-pixel-svg v5-set-portrait" src="${escapeHtml(getJoiSpriteUrl('flowers', 'bust_idle'))}" alt="Flowers V7" decoding="async" draggable="false" />
+              <strong>${renderSakuraSkinPixelIconSvg()}<span>Flowers 花坊阁楼${settings.skin === 'flowers' ? ' ✓' : ''}</span></strong>
+              <img class="v5-pixel-svg v5-set-portrait" src="${escapeHtml(getJoiSpriteUrl('flowers', 'bust_idle'))}" alt="Flowers 花坊阁楼" decoding="async" draggable="false" />
             </button>
           </div>
         </div>
 
         <div class="v5-set-card is-pixel">
-          <span class="v5-set-kicker">${renderRoutePixelGlyphSvg('amp')}<span>画面帧率与演出控制</span></span>
+          <span class="v5-set-kicker">${renderRoutePixelGlyphSvg('amp')}<span>画面与演出偏好</span></span>
           <div class="v5-set-toggle-row">
             <div>
-              <strong>120fps 高帧镜头与弹道演出</strong>
-              <span>像素待机保持复古 4–6fps，镜头与 UI 丝滑 120fps</span>
+              <strong>高帧率流畅动画</strong>
+              <span>优先使用高刷新率镜头转场与战斗特效演出</span>
             </div>
             <button
               type="button"
               class="v5-switch-btn is-pixel ${settings.highRefresh ? 'is-on' : ''}"
               data-v5-action="toggle-high-refresh"
               aria-pressed="${settings.highRefresh ? 'true' : 'false'}"
-              aria-label="切换120fps高帧优先"
+              aria-label="切换高帧率流畅动画"
             ><span class="v5-switch-track is-pixel"><span class="v5-switch-thumb is-pixel"></span></span></button>
           </div>
           <div class="v5-set-toggle-row">
             <div>
-              <strong>条件式 22:00 回忆闪回 Cut-in · ${fbLabel}</strong>
-              <span>仅高罕/强化/≥80伤/关键逆转触发，常规卡清爽快攻</span>
+              <strong>22:00 直播回忆闪回 · ${fbLabel}</strong>
+              <span>在关键破局、强化爆发与珍藏回忆发动时浮现直播间片段</span>
             </div>
             <button
               type="button"
@@ -2159,12 +2231,12 @@ export function renderSettingsDrawer(profile: V5ProfileState): string {
               data-v5-action="set-flashback-mode"
               data-mode="${nextFbMode}"
               aria-pressed="${settings.flashbackMode !== 'off' ? 'true' : 'false'}"
-              aria-label="切换条件式闪回模式"
+              aria-label="切换回忆闪回模式"
             ><span class="v5-switch-track is-pixel"><span class="v5-switch-thumb is-pixel"></span></span></button>
           </div>
           <div class="v5-set-toggle-row">
             <div>
-              <strong>减弱动态效果 (Reduced Motion)</strong>
+              <strong>减弱动态效果</strong>
               <span>关闭震屏与斜切快闪，适配晕动症与省电模式</span>
             </div>
             <button
@@ -2190,24 +2262,20 @@ export function renderSettingsDrawer(profile: V5ProfileState): string {
         </div>
 
         <div class="v5-set-card is-pixel is-compliance">
-          <span class="v5-set-kicker is-cyan">${renderPixelBottleShieldPipSvg()}<span>非官方免费同人声明与合规门禁</span></span>
+          <span class="v5-set-kicker is-cyan">${renderPixelBottleShieldPipSvg()}<span>非官方免费同人作品说明</span></span>
           <div class="v5-compliance-list">
             <div>• 本作系轴伊 Joi 非官方免费二创游戏，不涉及商业盈利</div>
-            <div>• 严格执行 O1–O6 规范：全部原话逐字溯源至官方公开录播</div>
-            <div>• 411 隐私门禁：零大航海昵称露出，${escapeHtml(BATTLE_DISCLAIMER_NOTE)}</div>
-            <div>• 进度与全量图鉴仅保存于本机浏览器，零服务器隐私上传</div>
+            <div>• 全部故事原话均摘自官方公开直播录播，支持前往 B 站原片核对</div>
+            <div>• 已隐去观众个人昵称；${escapeHtml(BATTLE_DISCLAIMER_NOTE)}</div>
+            <div>• 进度与全量图鉴仅保存于本机浏览器，不上传任何个人数据</div>
           </div>
           <div class="v5-set-dual-actions">
             <button type="button" class="v5-set-action-btn is-pixel" data-v5-action="toggle-mute">${renderSpeakerPixelIconSvg(!settings.muted)}<span>${settings.muted ? '恢复音频播放' : '静音 / 保留视觉'}</span></button>
             <button type="button" class="v5-set-action-btn is-pixel is-danger" data-v5-action="reset-profile">${renderTrashPixelIconSvg()}<span>重置本地存档</span></button>
           </div>
-          <div class="v5-set-legacy-links">
-            <a class="battle-jump-link is-mini is-pixel" href="/toy-v40">v4.0 原型对照</a>
-            <a class="battle-jump-link is-mini is-pixel" href="/legacy">v3.0 历史原型</a>
-          </div>
           <div class="v5-set-brand-foot">
-            <strong>JOI SIMULATOR · V5.0 FORMAL EDITION</strong>
-            <span>从虚拟主播中获取面对现实生活的能量</span>
+            <strong>轴伊模拟器 · JOI SIMULATOR</strong>
+            <span>每晚 22:00 · 直播间回忆充电企划</span>
           </div>
         </div>
       </div>
@@ -2225,11 +2293,11 @@ export function renderHowtoModal(skin: CardSkin = 'library'): string {
         </div>
         <div class="battle-sheet-block is-pixel">
           <span class="battle-sheet-kicker">1. 深夜直播充能 ⇄ 白天迎战现实困难</span>
-          <div>在 22:00 演播间选定 6 张故事回忆与最多 2 件外设后出发；战斗由轴芯独自在现实场景迎战首领，仅在高光/高罕/★+8/破甲/反震时刻触发 0–3 次 22:00 回忆闪回。</div>
+          <div>在 22:00 演播间选定 6 张故事回忆与最多 2 件外设后出发；战斗由轴芯独自在现实场景迎战首领，关键爆发与珍藏时刻将浮现 22:00 直播间回忆闪回。</div>
         </div>
         <div class="battle-sheet-block is-pixel">
           <span class="battle-sheet-kicker">2. 自由换位与战后两步补给</span>
-          <div>在工坊可通过拖拽或键盘方向键调整 1→6 号位顺序，轻点卡牌仅查看原话详情与 B 站空降核对；战败可零惩罚调序重战，或原子回滚至上一层战后重挑补给。</div>
+          <div>在工坊可通过拖拽或方向键调整 1→6 号位顺序，轻点卡牌查看原话出处与 B 站跳转核对；战败可零惩罚调序重战，或回到上一晚演播间重挑补给与外设。</div>
         </div>
       </div>
     </div>
@@ -2277,7 +2345,7 @@ export function renderCardDetailDrawer(params: {
                 <div class="battle-sheet-title">${escapeHtml(card.fullTitle)}</div>
               </div>
               <div class="v5-detail-sub-row">
-                基础输出 ${effDmg}${params.upgradeCount > 0 ? ` (+${params.upgradeCount * UPGRADE_DELTA})` : ''} · 定位：${escapeHtml(card.roleLabel)} · 绑定皮肤：${card.skin === 'flowers' ? 'Flowers V7' : 'Library 经典'}
+                基础输出 ${effDmg}${params.upgradeCount > 0 ? ` (+${params.upgradeCount * UPGRADE_DELTA})` : ''} · 定位：${escapeHtml(card.roleLabel)} · 主题：${card.skin === 'flowers' ? 'Flowers 花坊阁楼' : 'Library 深夜书房'}
               </div>
             </div>
             <button type="button" class="v5-orb-btn is-pixel" data-v5-action="close-modal" aria-label="关闭详情"><span class="v5-orb-inner">${renderClosePixelIconSvg(skin)}</span></button>
@@ -2304,7 +2372,7 @@ export function renderCardDetailDrawer(params: {
           </div>
 
           <div class="battle-sheet-block is-pixel is-danmaku">
-            <span class="battle-sheet-kicker is-cyan">${renderRoutePixelGlyphSvg('barrage')}<span>直播间近窗弹幕来源</span></span>
+            <span class="battle-sheet-kicker is-cyan">${renderRoutePixelGlyphSvg('barrage')}<span>直播间近窗弹幕</span></span>
             ${card.danmaku
               .map((dm) => `<div>弹幕：「${escapeHtml(dm.text)}」 <span class="v5-dm-ts">(${escapeHtml(dm.timestampHms)})</span></div>`)
               .join('')}
@@ -2315,76 +2383,97 @@ export function renderCardDetailDrawer(params: {
             <div>${escapeHtml(card.effectDetail)}</div>
           </div>
 
-          <div class="battle-cta-row is-dual is-pixel">
-            <button
-              type="button"
-              class="v5-cta-secondary is-pixel"
-              data-v5-action="open-error-report"
-              data-card-id="${escapeHtml(card.id)}"
-            >${renderWarnPixelIconSvg()}<span>一键原话报错</span></button>
-            ${
-              params.allowSwapSelect
-                ? `<button type="button" class="v5-cta-primary is-pixel" data-v5-action="arm-swap-from-detail" data-card-id="${escapeHtml(card.id)}">设为待换入卡（点槽替换）</button>`
-                : `<button type="button" class="v5-cta-primary is-pixel" data-v5-action="close-modal">返回</button>`
-            }
-          </div>
+          ${
+            params.allowSwapSelect
+              ? `
+                <div class="battle-cta-row is-dual is-pixel">
+                  <button type="button" class="v5-cta-secondary is-pixel" data-v5-action="close-modal">返回</button>
+                  <button type="button" class="v5-cta-primary is-pixel" data-v5-action="arm-swap-from-detail" data-card-id="${escapeHtml(card.id)}">设为待换入卡（点槽替换）</button>
+                </div>
+              `
+              : `<button type="button" class="v5-cta-primary is-pixel" data-v5-action="close-modal">返回</button>`
+          }
         </div>
       </div>
     </div>
   `;
 }
 
-export function renderErrorReportDrawer(params: {
-  cardId: BattleCardId;
-  errorNote: string;
-  copyState: 'idle' | 'copied' | 'failed';
+export function renderDeviceDetailModal(params: {
+  deviceId: DeviceId;
+  equippedDevices?: readonly DeviceId[];
   skin?: CardSkin;
 }): string {
-  const card = BATTLE_CARD_BY_ID[params.cardId];
-  if (!card) return '';
+  const dev = DEVICES[params.deviceId];
+  if (!dev) return '';
   const skin: CardSkin = params.skin || 'library';
-  const payload = buildQuoteErrorReport({
-    quote: card,
-    packVersion: BATTLE_PACK_VERSION,
-    displayedText: card.verbatim_quote,
-    userNote: params.errorNote,
-  });
+  const equippedDevices = params.equippedDevices || [];
+  const tag = DEVICE_PIXEL_TAG[params.deviceId];
+  const tagGlyph = tag.route ? renderRoutePixelGlyphSvg(tag.route) : renderMixerPixelIconSvg(skin);
+  const slotNum = equippedDevices.indexOf(params.deviceId);
 
   return `
     <div class="battle-sheet-backdrop" data-v5-action="close-modal-backdrop">
-      <div class="battle-sheet v5-error-sheet is-pixel is-${skin}" role="dialog" aria-modal="true" data-battle-error-sheet="true">
+      <div class="battle-sheet v5-device-sheet is-pixel is-${skin}" role="dialog" aria-modal="true" data-v5-device-sheet="true">
         <div class="battle-sheet-header">
-          <div class="battle-sheet-title">${renderWarnPixelIconSvg()}<span>结构化原话报错单</span></div>
-          <button type="button" class="v5-orb-btn is-pixel" data-v5-action="close-modal" aria-label="关闭报错单"><span class="v5-orb-inner">${renderClosePixelIconSvg(skin)}</span></button>
+          <div class="v5-device-modal-head">
+            <div class="v5-device-modal-icon is-pixel">${renderDeviceSprite(params.deviceId, 'v5-device-modal-svg')}</div>
+            <div class="v5-detail-head-meta">
+              <div class="v5-detail-title-row">
+                <div class="battle-sheet-title">${escapeHtml(dev.name)}</div>
+              </div>
+              <div class="v5-device-modal-badges">
+                <span class="v5-codex-dev-badge is-pixel">${tagGlyph}<span>${escapeHtml(tag.text)}</span></span>
+                ${slotNum >= 0 ? `<span class="v5-gold-pill is-pixel">✓ 已装备于外设槽 #${slotNum + 1}</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <button type="button" class="v5-orb-btn is-pixel" data-v5-action="close-modal" aria-label="关闭外设详情"><span class="v5-orb-inner">${renderClosePixelIconSvg(skin)}</span></button>
         </div>
-        <div style="font-size:11px;color:#cbd5e1;">${escapeHtml(BATTLE_DISCLAIMER_NOTE)}</div>
-        <label style="font-size:12px;color:#cbd5e1;">
-          补充说明（可选）
-          <textarea
-            id="battle-error-note"
-            class="battle-error-textarea is-pixel"
-            rows="2"
-            placeholder="例如：时间点偏差或断句建议..."
-          >${escapeHtml(params.errorNote)}</textarea>
-        </label>
-        <pre class="battle-pre-json is-pixel">${escapeHtml(JSON.stringify(payload, null, 2))}</pre>
+
+        <div class="battle-sheet-block is-pixel is-effect">
+          <span class="battle-sheet-kicker">${renderMixerPixelIconSvg(skin)}<span>具体战斗效果</span></span>
+          <div class="v5-device-rule-full">${escapeHtml(dev.ruleText)}</div>
+        </div>
+
+        <div class="battle-sheet-block is-pixel is-danmaku">
+          <span class="battle-sheet-kicker is-cyan">${renderPixelBottleShieldPipSvg()}<span>排阵与流派配合提示</span></span>
+          <div>${escapeHtml(DEVICE_SYNERGY_TIP[params.deviceId])}</div>
+        </div>
+
         ${
-          params.copyState === 'failed'
-            ? `<div class="battle-copy-fallback-note is-pixel" role="alert">${renderWarnPixelIconSvg()}<span>浏览器限制剪贴板访问，已自动全选上方文本，请手动复制。</span></div>`
+          equippedDevices.length > 0
+            ? `
+              <div class="battle-sheet-block is-pixel is-equipped-compare">
+                <span class="battle-sheet-kicker">✦ 当前已装备外设（${equippedDevices.length} / 2）</span>
+                <div class="v5-device-compare-list">
+                  ${equippedDevices
+                    .map((eqId, idx) => {
+                      const eq = DEVICES[eqId];
+                      return `
+                        <div class="v5-device-compare-row is-pixel ${eqId === params.deviceId ? 'is-same' : ''}">
+                          ${renderDeviceSprite(eqId, 'v5-device-compare-svg')}
+                          <div class="v5-device-compare-copy">
+                            <strong>槽位 #${idx + 1} · ${escapeHtml(eq.name.replace(/（.*）/, ''))}${eqId === params.deviceId ? '（当前查看）' : ''}</strong>
+                            <span>${escapeHtml(eq.ruleText)}</span>
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join('')}
+                </div>
+              </div>
+            `
             : ''
         }
-        <div class="battle-cta-row is-dual is-pixel">
-          <button type="button" class="v5-cta-secondary is-pixel" data-v5-action="copy-error-report">
-            ${
-              params.copyState === 'copied'
-                ? `${renderCheckPixelIconSvg()}<span>已复制</span>`
-                : params.copyState === 'failed'
-                  ? `${renderWarnPixelIconSvg()}<span>复制失败（重试）</span>`
-                  : `${renderClipboardPixelIconSvg(skin)}<span>复制报错单</span>`
-            }
-          </button>
-          <button type="button" class="v5-cta-primary is-pixel" data-v5-action="close-modal">完成返回</button>
-        </div>
+
+        <button type="button" class="v5-px-single-cta-btn" data-v5-action="close-modal">
+          ${renderPixelArcadeSingleCtaSvg(skin)}
+          <span class="v5-cta-copy-center">
+            <strong>知道了 · 返回</strong>
+            <span>CONFIRM DEVICE</span>
+          </span>
+        </button>
       </div>
     </div>
   `;
@@ -2394,7 +2483,8 @@ export function renderBossIntelModal(
   bossId: BossId,
   floor: number,
   formation?: readonly BattleCardId[],
-  skin: CardSkin = 'library'
+  skin: CardSkin = 'library',
+  devices: readonly DeviceId[] = []
 ): string {
   const boss = BOSSES[bossId];
   const cfg = getFloorBossConfig(floor, bossId);
@@ -2428,13 +2518,38 @@ export function renderBossIntelModal(
 
         <div class="v5-boss-warn-box is-pixel">
           <strong>▲ 专属机制：${escapeHtml(boss.passiveTitle)}</strong>
-          <div>${escapeHtml(boss.passiveRule)}</div>
+          <div>${escapeHtml(boss.passiveRule.replace(/[❄️💧]/gu, ''))}</div>
         </div>
 
         <div class="v5-boss-counter-box is-pixel ${counterOk ? 'is-ok' : 'is-warn'}">
           <strong>${counterOk ? '✓ 当前排阵已具备克制手段' : '⚠ 当前排阵尚缺针对组件'}</strong>
-          <div>${escapeHtml(boss.prepHint)}</div>
+          <div>${escapeHtml(boss.prepHint.replace(/[❄️💧]/gu, ''))}</div>
         </div>
+
+        ${
+          devices.length > 0
+            ? `
+              <div class="battle-sheet-block is-pixel is-equipped-compare">
+                <span class="battle-sheet-kicker">✦ 本场已携演播台外设</span>
+                <div class="v5-device-compare-list">
+                  ${devices
+                    .map(
+                      (did, idx) => `
+                        <div class="v5-device-compare-row is-pixel">
+                          ${renderDeviceSprite(did, 'v5-device-compare-svg')}
+                          <div class="v5-device-compare-copy">
+                            <strong>外设 #${idx + 1} · ${escapeHtml(DEVICES[did].name.replace(/（.*）/, ''))}</strong>
+                            <span>${escapeHtml(DEVICES[did].ruleText)}</span>
+                          </div>
+                        </div>
+                      `
+                    )
+                    .join('')}
+                </div>
+              </div>
+            `
+            : ''
+        }
 
         <button type="button" class="v5-px-single-cta-btn" data-v5-action="close-modal">
           ${renderPixelArcadeSingleCtaSvg(skin)}

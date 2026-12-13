@@ -3,7 +3,7 @@
   "version": "0.5.0",
   "private": true,
   "type": "module",
-  "description": "《轴伊模拟器》（JOI SIMULATOR）— 虚拟主播轴伊 Joi 非官方免费同人全屏 120fps 纯 SVG 深夜演播间×现实爬塔游戏（主入口 / 与 /toy + 归档 /toy-v40 + 只读 /legacy）",
+  "description": "《轴伊模拟器》（JOI SIMULATOR）— 虚拟主播轴伊 Joi 非官方免费同人 22:00 深夜演播间 × 现实随机爬塔游戏",
   "scripts": {
     "dev": "vite --config web/vite.config.ts",
     "build": "vite build --config web/vite.config.ts && node scripts/check_public_hygiene.mjs --target web/dist",

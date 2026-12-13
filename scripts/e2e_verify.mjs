@@ -811,7 +811,7 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     fs.mkdirSync(captureDir, { recursive: true });
   }
 
-  // §1.3 Zero-tolerance forbidden visible DOM strings
+  // §1.3 Zero-tolerance forbidden visible DOM strings (including internal product/governance jargon)
   const forbiddenTerms = [
     '两年录播进度',
     '86 场',
@@ -842,6 +842,41 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     '必触发',
     '/home/',
     '/Users/',
+    '(S0)',
+    'S2 预览',
+    'S4 SUPPLY',
+    'O1–O6',
+    'O6 溯源',
+    '411 隐私门禁',
+    '隐私门禁',
+    '合规门禁',
+    '设置与合规',
+    'V5.0 FORMAL EDITION',
+    'Flowers V7',
+    '4–6fps',
+    '120fps',
+    '120FPS',
+    '高光闪回 (0–3)',
+    'Cut-in',
+    '常规卡 · 清爽快攻',
+    '原子快照',
+    '原子回滚',
+    '因果预览',
+    'Tab+Enter',
+    '无障碍选槽',
+    '结构化原话报错单',
+    '一键原话报错',
+    '麦克风统一样式不变',
+    '从虚拟主播中获取面对现实生活的能量',
+    'v4.0 原型对照',
+    'v3.0 历史原型',
+    'TCG 精致检视',
+    '主修保底',
+    '一看就懂怎么改阵',
+    '剩余额度',
+    '0–3 次',
+    '闪回资格',
+    '减少 k 层',
   ];
 
   // V-GATE-2: Static pure-SVG & bundle audit
@@ -870,10 +905,15 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
   const distSvgs = distAssets.filter((f) => f.endsWith('.svg'));
   const distJsFiles = distAssets.filter((f) => f.endsWith('.js'));
   assert.ok(distSvgs.length >= 200, `V-GATE-2: expected bundled SVGs in web/dist/assets, got ${distSvgs.length}`);
-  assert.ok(distJsFiles.length >= 4, `V-GATE-2: expected >=4 route-split JS chunks, got ${JSON.stringify(distJsFiles)}`);
+  assert.ok(distJsFiles.length >= 2, `V-GATE-2: expected bundled JS chunks in web/dist/assets, got ${JSON.stringify(distJsFiles)}`);
+  assert.equal(
+    distJsFiles.some((f) => /legacyApp|toyApp/i.test(f)),
+    false,
+    `V-GATE-2: legacyApp/toyApp prototype bundles must NOT exist in production dist: ${JSON.stringify(distJsFiles)}`
+  );
 
-  // Route-split & landing check (`/` -> `/toy` without loading `legacyApp` or `toyApp`)
-  {
+  // Route normalization & prototype isolation check (`/` stays `/` and `/toy`, `/toy-v40*`, `/legacy*` normalize back to `/`)
+  for (const probePath of ['/', '/toy', '/toy-v40', '/toy-v40/b', '/legacy', '/#/legacy']) {
     const loadedJs = [];
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
@@ -881,12 +921,16 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     page.on('response', (res) => {
       if (res.url().endsWith('.js')) loadedJs.push(new URL(res.url()).pathname);
     });
-    await page.goto(baseUrl, { waitUntil: 'networkidle' });
-    assert.ok(new URL(page.url()).pathname.startsWith('/toy'), `Expected / to resolve to /toy, got ${page.url()}`);
+    await page.goto(`${baseUrl}${probePath}`, { waitUntil: 'networkidle' });
+    const parsedUrl = new URL(page.url());
+    assert.equal(parsedUrl.pathname, '/', `Expected ${probePath} to normalize to '/', got ${page.url()}`);
+    assert.equal(parsedUrl.hash, '', `Expected ${probePath} hash cleared, got ${page.url()}`);
+    assert.equal(await page.locator('[data-v5-screen="s0"]').count(), 1, `Expected ${probePath} to mount formal S0 screen`);
+    assert.equal(await page.locator('.toy-shell, .phone-shell').count(), 0, `Legacy/toy shell leaked on ${probePath}`);
     assert.equal(
       loadedJs.some((p) => /legacyApp|toyApp/i.test(p)),
       false,
-      `Expected /toy not to load legacyApp/toyApp chunks, loaded: ${JSON.stringify(loadedJs)}`
+      `Prototype JS loaded on ${probePath}: ${JSON.stringify(loadedJs)}`
     );
     await ctx.close();
   }
@@ -1141,7 +1185,7 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     await page.evaluate((p) => {
       window.localStorage.setItem('joi_simulator_v5_profile_v1', JSON.stringify(p));
     }, profilePatch);
-    await page.goto(`${baseUrl}/toy`, { waitUntil: 'networkidle' });
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
   };
 
   const measurePerfWindow = async (
@@ -1240,7 +1284,7 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     attachNetworkAndErrorWatchers(page, watcherState);
     const labelBase = `${vp.name}:v5`;
 
-    await page.goto(`${baseUrl}/toy`, { waitUntil: 'networkidle' });
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-v5-screen="s0"]');
 
     // 01_s0_library
@@ -1712,6 +1756,11 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     assert.equal(s5VicAudit.nonPixelRadius.length, 0, `${labelBase}: S5 Victory elements non-0px borderRadius: ${JSON.stringify(s5VicAudit.nonPixelRadius)}`);
     await assertV5Clean(page, vp, `${labelBase}:15_s5_victory`);
     await assertActionDockSpatialBalance(page, 's5_victory', `${labelBase}:15_s5_victory`);
+    await page.click('[data-focus-key="s5v-dev-0"]');
+    await page.waitForSelector('[data-v5-device-sheet="true"]');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-focus-key') || ''), 's5v-dev-0');
+    await page.evaluate(() => document.activeElement?.blur?.());
     await captureState(page, vp, '15_s5_victory');
 
     // V-GATE-4 Scenario 3: >3 qualifying triggers capped at 3 + L1/L2 VFX check on Boss 2 (09_s3_boss2_3am, 676 dmg WIN)
@@ -1803,7 +1852,19 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
         upgrades: { story_10: 1, story_07: 1, story_09: 1 },
       }),
     });
+    // Check S2 lobby equipped device rule display & detail modal
     await page.click('[data-v5-action="resume-run"]');
+    await page.waitForSelector('[data-v5-screen="s2_lobby"]');
+    await assertV5Clean(page, vp, `${labelBase}:s2_lobby_with_devices`);
+    const s2DevRuleVisible = await page.evaluate(() => {
+      const chips = Array.from(document.querySelectorAll('.v5-s2-dev-chip.is-filled.is-btn small'));
+      return chips.length === 2 && chips.every((c) => (c.textContent || '').trim().length >= 6);
+    });
+    assert.ok(s2DevRuleVisible, `${labelBase}: S2 lobby equipped device chips must display effect rules`);
+    await page.click('[data-focus-key="s2-dev-0"]');
+    await page.waitForSelector('[data-v5-device-sheet="true"]');
+    await assertV5Clean(page, vp, `${labelBase}:s2_device_detail_modal`);
+    await page.keyboard.press('Escape');
     await page.click('[data-v5-action="start-battle"]');
     await page.waitForSelector('[data-v5-boss-arena="boss_3"]');
     assert.ok(
@@ -1900,9 +1961,14 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
       await captureState(page, vp, '12c_s4_staged_swap');
     }
 
-    // 14_s4_detail_o6
+    // 14_s4_detail_o6 (verify NO raw JSON error report button, only Bilibili jump & AI disclaimer)
     await page.click(`[data-focus-key="s4-info-${firstOfferId}"]`);
     await page.waitForSelector('[data-battle-detail-sheet="true"]');
+    assert.equal(
+      await page.locator('[data-v5-action="open-error-report"]').count(),
+      0,
+      `${labelBase}: formal release must not expose raw JSON error report button`
+    );
     const detailText = await page.textContent('[data-battle-detail-sheet="true"]');
     assert.ok(detailText && detailText.includes('*筛选由AI完成，可能存在不准确的情况'), `${labelBase}: O6 AI disclaimer missing`);
     assert.ok((await page.locator('[data-battle-detail-sheet="true"] a[href^="https://www.bilibili.com/video/"]').count()) === 1, `${labelBase}: Bilibili link missing`);
@@ -1928,32 +1994,54 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     assert.ok(o6PixelAudit.thumbHeight >= 48, `${labelBase}: O6 card art thumb squished (${o6PixelAudit.thumbHeight}px)`);
     await assertV5Clean(page, vp, `${labelBase}:14_s4_detail_o6`);
     await captureState(page, vp, '14_s4_detail_o6');
+    await page.keyboard.press('Escape');
 
-    await page.click('[data-v5-action="open-error-report"]');
-    await page.waitForSelector('[data-battle-error-sheet="true"]');
-    const errEmojis = await page.evaluate(
-      (emojis) => emojis.filter((e) => (document.querySelector('[data-battle-error-sheet="true"]')?.textContent || '').includes(e)),
-      s4BannedEmojis
-    );
-    assert.equal(errEmojis.length, 0, `${labelBase}: error sheet contains unpixelized emojis: ${JSON.stringify(errEmojis)}`);
-    if (vp.width === 390) {
-      await assertV5Clean(page, vp, `${labelBase}:14b_s4_error_report`);
-      await captureState(page, vp, '14b_s4_error_report');
-    }
-    await page.evaluate(() => {
-      Object.defineProperty(navigator, 'clipboard', {
-        configurable: true,
-        value: { writeText: () => Promise.reject(new Error('denied')) },
-      });
+    // Verify S4 device rules visible on ALL viewports + click [i] opens pixel Device Detail Modal (14b_s4_device_detail)
+    const s4DevVisibility = await page.evaluate(() => {
+      const rules = Array.from(document.querySelectorAll('.v5-s4-dev-rule'));
+      return {
+        count: rules.length,
+        allVisible: rules.every((el) => {
+          const st = window.getComputedStyle(el);
+          return st.display !== 'none' && el.getBoundingClientRect().height > 0 && (el.textContent || '').trim().length >= 8;
+        }),
+      };
     });
-    await page.click('[data-v5-action="copy-error-report"]');
-    const copyErrBtnText = await page.textContent('[data-v5-action="copy-error-report"]');
-    assert.equal(Boolean(copyErrBtnText && copyErrBtnText.includes('已复制')), false, `${labelBase}: clipboard failure must not show 已复制`);
-    await page.keyboard.press('Escape');
-    await page.keyboard.press('Escape');
+    assert.equal(s4DevVisibility.count, 3, `${labelBase}: expected 3 S4 device rule blocks`);
+    assert.ok(s4DevVisibility.allVisible, `${labelBase}: S4 device rules must NEVER be hidden on small viewports`);
 
-    // 13_s4_supply_upgrade -> climb Floor 4
+    await page.click(`[data-focus-key="s4-dev-info-${firstDevOffer}"]`);
+    await page.waitForSelector('[data-v5-device-sheet="true"]');
+    const devSheetAudit = await page.evaluate((emojis) => {
+      const sheet = document.querySelector('[data-v5-device-sheet="true"]');
+      const txt = sheet?.textContent || '';
+      return {
+        hitEmojis: emojis.filter((e) => txt.includes(e)),
+        radius: sheet ? window.getComputedStyle(sheet).borderTopLeftRadius : 'missing',
+        hasCompare: txt.includes('当前已装备外设'),
+        ruleLen: (document.querySelector('.v5-device-rule-full')?.textContent || '').trim().length,
+      };
+    }, s4BannedEmojis);
+    assert.equal(devSheetAudit.hitEmojis.length, 0, `${labelBase}: Device sheet contains unpixelized emojis: ${JSON.stringify(devSheetAudit.hitEmojis)}`);
+    assert.equal(devSheetAudit.radius, '0px', `${labelBase}: Device sheet borderRadius must be 0px`);
+    assert.ok(devSheetAudit.hasCompare && devSheetAudit.ruleLen >= 16, `${labelBase}: Device sheet missing full ruleText or equipped compare`);
+    await assertV5Clean(page, vp, `${labelBase}:14b_s4_device_detail`);
+    if (vp.width === 390) {
+      await captureState(page, vp, '14b_s4_device_detail');
+    }
+    await page.keyboard.press('Escape');
+    const devRestoredFocus = await page.evaluate(() => document.activeElement?.getAttribute('data-focus-key') || '');
+    assert.equal(devRestoredFocus, `s4-dev-info-${firstDevOffer}`, `${labelBase}: Escape must restore focus to device info opener`);
+
+    // 13_s4_supply_upgrade -> verify expanded device rules visible on all viewports -> climb Floor 4
     await page.click('[data-v5-action="draft-mode"][data-mode="upgrade"]');
+    const s4ExpRuleOk = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('.v5-s4-dev-exp-rule')).every((el) => {
+        const st = window.getComputedStyle(el);
+        return st.display !== 'none' && el.getBoundingClientRect().height > 0 && (el.textContent || '').trim().length >= 10;
+      })
+    );
+    assert.ok(s4ExpRuleOk, `${labelBase}: S4 expanded device rules must remain visible on all viewports`);
     await assertV5Clean(page, vp, `${labelBase}:13_s4_supply_upgrade`);
     await assertActionDockSpatialBalance(page, 's4', `${labelBase}:13_s4_supply_upgrade`);
     await captureState(page, vp, '13_s4_supply_upgrade');
@@ -2055,6 +2143,11 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
         `${labelBase}: Codex devices list card must have 0px borderRadius`
       );
       await assertV5Clean(page, vp, `${labelBase}:17b_s5_codex_devices`);
+      await page.click('[data-focus-key="codex-dev-dev_01"]');
+      await page.waitForSelector('[data-v5-device-sheet="true"]');
+      await page.keyboard.press('Escape');
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-focus-key') || ''), 'codex-dev-dev_01');
+      await page.evaluate(() => document.activeElement?.blur?.());
       await captureState(page, vp, '17b_s5_codex_devices');
 
       await page.click('[data-v5-action="codex-tab"][data-tab="bosses"]');
@@ -2321,327 +2414,34 @@ async function main() {
   };
 
   try {
-    // -------------------------------------------------------------------------
-    // Check A + Check B + Mobile 390x844 Check D:
-    // Full 12-Step Playable Smoke to Ending + Save Round-Trip + Codex/O6
-    // -------------------------------------------------------------------------
-    const smokeContext = await browser.newContext({
-      viewport: { width: 390, height: 844 },
-      acceptDownloads: true,
-    });
-    const page = await smokeContext.newPage();
-    attachNetworkAndErrorWatchers(page, watcherState);
-
-    const seenSlots = new Set();
-
-    await page.goto(`${baseUrl}/legacy`, { waitUntil: 'networkidle' });
-    await assertNoHorizontalOverflow(page, 390, 'Mobile Title');
-    await recordVisibleAssetSlots(page, seenSlots);
-
-    // Check PWA manifest link & fetch /manifest.webmanifest + /sw.js
-    const manifestHref = await page.getAttribute('link[rel="manifest"]', 'href');
-    assert.ok(manifestHref, 'HTML must include <link rel="manifest">');
-
+    // Verify formal root `/`, PWA manifest (start_url="/"), SW, and Desktop 1280x800 Centered Frame
     const manifestResp = await fetch(`${baseUrl}/manifest.webmanifest`);
     assert.equal(manifestResp.status, 200, '/manifest.webmanifest must return 200');
     const manifestJson = await manifestResp.json();
-    assert.ok(manifestJson.name && manifestJson.display && manifestJson.start_url, 'Manifest JSON missing fields');
+    assert.equal(manifestJson.start_url, '/', 'Manifest start_url must be /');
 
     const swResp = await fetch(`${baseUrl}/sw.js`);
     assert.equal(swResp.status, 200, '/sw.js must return 200');
     const swText = await swResp.text();
     assert.ok(swText.includes('CACHE_NAME') && swText.includes('fetch'), 'sw.js content invalid');
 
-    // Start full 4-week run with Challenge Seed JOI-CH-021
-    await page.fill('#seed-input', 'JOI-CH-021');
-    await page.click('[data-action="start-new-run"]');
-
-    let saveRoundTripTested = false;
-    let overtimeSwapTested = false;
-    let quizAnsweredTested = false;
-    let skipHeatVerified = false;
-
-    for (let safetyWeek = 1; safetyWeek <= 4; safetyWeek++) {
-      const stateBeforeWeek = await readLocalSave(page);
-      if (!stateBeforeWeek?.activeRun || stateBeforeWeek.activeRun.phase === 'settlement') {
-        break;
-      }
-      assert.equal(stateBeforeWeek.activeRun.phase, 'week_intro');
-      await assertNoHorizontalOverflow(page, 390, `Mobile W${safetyWeek} Intro`);
-      await recordVisibleAssetSlots(page, seenSlots);
-
-      await page.click('[data-action="begin-monday"]');
-
-      // 3 Monday segments
-      for (let seg = 1; seg <= 3; seg++) {
-        await assertNoHorizontalOverflow(page, 390, `Mobile W${safetyWeek} Seg${seg}`);
-        await recordVisibleAssetSlots(page, seenSlots);
-
-        if (seg === 2) {
-          const answerBtns = page.locator('[data-action="answer-quiz"]');
-          if ((await answerBtns.count()) > 0 && !quizAnsweredTested) {
-            await answerBtns.first().click();
-            quizAnsweredTested = true;
-          } else {
-            const skipQuizBtn = page.locator('[data-action="skip-quiz"]');
-            if ((await skipQuizBtn.count()) > 0) {
-              await skipQuizBtn.click();
-            }
-          }
-        }
-
-        if (safetyWeek === 1 && seg === 2) {
-          const beforeSkip = await readLocalSave(page);
-          await page.click('[data-action="skip-monday-seg"]');
-          const afterSkip = await readLocalSave(page);
-          assert.equal(
-            afterSkip.activeRun.heat - beforeSkip.activeRun.heat,
-            3,
-            'Skipping Monday segment must grant +3 heat'
-          );
-          skipHeatVerified = true;
-        } else {
-          // Pick candidate 0 (preferring overflow card if present in W1) and swap into slot (seg-1)
-          const candIdx = 0;
-          await page.click(`[data-action="select-candidate"][data-idx="${candIdx}"]`);
-          await page.click(`[data-action="preview-seg-swap"][data-slot="${seg - 1}"]`);
-          await page.click(`[data-action="confirm-seg-swap"][data-slot="${seg - 1}"]`);
-        }
-      }
-
-      // Overtime (Plan A)
-      await assertNoHorizontalOverflow(page, 390, `Mobile W${safetyWeek} Overtime`);
-      if (safetyWeek === 2 && !overtimeSwapTested) {
-        const beforeOt = await readLocalSave(page);
-        await page.click('[data-action="select-candidate"][data-idx="0"]');
-        await page.click('[data-action="preview-seg-swap"][data-slot="3"]');
-        await page.click('[data-action="confirm-overtime-swap"][data-slot="3"]');
-        const afterOt = await readLocalSave(page);
-        assert.ok(afterOt.activeRun.weekTarget > beforeOt.activeRun.weekTarget, 'Overtime swap must increase weekTarget');
-        overtimeSwapTested = true;
-      } else {
-        await page.click('[data-action="choose-ontime"]');
-      }
-
-      // Workbench
-      await assertNoHorizontalOverflow(page, 390, `Mobile W${safetyWeek} Workbench`);
-      await recordVisibleAssetSlots(page, seenSlots);
-
-      if (safetyWeek === 1) {
-        // Upgrade slot 0, buy first device, reorder slots
-        await page.click('[data-action="upgrade-slot"][data-idx="0"]');
-        const wbSave = await readLocalSave(page);
-        const firstDev = wbSave.activeRun.workbenchDeviceOfferIds[0];
-        await page.click(`[data-action="buy-device"][data-device-id="${firstDev}"]`);
-        await page.click('[data-action="move-slot"][data-idx="0"][data-dir="1"]');
-
-        // Save Code + JSON round-trip test
-        await page.click('[data-action="open-save-modal"]');
-        const exportedCode = await page.inputValue('#save-code-export');
-        assert.ok(exportedCode.length > 20, 'Exported save code must be non-empty');
-        const originalSaveRaw = await page.evaluate(() => window.localStorage.getItem('joi_radio_zzz_save_v1'));
-        assert.ok(originalSaveRaw, 'localStorage save must exist');
-        const originalSaveObj = JSON.parse(originalSaveRaw);
-
-        // Clear localStorage, reload, restore via Save Code
-        await page.evaluate(() => window.localStorage.clear());
-        await page.reload({ waitUntil: 'networkidle' });
-        const afterClear = await readLocalSave(page);
-        assert.equal(afterClear, null, 'Save should be null after localStorage.clear()');
-
-        await page.click('[data-action="open-save-modal"]');
-        await page.fill('#save-code-import', exportedCode);
-        await page.click('[data-action="import-save-code"]');
-        await page.click('[data-action="close-modal"]');
-        await page.reload({ waitUntil: 'networkidle' });
-
-        const restoredFromCode = await readLocalSave(page);
-        assert.deepEqual(restoredFromCode.activeRun, originalSaveObj.activeRun, 'Restored activeRun via Save Code must match');
-        assert.deepEqual(restoredFromCode.unlockedQuoteIds, originalSaveObj.unlockedQuoteIds, 'Restored unlockedQuoteIds must match');
-
-        // Clear localStorage, reload, restore via raw JSON import
-        await page.evaluate(() => window.localStorage.clear());
-        await page.reload({ waitUntil: 'networkidle' });
-        await page.click('[data-action="open-save-modal"]');
-        await page.fill('#save-code-import', originalSaveRaw);
-        await page.click('[data-action="import-save-code"]');
-        await page.click('[data-action="close-modal"]');
-
-        const restoredFromJson = await readLocalSave(page);
-        assert.deepEqual(restoredFromJson.activeRun, originalSaveObj.activeRun, 'Restored activeRun via JSON must match');
-        saveRoundTripTested = true;
-      } else {
-        // Opportunistic upgrade if enough heat
-        const upg0 = page.locator('[data-action="upgrade-slot"][data-idx="0"]:not([disabled])');
-        if ((await upg0.count()) > 0) {
-          await upg0.click();
-        }
-      }
-
-      // Sign off Goodnight -> Replay
-      await page.click('[data-action="sign-off-goodnight"]');
-      await recordVisibleAssetSlots(page, seenSlots);
-      // Wait briefly or click enter-replay-now
-      const enterNow = page.locator('[data-action="enter-replay-now"]');
-      if ((await enterNow.count()) > 0) {
-        await enterNow.click();
-      }
-      await assertNoHorizontalOverflow(page, 390, `Mobile W${safetyWeek} Replay`);
-      await page.click('[data-action="replay-speed"][data-speed="2"]');
-      await page.click('[data-action="replay-skip"]');
-
-      // Inspect Day 1 causal log
-      await page.click('[data-action="replay-day-tab"][data-day="1"]');
-      const evCount = await page.locator('.event-item').count();
-      assert.ok(evCount > 0, `W${safetyWeek} Day 1 causal log should have events`);
-
-      const toSettlement = page.locator('[data-action="finish-week-to-settlement"]');
-      if ((await toSettlement.count()) > 0) {
-        await toSettlement.click();
-        break;
-      } else {
-        await page.click('[data-action="advance-next-week"]');
-      }
-    }
-
-    assert.ok(skipHeatVerified, 'Skip Monday +3 heat check must execute');
-    assert.ok(quizAnsweredTested, 'Quiz answer check must execute');
-    assert.ok(overtimeSwapTested, 'Overtime swap check must execute');
-    assert.ok(saveRoundTripTested, 'Save Code & JSON round-trip check must execute');
-
-    // Ending Settlement checks
-    const finalSave = await readLocalSave(page);
-    assert.equal(finalSave.activeRun.phase, 'settlement', 'Run must reach settlement phase');
-    await assertNoHorizontalOverflow(page, 390, 'Mobile Settlement');
-    await recordVisibleAssetSlots(page, seenSlots);
-
-    const battleReport = await page.textContent('.report-pre');
-    assert.ok(battleReport && battleReport.includes('JOI-CH-021'), 'Battle report must contain runSeed');
-    assert.ok(
-      battleReport.includes('*筛选由AI完成，可能存在不准确的情况'),
-      'Battle report must contain AI disclaimer'
-    );
-
-    // Codex + O6 Error Report checks
-    await page.click('[data-action="open-codex"]');
-    await assertNoHorizontalOverflow(page, 390, 'Mobile Codex');
-    const codexText = await page.textContent('#app');
-    assert.ok(
-      codexText && codexText.includes('*筛选由AI完成，可能存在不准确的情况'),
-      'Codex must prominently show AI screening disclaimer'
-    );
-
-    await page.click('[data-action="codex-filter"][data-mode="all"]');
-    const reportBtns = page.locator('[data-action="open-error-report"]');
-    assert.ok((await reportBtns.count()) > 0, 'Codex must expose O6 error report buttons');
-    await reportBtns.first().click();
-    const o6JsonText = await page.textContent('.modal-sheet .report-pre');
-    const o6Parsed = JSON.parse(o6JsonText || '{}');
-    assert.equal(o6Parsed.report_type, 'quote_error_report');
-    assert.ok(o6Parsed.quote_id, 'O6 payload must include quote_id');
-    assert.equal(typeof o6Parsed.jump_allowed, 'boolean');
-
-    await page.fill('#error-report-note', 'E2E automated check note');
-    const [o6Download] = await Promise.all([
-      page.waitForEvent('download'),
-      page.click('[data-action="download-error-report"]'),
-    ]);
-    const o6DownloadPath = await o6Download.path();
-    const o6Downloaded = JSON.parse(fs.readFileSync(o6DownloadPath, 'utf8'));
-    assert.equal(o6Downloaded.report_type, 'quote_error_report');
-    assert.equal(o6Downloaded.user_note, 'E2E automated check note');
-
-    // Verify Bilibili jump links & manual location fallback appear for curated quotes
-    const jumpLinkCount = await page.locator('a[href^="https://www.bilibili.com/video/"]').count();
-    assert.ok(jumpLinkCount > 0, 'Bilibili jump links must appear in Codex all view');
-    const manualHintCount = await page.locator('details summary', { hasText: '手动定位信息' }).count();
-    assert.ok(manualHintCount > 0, 'Manual Bilibili location fallback must appear in Codex all view');
-
-    await page.click('[data-action="close-modal"]');
-    await page.click('[data-action="close-codex"]');
-    await smokeContext.close();
-
-    // Verify all 5 asset slots appeared with width > 0 && height > 0
-    const requiredSlots = [
-      'avatarSlot',
-      'bossBannerSlot',
-      'deviceIconSlot',
-      'cardFrameVariant',
-      'routeBadgeSlot',
-    ];
-    for (const s of requiredSlots) {
-      assert.ok(seenSlots.has(s), `Missing rendered data-asset-slot="${s}"`);
-    }
-
-    // -------------------------------------------------------------------------
-    // Check C: Cross-Reload & Cross-Context Same-Seed Determinism vs Node Engine
-    // -------------------------------------------------------------------------
-    const detSeed = 'JOI-SLICE-2026';
-    const nodeSummary = runNodeReferenceW1(detSeed);
-    const ctx1Summary = await runBrowserW1DeterminismFlow(browser, baseUrl, detSeed, watcherState, true);
-    const ctx2Summary = await runBrowserW1DeterminismFlow(browser, baseUrl, detSeed, watcherState, false);
-
-    assert.deepEqual(ctx1Summary, nodeSummary, 'Browser Context 1 (+reload) must match Node engine 100%');
-    assert.deepEqual(ctx2Summary, nodeSummary, 'Browser Context 2 must match Node engine 100%');
-
-    // Also verify all 3 recommended Challenge Seeds in built web app match Node engine
-    const challengeSeeds = ['JOI-CH-021', 'JOI-CH-003', 'JOI-CH-013'];
-    const challengeResults = [];
-    for (const chSeed of challengeSeeds) {
-      const nodeBoss = selectBossAndTag(chSeed, SLICE_BOSS_IDS, false).bossId;
-      const starters = STARTER_CARDS.map((c) => makeCardInstance(c.id));
-      const nodeSeg1 = drawDraftOptions({
-        draftRng: createStreamRng(chSeed, 'draft', 'w1_seg1'),
-        week: 1,
-        count: 3,
-        ownedCards: starters,
-        deviceId: null,
-        specialEditionId: null,
-        isOvertime: false,
-      }).map((c) => c.id);
-
-      const chCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-      const chPage = await chCtx.newPage();
-      attachNetworkAndErrorWatchers(chPage, watcherState);
-      await chPage.goto(`${baseUrl}/legacy`, { waitUntil: 'networkidle' });
-      await chPage.fill('#seed-input', chSeed);
-      await chPage.click('[data-action="start-new-run"]');
-      await chPage.click('[data-action="begin-monday"]');
-      const chSave = await readLocalSave(chPage);
-      assert.equal(chSave.activeRun.bossId, nodeBoss, `${chSeed} bossId mismatch`);
-      assert.deepEqual(
-        chSave.activeRun.currentOffer.map((c) => c.id),
-        nodeSeg1,
-        `${chSeed} W1 Seg1 offer mismatch`
-      );
-      challengeResults.push({ seed: chSeed, bossId: nodeBoss, w1Seg1: nodeSeg1 });
-      await chCtx.close();
-    }
-
-    // -------------------------------------------------------------------------
-    // Check D: Desktop 1280x800 Centered Phone Frame
-    // -------------------------------------------------------------------------
     const desktopCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const desktopPage = await desktopCtx.newPage();
     attachNetworkAndErrorWatchers(desktopPage, watcherState);
-    await desktopPage.goto(`${baseUrl}/legacy`, { waitUntil: 'networkidle' });
+    await desktopPage.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+    await desktopPage.waitForSelector('[data-v5-screen="s0"]');
     await assertNoHorizontalOverflow(desktopPage, 1280, 'Desktop 1280x800');
-    const shellRect = await desktopPage.locator('.phone-shell').boundingBox();
-    assert.ok(shellRect, '.phone-shell must exist on desktop');
-    assert.ok(shellRect.width <= 460, `.phone-shell width (${shellRect.width}) should be <= 460`);
+    const shellRect = await desktopPage.locator('.battle-shell').boundingBox();
+    assert.ok(shellRect, '.battle-shell must exist on desktop');
+    assert.ok(shellRect.width <= 460, `.battle-shell width (${shellRect.width}) should be <= 460`);
     const centerOffset = Math.abs(shellRect.x + shellRect.width / 2 - 640);
-    assert.ok(centerOffset <= 2, `.phone-shell should be horizontally centered (offset=${centerOffset})`);
+    assert.ok(centerOffset <= 2, `.battle-shell should be horizontally centered (offset=${centerOffset})`);
     await desktopCtx.close();
 
-    // -------------------------------------------------------------------------
-    // Check F: v5.0 Formal Release V-GATE-1..7 (/ & /toy) + v4.0 (/toy-v40) at 390x844 & 375x667
-    // -------------------------------------------------------------------------
+    // Check F: Formal Release V-GATE-1..7 & Global Device UI across 3 viewports
     const battleV5Results = await runV5FormalVerification(browser, baseUrl, watcherState);
-    const toyV4Results = await runToyV4Verification(browser, baseUrl, watcherState);
 
-    // -------------------------------------------------------------------------
     // Assert Zero Errors / Zero External Requests / Zero Bitmaps
-    // -------------------------------------------------------------------------
     assert.equal(watcherState.consoleErrors.length, 0, `Console errors: ${watcherState.consoleErrors.join('; ')}`);
     assert.equal(watcherState.pageErrors.length, 0, `Page errors: ${watcherState.pageErrors.join('; ')}`);
     assert.equal(watcherState.requestFailures.length, 0, `Request failures: ${watcherState.requestFailures.join('; ')}`);
@@ -2649,13 +2449,9 @@ async function main() {
     assert.equal(watcherState.bitmapRequests.length, 0, `Bitmap requests: ${watcherState.bitmapRequests.join('; ')}`);
     assert.equal(watcherState.badHttpResponses.length, 0, `Bad HTTP responses: ${watcherState.badHttpResponses.join('; ')}`);
 
-    // -------------------------------------------------------------------------
     // Check E: Hygiene Gate (. and web/dist)
-    // -------------------------------------------------------------------------
     const nicknamesFile = parseNicknamesFileArg();
-    const extraNickArgs = nicknamesFile
-      ? ['--nicknames-file', nicknamesFile]
-      : [];
+    const extraNickArgs = nicknamesFile ? ['--nicknames-file', nicknamesFile] : [];
     const hygieneRepoOut = execFileSync(
       process.execPath,
       [path.join(REPO_ROOT, 'scripts', 'check_public_hygiene.mjs'), '--target', REPO_ROOT, ...extraNickArgs],
@@ -2677,39 +2473,12 @@ async function main() {
           ok: true,
           executablePath: path.basename(executablePath),
           checks: {
-            assetAndZeroErrorGate: {
-              ok: true,
-              seenSlots: Array.from(seenSlots).sort(),
-              consoleErrors: 0,
-              pageErrors: 0,
-              externalRequests: 0,
-              bitmapRequests: 0,
-            },
-            playableSmoke12Step: {
-              ok: true,
-              seed: 'JOI-CH-021',
-              finalWeek: finalSave.activeRun.week,
-              outcome: finalSave.activeRun.outcome,
-              hpEnd: finalSave.activeRun.hp,
-              saveRoundTrip: true,
-              codexAndO6: true,
-            },
-            determinism: {
-              ok: true,
-              seed: detSeed,
-              bossId: nodeSummary.bossId,
-              w1Progress: nodeSummary.week1.progress,
-              w1Hp: nodeSummary.week1.hp,
-              w1TotalTriggerEvents: nodeSummary.week1.totalTriggerEvents,
-              challengeSeedsVerified: challengeResults,
-            },
             responsiveAndPwa: {
-              mobile390x844: 'ok (scrollWidth <= 390 across all phases)',
               desktop1280x800: {
-                phoneShellWidth: shellRect.width,
+                battleShellWidth: shellRect.width,
                 centerOffsetPx: Number(centerOffset.toFixed(2)),
               },
-              manifestOk: true,
+              manifestStartUrl: manifestJson.start_url,
               swOk: true,
             },
             hygiene: {
@@ -2720,7 +2489,6 @@ async function main() {
               nicknameChecked: hygieneDist.nicknames?.checked ?? null,
             },
             battleV5: battleV5Results,
-            toyV40: toyV4Results,
           },
         },
         null,

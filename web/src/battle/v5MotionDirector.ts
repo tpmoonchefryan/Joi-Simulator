@@ -30,7 +30,7 @@ export interface V5MotionDirector {
 const TRANSITION_BADGE_MAP: ReadonlyArray<{ kind: V5TransitionKind; label: string; sub: string; cls: string }> = [
   { kind: 'studio_dolly_in', label: '● ON AIR · 22:00', sub: '演播间启程选带', cls: 'is-warm' },
   { kind: 'cassette_lock_deal', label: '✦ 卡带装入完成', sub: '6 槽回忆卡组发牌', cls: 'is-cyan' },
-  { kind: 'workshop_zoom_in', label: '✎ 专属排阵工坊', sub: 'TCG 精致检视 · 排序调优', cls: 'is-gold' },
+  { kind: 'workshop_zoom_in', label: '✎ 专属排阵工坊', sub: '卡面详查 · 出手顺序调优', cls: 'is-gold' },
   { kind: 'workshop_zoom_out', label: '✓ 阵型已同步', sub: '返回 22:00 备播大厅', cls: 'is-cyan' },
   { kind: 'reality_shutter_wipe', label: '22:00 LIVE ✦ 迎战现实', sub: '带着回忆能量跨入今日挑战', cls: 'is-rose' },
   { kind: 'return_2200_onair', label: '✦ 回到 22:00 演播间', sub: 'ON AIR · 总结与回忆补给', cls: 'is-warm' },

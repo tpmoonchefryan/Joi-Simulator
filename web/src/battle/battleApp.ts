@@ -66,7 +66,7 @@ import {
 import {
   renderBossIntelModal,
   renderCardDetailDrawer,
-  renderErrorReportDrawer,
+  renderDeviceDetailModal,
   renderHowtoModal,
   renderS0Screen,
   renderS1Screen,
@@ -86,8 +86,8 @@ type ActiveModal =
   | { kind: 'settings' }
   | { kind: 'howto' }
   | { kind: 'boss_intel'; bossId: BossId; floor: number }
-  | { kind: 'detail'; cardId: BattleCardId; allowSwapSelect?: boolean }
-  | { kind: 'error'; cardId: BattleCardId };
+  | { kind: 'device_detail'; deviceId: DeviceId }
+  | { kind: 'detail'; cardId: BattleCardId; allowSwapSelect?: boolean };
 
 interface S3DomRefs {
   roundPill: HTMLElement | null;
@@ -140,12 +140,12 @@ interface S3DomRefs {
 }
 
 const FLASHBACK_TRIGGER_LABEL: Record<string, string> = {
-  high_rarity_card: '★高罕回忆高光',
+  high_rarity_card: '★ 珍藏回忆高光',
   upgraded_card: '★+8 强化闪回',
-  lethal_blow: '✨ 致胜一击',
-  armor_break: '💥 现实护甲击破',
-  guard_reflect_block: '🛡️ 盾挡反震',
-  slot_dmg_gte_80: '⚡ 80+ 高能输出',
+  lethal_blow: '✦ 致胜一击',
+  armor_break: '✦ 现实护甲击破',
+  guard_reflect_block: '◆ 盾挡反震',
+  slot_dmg_gte_80: '✦ 80+ 高能输出',
 };
 
 function hydrateSavedRun(raw: unknown): BattleRunState | null {
@@ -193,8 +193,6 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
 
   let modal: ActiveModal = null;
   let returnFocusSelector: string | null = null;
-  let errorNote = '';
-  let errorCopyState: 'idle' | 'copied' | 'failed' = 'idle';
   let victoryCopyState: 'idle' | 'copied' | 'failed' = 'idle';
   let speed: 1 | 2 = 1;
   let playbackTimerId: number | null = null;
@@ -383,6 +381,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           bossId: game.currentBoss.bossId,
           formation: game.formation,
           upgrades: game.upgrades,
+          devices: game.devices,
           keyboardGrabSlot,
           focusIdx: workshopFocusIdx,
           dirty,
@@ -419,9 +418,11 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     }
 
     if (game.phase === 'post_floor_supply' && game.draftOffers && game.rollbackSnapshot) {
+      const lastClear = game.recentClears[game.recentClears.length - 1];
       return renderS4SupplyScreen({
         skin,
         clearedFloor: game.floor,
+        clearedBossId: lastClear?.bossId ?? game.currentBoss.bossId,
         nextBoss: game.rollbackSnapshot.lockedNextBoss,
         formation: game.formation,
         upgrades: game.upgrades,
@@ -465,6 +466,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       totalDmg: res ? res.totalDmg : 0,
       diagnosis: res ? getDefeatCausalDiagnosis(res) : '调整站位后再次出发。',
       formation: game.formation,
+      devices: game.devices,
       canRollback: game.rollbackSnapshot !== null,
       rollbackFloor: game.rollbackSnapshot ? game.rollbackSnapshot.floor : null,
       isEntering: enteringNext,
@@ -475,24 +477,25 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     if (!modal) return '';
     if (modal.kind === 'settings') return renderSettingsDrawer(profile);
     if (modal.kind === 'howto') return renderHowtoModal(profile.settings.skin);
-    if (modal.kind === 'boss_intel') return renderBossIntelModal(modal.bossId, modal.floor, game.formation, profile.settings.skin);
-    if (modal.kind === 'detail') {
-      const nextBossCtx =
-        game.phase === 'post_floor_supply' && game.rollbackSnapshot
-          ? { bossId: game.rollbackSnapshot.lockedNextBoss.bossId, floor: game.rollbackSnapshot.lockedNextBoss.floor }
-          : null;
-      return renderCardDetailDrawer({
-        cardId: modal.cardId,
-        upgradeCount: game.upgrades[modal.cardId] || 0,
-        allowSwapSelect: Boolean(modal.allowSwapSelect),
-        nextBossContext: nextBossCtx,
+    if (modal.kind === 'boss_intel') {
+      return renderBossIntelModal(modal.bossId, modal.floor, game.formation, profile.settings.skin, game.devices);
+    }
+    if (modal.kind === 'device_detail') {
+      return renderDeviceDetailModal({
+        deviceId: modal.deviceId,
+        equippedDevices: game.devices,
         skin: profile.settings.skin,
       });
     }
-    return renderErrorReportDrawer({
+    const nextBossCtx =
+      game.phase === 'post_floor_supply' && game.rollbackSnapshot
+        ? { bossId: game.rollbackSnapshot.lockedNextBoss.bossId, floor: game.rollbackSnapshot.lockedNextBoss.floor }
+        : null;
+    return renderCardDetailDrawer({
       cardId: modal.cardId,
-      errorNote,
-      copyState: errorCopyState,
+      upgradeCount: game.upgrades[modal.cardId] || 0,
+      allowSwapSelect: Boolean(modal.allowSwapSelect),
+      nextBossContext: nextBossCtx,
       skin: profile.settings.skin,
     });
   };
@@ -871,7 +874,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           s3Refs.capTitle.textContent = `▸ #${ev.slot} ${slotCard.shortName}`;
         }
         if (s3Refs?.capBadge && slotCard) {
-          s3Refs.capBadge.textContent = slotCard.rarity === 'high' ? '★ 高罕高光卡' : '常规卡 · 清爽快攻';
+          s3Refs.capBadge.textContent = slotCard.rarity === 'high' ? '★ 珍藏回忆发动' : '✦ 回忆能量发动';
           s3Refs.capBadge.classList.remove('is-fb');
         }
         if (s3Refs?.capQuote && slotCard) {
@@ -1343,10 +1346,6 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     (ev) => {
       const target = ev.target as HTMLElement | null;
       if (!target) return;
-      if (target.id === 'battle-error-note') {
-        errorNote = (target as HTMLTextAreaElement).value;
-        return;
-      }
       const v5Input = target.getAttribute('data-v5-input');
       if (v5Input === 'bgm-volume' || v5Input === 'sfx-volume') {
         const val = Math.max(0, Math.min(100, Number((target as HTMLInputElement).value) || 0));
@@ -1380,12 +1379,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         if (modal) {
           ev.preventDefault();
           const prevFocus = returnFocusSelector;
-          if (modal.kind === 'error') {
-            modal = { kind: 'detail', cardId: modal.cardId };
-          } else {
-            modal = null;
-            returnFocusSelector = null;
-          }
+          modal = null;
+          returnFocusSelector = null;
           renderModalOnly();
           if (!modal && game.phase === 'battle' && !atHome && !atCodex && s3PausedByModal) {
             s3PausedByModal = false;
@@ -1614,6 +1609,22 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         return;
       }
 
+      if (action === 'open-device-detail') {
+        audio.playTap();
+        const did = (actionEl.dataset.deviceId || '') as DeviceId;
+        if (!did || !DEVICES[did]) return;
+        const fk = actionEl.dataset.focusKey;
+        returnFocusSelector = fk ? `[data-focus-key="${fk}"]` : null;
+        if (inS3Battle && !s3Paused && playbackTimerId !== null) {
+          window.clearTimeout(playbackTimerId);
+          playbackTimerId = null;
+          s3PausedByModal = true;
+        }
+        modal = { kind: 'device_detail', deviceId: did };
+        syncModalOnly();
+        return;
+      }
+
       if (action === 'arm-swap-from-detail') {
         const cid = actionEl.dataset.cardId;
         if (!cid || !BATTLE_CARD_BY_ID[cid]) return;
@@ -1625,38 +1636,13 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         return;
       }
 
-      if (action === 'open-error-report') {
-        audio.playTap();
-        const cid = actionEl.dataset.cardId;
-        if (!cid || !BATTLE_CARD_BY_ID[cid]) return;
-        errorNote = '';
-        errorCopyState = 'idle';
-        modal = { kind: 'error', cardId: cid };
-        syncUi();
-        return;
-      }
-
-      if (action === 'copy-error-report') {
-        const pre = appRoot.querySelector<HTMLElement>('[data-battle-error-sheet] .battle-pre-json');
-        const jsonText = pre?.textContent || '';
-        try {
-          if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
-            throw new Error('Clipboard unavailable');
-          }
-          await navigator.clipboard.writeText(jsonText);
-          errorCopyState = 'copied';
-        } catch {
-          errorCopyState = 'failed';
-        }
-        syncUi();
-        return;
-      }
-
       if (action === 'copy-victory-report') {
+        const devNames = game.devices.length > 0 ? game.devices.map((did) => DEVICES[did].name.replace(/（.*）/, '')).join(' / ') : '未装备';
         const report = [
           `《轴伊模拟器》现实爬塔第 ${game.floor} 层战报`,
-          `本局编号 #${game.seed} · 累计输出 ${game.totalDmgRun} · 峰值倍率 ×${game.peakComboRun.toFixed(2)} · 22:00 闪回 ${game.totalFlashbacksRun} 次`,
+          `累计输出 ${game.totalDmgRun} · 峰值倍率 ×${game.peakComboRun.toFixed(2)} · 22:00 闪回 ${game.totalFlashbacksRun} 次`,
           `卡组：${game.formation.map((cid) => BATTLE_CARD_BY_ID[cid].shortName).join(' / ')}`,
+          `外设：${devNames}`,
           `祝你今晚也拥有温柔的 22:00 回忆 · ${BATTLE_GOODNIGHT_DANMAKU[0]}`,
         ].join('\n');
         try {

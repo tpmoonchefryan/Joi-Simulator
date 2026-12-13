@@ -106,11 +106,11 @@ function inferCardRole(raw: RawCardJsonEntry): CardRole {
 const BASE_4_SET = new Set<string>(['story_08', 'story_04', 'story_02', 'story_01']);
 
 function buildNaturalEffectDetail(raw: RawCardJsonEntry): string {
-  const icePrefix = raw.isIcebreak ? '❄️ 破冰开场：置于首槽可融解早八冷气压。' : '';
+  const icePrefix = raw.isIcebreak ? '破冰开场：置于首槽可驱散早八冷气压。' : '';
   const rarityNote =
     raw.rarity === 'high'
-      ? '高罕 ★ 故事卡：上场发动满足高光条件（受设置与单场 0–3 次剩余额度限制，可触发 22:00 回忆闪回）。'
-      : '★+8 强化后可解锁 22:00 回忆闪回资格（受设置与单场 0–3 次剩余额度限制）。';
+      ? '珍藏 ★ 故事卡：发动满足高光时刻时，可浮现 22:00 直播间回忆闪回。'
+      : '鎏金 ★+8 强化后，在战斗高光时刻可唤醒 22:00 直播间回忆闪回。';
   return `${icePrefix}${raw.effectShort} · ${rarityNote}`;
 }
 
@@ -274,7 +274,7 @@ export const DEVICES: Record<DeviceId, DeviceDef> = {
     archetype: 'guard',
     glyph: '🔘',
     shortTag: '💧 盾反专精',
-    ruleText: '每战开局自带 1 层水瓶盾；护盾每次减少 k 层（挡干扰或主动爆盾），每层追加 +15 穿甲反震伤。',
+    ruleText: '每战开局自带 1 层水瓶盾；水瓶盾每减少 1 层（抵挡干扰或主动爆盾），追加 +15 穿甲反震伤。',
   },
   dev_05: {
     id: 'dev_05',
