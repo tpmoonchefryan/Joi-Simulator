@@ -47,6 +47,12 @@ import {
   attachZeroThrashDrag,
 } from './v5DragController.ts';
 import {
+  createV5MotionDirector,
+  renderFxOverlayMarkup,
+  type V5MotionDirector,
+  type V5TransitionKind,
+} from './v5MotionDirector.ts';
+import {
   createS3VfxController,
   type S3VfxController,
 } from './v5BattleVfx.ts';
@@ -165,6 +171,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   let atCodex = false;
   let inWorkshop = false;
   let enteringNext = false;
+  let enteringKind: V5TransitionKind = 'studio_dolly_in';
+  let motionDirector: V5MotionDirector | null = null;
 
   let game: BattleRunState = createNewRun();
   let selectedStarterPackId: StarterPackId | null = null;
@@ -246,11 +254,38 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     saveV5Profile(profile);
   };
 
-  const transitionScreen = (mutate: () => void) => {
+  const inferScreenKey = (): string => {
+    if (atCodex) return 's5_codex';
+    if (atHome) return 's0';
+    if (game.phase === 'start_draft') return 's1';
+    if (game.phase === 'prep') return inWorkshop ? 's2_workshop' : 's2_lobby';
+    if (game.phase === 'battle') return 's3';
+    if (game.phase === 'post_floor_supply') return 's4';
+    if (game.phase === 'floor_victory') return 's5_victory';
+    return 's5_defeat';
+  };
+
+  const inferTransitionKind = (from: string, to: string): V5TransitionKind => {
+    if (to === 's5_codex') return 'codex_folio_open';
+    if (to === 's0') return 'home_return';
+    if (from === 's0' && to === 's1') return 'studio_dolly_in';
+    if (from === 's1' && to === 's2_lobby') return 'cassette_lock_deal';
+    if (from === 's2_lobby' && to === 's2_workshop') return 'workshop_zoom_in';
+    if (from === 's2_workshop' && to === 's2_lobby') return 'workshop_zoom_out';
+    if (to === 's3') return 'reality_shutter_wipe';
+    if (to === 's2_lobby' && (from === 's4' || from === 's5_defeat')) return 'cassette_lock_deal';
+    return 'return_2200_onair';
+  };
+
+  const transitionScreen = (mutate: () => void, explicitKind?: V5TransitionKind) => {
+    const fromScreen = inferScreenKey();
     enteringNext = !profile.settings.reducedMotion;
     mutate();
+    const toScreen = inferScreenKey();
+    enteringKind = explicitKind || inferTransitionKind(fromScreen, toScreen);
     render();
     enteringNext = false;
+    motionDirector?.playTransition(enteringKind);
   };
 
   const getFilteredCodexCards = () => {
@@ -422,9 +457,13 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         <div class="battle-shell">
           <div class="v5-stage-viewport" data-v5-stage-host></div>
           <div class="v5-modal-host" data-v5-modal-host></div>
+          ${renderFxOverlayMarkup()}
         </div>
       `;
       shell = appRoot.querySelector<HTMLElement>('.battle-shell')!;
+      motionDirector = createV5MotionDirector(shell, () => profile.settings.reducedMotion);
+    } else if (!motionDirector) {
+      motionDirector = createV5MotionDirector(shell, () => profile.settings.reducedMotion);
     }
     const s = profile.settings;
     shell.dataset.v5Skin = s.skin;
@@ -437,10 +476,14 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     const shell = ensureShell();
     const modalHost = shell.querySelector<HTMLElement>('[data-v5-modal-host]');
     if (modalHost) {
+      const wasOpen = modalHost.childElementCount > 0;
       modalHost.innerHTML = renderModal();
       if (modal) {
+        motionDirector?.playModalOpen(modalHost);
         const focusEl = modalHost.querySelector<HTMLElement>('[data-v5-action="close-modal"], button, a, input, textarea');
         focusEl?.focus();
+      } else if (wasOpen) {
+        motionDirector?.playModalClose();
       }
     }
     // Sync skin live if Cut-in Joi element exists
@@ -455,13 +498,23 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     const modalHost = shell.querySelector<HTMLElement>('[data-v5-modal-host]');
     if (stageHost) {
       stageHost.innerHTML = renderMainBody();
+      const layerEl = stageHost.querySelector<HTMLElement>('.v5-screen-layer');
+      if (layerEl && enteringNext) {
+        layerEl.dataset.transitionKind = enteringKind;
+      }
       const srcs = Array.from(stageHost.querySelectorAll<HTMLImageElement>('img'))
         .map((el) => el.getAttribute('src') || '')
         .filter(Boolean);
       preloadAssetUrls(srcs);
     }
     if (modalHost) {
+      const hadModal = modalHost.childElementCount > 0;
       modalHost.innerHTML = renderModal();
+      if (modal) {
+        motionDirector?.playModalOpen(modalHost);
+      } else if (hadModal) {
+        motionDirector?.playModalClose();
+      }
     }
   }
 
@@ -1071,36 +1124,19 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   }
 
   function applyOrderedReorderWithFlip(selector: string, srcIdx: number, dstIdx: number): void {
-    const beforeRects = new Map<string, DOMRect>();
-    if (!profile.settings.reducedMotion) {
-      appRoot.querySelectorAll<HTMLElement>(selector).forEach((el) => {
-        const cid = el.dataset.battleCardId;
-        if (cid) beforeRects.set(cid, el.getBoundingClientRect());
-      });
-    }
     audio.playSwap();
-    keyboardGrabSlot = null;
-    workshopFocusIdx = dstIdx;
-    game = moveRunSlot(game, srcIdx, dstIdx);
-    persistRun(true);
-    render();
-    if (!profile.settings.reducedMotion && beforeRects.size > 0) {
-      appRoot.querySelectorAll<HTMLElement>(selector).forEach((el) => {
-        const cid = el.dataset.battleCardId;
-        if (!cid) return;
-        const prev = beforeRects.get(cid);
-        if (!prev) return;
-        const next = el.getBoundingClientRect();
-        const dx = Math.round(prev.left - next.left);
-        const dy = Math.round(prev.top - next.top);
-        if ((dx !== 0 || dy !== 0) && typeof el.animate === 'function') {
-          el.animate(
-            [{ transform: `translate3d(${dx}px, ${dy}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
-            { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-          );
-        }
-      });
-    }
+    motionDirector?.flipReorder(
+      appRoot,
+      selector,
+      (el) => el.dataset.battleCardId,
+      () => {
+        keyboardGrabSlot = null;
+        workshopFocusIdx = dstIdx;
+        game = moveRunSlot(game, srcIdx, dstIdx);
+        persistRun(true);
+        render();
+      }
+    );
   }
 
   function stepWorkshopFocus(delta: -1 | 1): void {
@@ -1119,6 +1155,18 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
         );
       }
+      appRoot.querySelectorAll<HTMLElement>('.v5-ws-peek').forEach((peek) => {
+        if (typeof peek.animate !== 'function') return;
+        const rot = peek.classList.contains('is-left') ? '-7deg' : '7deg';
+        const sx = delta > 0 ? 22 : -22;
+        peek.animate(
+          [
+            { transform: `translate3d(${sx}px, 0, 0) rotate(${rot}) scale(0.94)`, opacity: 0.32 },
+            { transform: `translate3d(0, 0, 0) rotate(${rot}) scale(1)`, opacity: 0.56 },
+          ],
+          { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+      });
     }
   }
 
@@ -1351,11 +1399,18 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           else if ((ev.key === 'ArrowRight' || ev.key === 'ArrowDown') && idx < 5) nextIdx = idx + 1;
           if (nextIdx !== idx) {
             audio.playSwap();
-            game = swapRunSlots(game, idx, nextIdx);
-            keyboardGrabSlot = keyboardGrabSlot !== null ? nextIdx : null;
-            workshopFocusIdx = nextIdx;
-            persistRun(true);
-            render();
+            motionDirector?.flipReorder(
+              appRoot,
+              '[data-v5-workshop-slot]',
+              (el) => el.dataset.battleCardId,
+              () => {
+                game = swapRunSlots(game, idx, nextIdx);
+                keyboardGrabSlot = keyboardGrabSlot !== null ? nextIdx : null;
+                workshopFocusIdx = nextIdx;
+                persistRun(true);
+                render();
+              }
+            );
             focusSelector(`[data-v5-workshop-slot="${nextIdx}"]`);
           }
           return;
@@ -1392,11 +1447,16 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     { signal }
   );
 
-  appRoot.addEventListener(
-    'click',
-    async (ev) => {
-      const target = ev.target as HTMLElement | null;
-      if (!target) return;
+    appRoot.addEventListener(
+      'click',
+      async (ev) => {
+        const target = ev.target as HTMLElement | null;
+        if (!target) return;
+
+        const interactiveBtn = target.closest<HTMLElement>('button:not(:disabled), [role="button"]');
+        if (interactiveBtn && target.closest('.battle-shell')) {
+          motionDirector?.emitButtonBurst(interactiveBtn, ev.clientX, ev.clientY);
+        }
 
       // S4 Hand Slot click (pointer detail=0 clicks should only act if offer pending; tap with no offer opens detail!)
       const draftSlotEl = target.closest<HTMLElement>('[data-v5-draft-slot]');
@@ -1563,6 +1623,18 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         profile = { ...profile, settings: { ...profile.settings, skin: nextSkin } };
         saveV5Profile(profile);
         syncUi();
+        motionDirector?.playSpotlightPulse(nextSkin === 'flowers' ? 'flowers' : 'gold');
+        const joiEl = appRoot.querySelector<HTMLElement>('[data-v5-character="joi"]');
+        if (joiEl && !profile.settings.reducedMotion && typeof joiEl.animate === 'function') {
+          joiEl.animate(
+            [
+              { transform: 'translate3d(0, 6px, 0) scale(0.94)', opacity: 0.7 },
+              { transform: 'translate3d(0, -2px, 0) scale(1.03)', opacity: 1, offset: 0.6 },
+              { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
+            ],
+            { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          );
+        }
         return;
       }
 
@@ -1637,6 +1709,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         codexTab = t === 'devices' ? 'devices' : t === 'bosses' ? 'bosses' : 'cards';
         codexPage = 0;
         render();
+        motionDirector?.animateSubtreeCards(appRoot, '.v5-codex-card, .v5-codex-list-card', 'deal');
         return;
       }
 
@@ -1647,6 +1720,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           codexFilter = f;
           codexPage = 0;
           render();
+          motionDirector?.animateSubtreeCards(appRoot, '.v5-codex-card', 'deal');
         }
         return;
       }
@@ -1655,6 +1729,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         audio.playTap();
         codexPage = Math.max(0, codexPage - 1);
         render();
+        motionDirector?.animateSubtreeCards(appRoot, '.v5-codex-card', 'slide-right');
         return;
       }
 
@@ -1663,6 +1738,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         const maxPage = Math.max(0, Math.ceil(getFilteredCodexCards().length / 9) - 1);
         codexPage = Math.min(maxPage, codexPage + 1);
         render();
+        motionDirector?.animateSubtreeCards(appRoot, '.v5-codex-card', 'slide-left');
         return;
       }
 
@@ -1719,8 +1795,24 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         const pid = (actionEl.dataset.battleStarter || '') as StarterPackId;
         if (!STARTER_PACKS[pid]) return;
         audio.playTap();
-        selectedStarterPackId = selectedStarterPackId === pid ? null : pid;
+        const nextSel = selectedStarterPackId === pid ? null : pid;
+        selectedStarterPackId = nextSel;
         render();
+        if (nextSel) {
+          motionDirector?.playSpotlightPulse('cyan');
+          const selEl = appRoot.querySelector<HTMLElement>(`[data-battle-starter="${nextSel}"]`);
+          if (selEl && !profile.settings.reducedMotion && typeof selEl.animate === 'function') {
+            selEl.animate(
+              [
+                { transform: 'translate3d(0, 6px, 0) scale(0.95)' },
+                { transform: 'translate3d(0, -4px, 0) scale(1.04)', offset: 0.45 },
+                { transform: 'translate3d(0, -3px, 0) scale(1)' },
+              ],
+              { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+            );
+          }
+          motionDirector?.animateSubtreeCards(appRoot, '.v5-s1-dock-card', 'flip');
+        }
         return;
       }
 
@@ -1771,32 +1863,54 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
 
       if (action === 'workshop-move-left' && workshopFocusIdx > 0) {
         audio.playSwap();
-        game = swapRunSlots(game, workshopFocusIdx, workshopFocusIdx - 1);
-        workshopFocusIdx -= 1;
-        persistRun(true);
-        render();
+        motionDirector?.flipReorder(
+          appRoot,
+          '[data-v5-workshop-slot]',
+          (el) => el.dataset.battleCardId,
+          () => {
+            game = swapRunSlots(game, workshopFocusIdx, workshopFocusIdx - 1);
+            workshopFocusIdx -= 1;
+            persistRun(true);
+            render();
+          }
+        );
         return;
       }
 
       if (action === 'workshop-move-right' && workshopFocusIdx < 5) {
         audio.playSwap();
-        game = swapRunSlots(game, workshopFocusIdx, workshopFocusIdx + 1);
-        workshopFocusIdx += 1;
-        persistRun(true);
-        render();
+        motionDirector?.flipReorder(
+          appRoot,
+          '[data-v5-workshop-slot]',
+          (el) => el.dataset.battleCardId,
+          () => {
+            game = swapRunSlots(game, workshopFocusIdx, workshopFocusIdx + 1);
+            workshopFocusIdx += 1;
+            persistRun(true);
+            render();
+          }
+        );
         return;
       }
 
       if (action === 'workshop-reset-order' && workshopEntryFormation) {
+        const entryForm = workshopEntryFormation;
         audio.playSwap();
-        game = {
-          ...game,
-          formation: [...workshopEntryFormation] as BattleRunState['formation'],
-        };
-        workshopFocusIdx = 0;
-        keyboardGrabSlot = null;
-        persistRun(true);
-        render();
+        motionDirector?.flipReorder(
+          appRoot,
+          '[data-v5-workshop-slot]',
+          (el) => el.dataset.battleCardId,
+          () => {
+            game = {
+              ...game,
+              formation: [...entryForm] as BattleRunState['formation'],
+            };
+            workshopFocusIdx = 0;
+            keyboardGrabSlot = null;
+            persistRun(true);
+            render();
+          }
+        );
         return;
       }
 
@@ -1922,6 +2036,11 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         draftReplaceSlotIdx = null;
         draftUpgradeSlotIdx = null;
         render();
+        motionDirector?.animateSubtreeCards(
+          appRoot,
+          '.v5-s4-offer-card, .v5-s4-hand-btn, .v5-s4-upg-hero, .v5-s4-dev-btn',
+          'deal'
+        );
         return;
       }
 
@@ -1939,6 +2058,10 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         if (!Number.isInteger(idx) || idx < 0 || idx > 5) return;
         draftUpgradeSlotIdx = draftUpgradeSlotIdx === idx ? null : idx;
         render();
+        if (draftUpgradeSlotIdx !== null) {
+          motionDirector?.playSpotlightPulse('forge');
+          motionDirector?.animateSubtreeCards(appRoot, '.v5-s4-upg-hero', 'flip');
+        }
         return;
       }
 
@@ -1952,6 +2075,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           draftDeviceChoice = { type: 'equip', deviceId: did };
         }
         render();
+        motionDirector?.animateSubtreeCards(appRoot, '.v5-s4-dev-btn.is-active', 'deal');
         return;
       }
 

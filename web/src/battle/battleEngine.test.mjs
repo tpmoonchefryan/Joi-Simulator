@@ -788,20 +788,29 @@ test('v5 V-GATE-8: moveRunSlot ordered shift, 186/186 unique per-card VFX profil
     assert.ok(html.includes('v5-tline'), `${card.id} balanced title missing span wrapper`);
   }
 
-  // 3. 186/186 unique per-card VFX signatures & pure-SVG motifs
-  const signatures = new Set();
+  // 3. 186/186 unique per-card pure visual VFX tuples (strictly WITHOUT card.id!) & all 186 effectShort complete
+  const visualTuples = new Set();
   const motifs = new Set();
   const patterns = new Set();
   for (const card of BATTLE_CARDS) {
+    assert.ok(
+      card.effectShort && card.effectShort.length >= 6 && !card.effectShort.includes('...') && !card.effectShort.includes('…'),
+      `${card.id} effectShort incomplete: ${card.effectShort}`
+    );
     const profile = getCardVfxProfile(card);
-    signatures.add(profile.signatureId);
+    assert.equal(
+      profile.visualTupleKey.includes(card.id),
+      false,
+      `${card.id} visualTupleKey must NOT depend on card.id: ${profile.visualTupleKey}`
+    );
+    visualTuples.add(profile.visualTupleKey);
     motifs.add(profile.motifKind);
     patterns.add(profile.pattern);
     const svg = renderMotifGlyphSvg(profile.motifKind, profile.primaryColor, profile.secondaryColor);
     assert.ok(svg.startsWith('<svg') && !svg.includes('http') && !svg.includes('<image'), `Invalid motif SVG for ${card.id}`);
   }
-  assert.equal(signatures.size, 186, `Expected 186 unique VFX signatures, got ${signatures.size}`);
-  assert.ok(motifs.size >= 16, `Expected >=16 distinct motifs across 186 cards, got ${motifs.size}`);
-  assert.ok(patterns.size >= 6, `Expected >=6 distinct choreography patterns, got ${patterns.size}`);
+  assert.equal(visualTuples.size, 186, `Expected 186 unique pure visual VFX tuples, got ${visualTuples.size}`);
+  assert.ok(motifs.size >= 40, `Expected >=40 distinct story-prop motifs across 186 cards, got ${motifs.size}`);
+  assert.equal(patterns.size, 10, `Expected all 10 distinct SVG weapon paths across 186 cards, got ${patterns.size}`);
 });
 

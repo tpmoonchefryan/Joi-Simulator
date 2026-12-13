@@ -900,19 +900,22 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
   const capturedStates = [];
   const vpSummary = {};
 
-  const captureState = async (page, vp, stateName) => {
+  const captureState = async (page, vp, stateName, opts = { waitAnims: true }) => {
     if (!captureDir) return;
-    // Wait for entrance camera transition & visible pure-SVG <img> decoding before capturing PNG
-    await page.evaluate(async () => {
-      const layer = document.querySelector('.v5-screen-layer');
-      if (layer && typeof layer.getAnimations === 'function') {
-        const finiteAnims = layer
-          .getAnimations({ subtree: true })
-          .filter((a) => {
-            const t = a.effect?.getTiming?.();
-            return t && t.iterations !== Infinity;
-          });
-        await Promise.allSettled(finiteAnims.map((a) => a.finished.catch(() => {})));
+    const waitAnims = opts?.waitAnims !== false;
+    // Optionally wait for finite entrance camera transition & visible pure-SVG <img> decoding before capturing PNG
+    await page.evaluate(async (shouldWaitAnims) => {
+      if (shouldWaitAnims) {
+        const shell = document.querySelector('.battle-shell');
+        if (shell && typeof shell.getAnimations === 'function') {
+          const finiteAnims = shell
+            .getAnimations({ subtree: true })
+            .filter((a) => {
+              const t = a.effect?.getTiming?.();
+              return t && t.iterations !== Infinity;
+            });
+          await Promise.allSettled(finiteAnims.map((a) => a.finished.catch(() => {})));
+        }
       }
       const imgs = Array.from(document.querySelectorAll('.battle-shell img'));
       await Promise.allSettled(
@@ -927,13 +930,25 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
         })
       );
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    });
+    }, waitAnims);
     const fname = `${stateName}_${vp.shortTag}.png`;
     await page.screenshot({ path: path.join(captureDir, fname), fullPage: false });
     if (!capturedStates.includes(fname)) capturedStates.push(fname);
   };
 
   const assertV5Clean = async (page, vp, label) => {
+    await page.evaluate(async () => {
+      const shell = document.querySelector('.battle-shell');
+      if (shell && typeof shell.getAnimations === 'function') {
+        const finiteAnims = shell
+          .getAnimations({ subtree: true })
+          .filter((a) => {
+            const t = a.effect?.getTiming?.();
+            return t && t.iterations !== Infinity;
+          });
+        await Promise.allSettled(finiteAnims.map((a) => a.finished.catch(() => {})));
+      }
+    });
     const metrics = await page.evaluate((banned) => {
       const docEl = document.documentElement;
       const shell = document.querySelector('.battle-shell');
@@ -961,7 +976,7 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
       const clippedTexts = [];
       const textEls = Array.from(
         document.querySelectorAll(
-          '.battle-shell .v5-s0-logo, .battle-shell .v5-s0-sub, .battle-shell .v5-onair-pill, .battle-shell .v5-s3-round-pill, .battle-shell .v5-s3-boss-name, .battle-shell .v5-s3-slot-name, .battle-shell .v5-s3-stat-pill, .battle-shell .v5-s3-dm-pill, .battle-shell .v5-s3-fb-dm, .battle-shell .v5-s3-fb-quote, .battle-shell .v5-s4-offer-btn, .battle-shell .v5-s4-hand-btn, .battle-shell .v5-codex-card'
+          '.battle-shell .v5-s0-logo, .battle-shell .v5-s0-sub, .battle-shell .v5-onair-pill, .battle-shell .v5-s3-round-pill, .battle-shell .v5-s3-boss-name, .battle-shell .v5-s3-slot-name, .battle-shell .v5-s3-stat-pill, .battle-shell .v5-s3-dm-pill, .battle-shell .v5-s3-fb-dm, .battle-shell .v5-s3-fb-quote, .battle-shell .v5-s4-offer-btn, .battle-shell .v5-s4-hand-btn, .battle-shell .v5-codex-card, .battle-shell .v5-s2-tcg-effect, .battle-shell .v5-s1-dc-effect, .battle-shell .v5-codex-card-effect'
         )
       );
       for (const el of textEls) {
@@ -972,11 +987,11 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
         if (st.textOverflow === 'ellipsis') {
           clippedTexts.push({ cls: el.className, reason: 'ellipsis' });
         }
-        if (el.scrollWidth > el.clientWidth + 2) {
+        if (el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2) {
           clippedTexts.push({
             cls: el.className,
-            reason: `scrollW=${el.scrollWidth}>clientW=${el.clientWidth}`,
-            text: (el.textContent || '').trim().slice(0, 24),
+            reason: `scroll(${el.scrollWidth}x${el.scrollHeight})>client(${el.clientWidth}x${el.clientHeight})`,
+            text: (el.textContent || '').trim().slice(0, 28),
           });
         }
       }
@@ -1204,19 +1219,50 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
       assert.ok(shellH <= 920 && shellH >= 800, `${labelBase}: tall viewport .battle-shell height=${shellH} out of [800, 920]`);
     }
 
-    // 03_s1_starter
+    // 03_s1_starter + verify live button burst & transition overlay
     await page.click('[data-v5-action="start-stream"]');
     await page.waitForSelector('[data-v5-screen="s1"]');
+    const fxStateOnStart = await page.evaluate(() => {
+      const ov = document.querySelector('[data-v5-fx-overlay]');
+      return {
+        clickSeq: Number(ov?.getAttribute('data-v5-click-seq') || '0'),
+        lastTrans: ov?.getAttribute('data-v5-last-trans') || '',
+        activeAnims: ov ? ov.getAnimations({ subtree: true }).length : 0,
+      };
+    });
+    assert.ok(fxStateOnStart.clickSeq >= 1, `${labelBase}: missing button burst clickSeq on start-stream`);
+    assert.equal(fxStateOnStart.lastTrans, 'studio_dolly_in', `${labelBase}: expected studio_dolly_in transition`);
+    assert.ok(fxStateOnStart.activeAnims >= 1, `${labelBase}: expected live WAAPI feedback in [data-v5-fx-overlay]`);
+
     assert.equal(await page.locator('[data-v5-screen="s1"] .is-selected').count(), 0, `${labelBase}: S1 0 preselection`);
     assert.equal(await page.locator('[data-v5-action="confirm-starter"]').isDisabled(), true);
+    const s1EffectTexts = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('.v5-s1-dc-effect')).map((el) => (el.textContent || '').trim())
+    );
+    assert.equal(s1EffectTexts.length, 2, `${labelBase}: S1 expected 2 starter effect boxes`);
+    assert.ok(s1EffectTexts.every((t) => t.length >= 6), `${labelBase}: S1 effect boxes must show full effectShort`);
     await assertV5Clean(page, vp, `${labelBase}:03_s1_starter`);
     await captureState(page, vp, '03_s1_starter');
     await page.locator('[data-battle-starter]').first().click();
     await page.click('[data-v5-action="confirm-starter"]');
 
-    // 04_s2_lobby
+    // 04_s2_lobby + verify all 6 S2 cards display complete effectShort (no 4-char stub / no empty black void)
     await page.waitForSelector('[data-v5-screen="s2_lobby"]');
     await assertV5Clean(page, vp, `${labelBase}:04_s2_lobby`);
+    const s2Effects = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-v5-lobby-slot]')).map((el) => ({
+        cid: el.getAttribute('data-battle-card-id') || '',
+        effectText: (el.querySelector('[data-v5-card-effect]')?.textContent || '').trim(),
+      }))
+    );
+    assert.equal(s2Effects.length, 6, `${labelBase}: expected 6 S2 lobby cards`);
+    for (const item of s2Effects) {
+      assert.equal(
+        item.effectText,
+        cardsById[item.cid]?.effectShort,
+        `${labelBase}: S2 card ${item.cid} must display full effectShort "${cardsById[item.cid]?.effectShort}", got "${item.effectText}"`
+      );
+    }
     await captureState(page, vp, '04_s2_lobby');
 
     // 06_s2_boss_intel
@@ -1306,6 +1352,23 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     await page.click('[data-v5-action="start-battle"]');
     await page.waitForSelector('[data-v5-screen="s3"]');
 
+    // Verify S2->S3 thematic shutter wipe + capture live mid-transition shutter frame immediately before retracting
+    const s3TransState = await page.evaluate(() => {
+      const ov = document.querySelector('[data-v5-fx-overlay]');
+      return {
+        lastTrans: ov?.getAttribute('data-v5-last-trans') || '',
+        activeAnims: ov ? ov.getAnimations({ subtree: true }).length : 0,
+      };
+    });
+    assert.equal(s3TransState.lastTrans, 'reality_shutter_wipe', `${labelBase}: expected reality_shutter_wipe transition`);
+    assert.ok(s3TransState.activeAnims >= 1, `${labelBase}: expected active shutter wipe animation`);
+    if (captureDir) {
+      await page.screenshot({ path: path.join(captureDir, `06c_s2_to_s3_transition_wipe_${vp.shortTag}.png`), fullPage: false });
+      if (!capturedStates.includes(`06c_s2_to_s3_transition_wipe_${vp.shortTag}.png`)) {
+        capturedStates.push(`06c_s2_to_s3_transition_wipe_${vp.shortTag}.png`);
+      }
+    }
+
     const s3Metrics = await assertV5Clean(page, vp, `${labelBase}:07_s3_battle_default`);
     assert.equal(s3Metrics.joiCount, 0, `${labelBase}: S3 non-flashback Joi count must be 0`);
     const zxBattlePose = await page.getAttribute('[data-v5-character="zhouxin"]', 'data-v5-zhouxin-pose');
@@ -1327,8 +1390,38 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     assert.ok(Math.abs(s3Align.zxCxPct - 26.67) <= 6, `${labelBase}: Zhouxin pedestal X misaligned ${s3Align.zxCxPct.toFixed(1)}%`);
     await captureState(page, vp, '07_s3_battle_default');
 
+    // Capture TWO distinct cards' live mid-attack SVG weapon+prop VFX frames without waiting for animations to finish
     await page.waitForSelector('[data-s3-vfx-layer][data-v5-vfx]:not([data-v5-vfx=""])', { timeout: 4000 });
-    await captureState(page, vp, '07b_s3_mid_attack_vfx');
+    const vfxCard1 = await page.evaluate(() => {
+      const layer = document.querySelector('[data-s3-vfx-layer]');
+      return {
+        cardVfx: layer?.getAttribute('data-v5-card-vfx') || '',
+        weapon: layer?.getAttribute('data-v5-weapon') || '',
+        liveWeaponAnims: layer ? layer.getAnimations({ subtree: true }).length : 0,
+      };
+    });
+    assert.ok(vfxCard1.cardVfx.length > 0 && vfxCard1.weapon.length > 0 && vfxCard1.liveWeaponAnims >= 1, `${labelBase}: expected active SVG weapon/prop VFX on card 1`);
+    await captureState(page, vp, '07b_s3_mid_attack_vfx', { waitAnims: false });
+
+    await page.waitForFunction(
+      (firstKey) => {
+        const layer = document.querySelector('[data-s3-vfx-layer]');
+        const cur = layer?.getAttribute('data-v5-card-vfx') || '';
+        const vfx = layer?.getAttribute('data-v5-vfx') || '';
+        return cur.length > 0 && cur !== firstKey && vfx.length > 0;
+      },
+      vfxCard1.cardVfx,
+      { timeout: 6000 }
+    );
+    const vfxCard2 = await page.evaluate(() => {
+      const layer = document.querySelector('[data-s3-vfx-layer]');
+      return {
+        cardVfx: layer?.getAttribute('data-v5-card-vfx') || '',
+        weapon: layer?.getAttribute('data-v5-weapon') || '',
+      };
+    });
+    assert.notEqual(vfxCard2.cardVfx, vfxCard1.cardVfx, `${labelBase}: two cards must have distinct pure-visual VFX tuples`);
+    await captureState(page, vp, '07c_s3_card2_attack_vfx', { waitAnims: false });
 
     await page.evaluate(() => {
       window.__v5FbObserved = 0;
@@ -1559,6 +1652,20 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     await page.click('[data-v5-action="open-codex"]');
     await page.waitForSelector('[data-v5-screen="s5_codex"]');
     assert.ok(((await page.textContent('[data-v5-codex-page]')) || '').includes('共 186 张'), `${labelBase}: Codex must list 186 cards`);
+    const codexEffects = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-v5-codex-effect]')).map((el) => ({
+        cid: el.closest('[data-card-id]')?.getAttribute('data-card-id') || '',
+        text: (el.textContent || '').trim(),
+      }))
+    );
+    assert.equal(codexEffects.length, 4, `${labelBase}: Codex unlocked 4 base cards should render effectShort box`);
+    for (const ce of codexEffects) {
+      assert.equal(
+        ce.text,
+        cardsById[ce.cid]?.effectShort,
+        `${labelBase}: Codex card ${ce.cid} effectShort mismatch`
+      );
+    }
     await assertV5Clean(page, vp, `${labelBase}:17_s5_codex`);
     await captureState(page, vp, '17_s5_codex');
     await page.click('[data-v5-action="codex-filter"][data-filter="high"]');
