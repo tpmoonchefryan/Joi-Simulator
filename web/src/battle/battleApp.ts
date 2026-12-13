@@ -36,8 +36,9 @@ import type {
 import {
   ASSET_REGISTRY_COUNTS,
   getJoiSpriteUrl,
-  getStudioMicUrl,
-  getZhouxinUrl,
+  preloadAssetUrls,
+  preloadCardArtUrls,
+  preloadCoreV5Assets,
 } from './v5Assets.ts';
 import { attachZeroThrashDrag } from './v5DragController.ts';
 import {
@@ -408,6 +409,10 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     const modalHost = shell.querySelector<HTMLElement>('[data-v5-modal-host]');
     if (stageHost) {
       stageHost.innerHTML = renderMainBody();
+      const srcs = Array.from(stageHost.querySelectorAll<HTMLImageElement>('img'))
+        .map((el) => el.getAttribute('src') || '')
+        .filter(Boolean);
+      preloadAssetUrls(srcs);
     }
     if (modalHost) {
       modalHost.innerHTML = renderModal();
@@ -459,19 +464,8 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   }
 
   function preloadS3Images(): void {
-    if (typeof Image === 'undefined') return;
-    const urls = [
-      getZhouxinUrl('battle_idle'),
-      getZhouxinUrl('battle_cast'),
-      getZhouxinUrl('battle_guard'),
-      getJoiSpriteUrl(profile.settings.skin, 'bust_happy'),
-      getStudioMicUrl(),
-    ];
-    for (const u of urls) {
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = u;
-    }
+    preloadCoreV5Assets();
+    preloadCardArtUrls(game.formation);
   }
 
   function updateS3Hp(hp: number): void {
@@ -537,6 +531,16 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
 
   function revealS3VictoryToast(): void {
     if (!s3Refs || s3VictoryToastShown) return;
+    clearTimers();
+    hideS3Cutin();
+    if (s3Refs.fbOverlay) {
+      s3Refs.fbOverlay.style.transition = 'none';
+      s3Refs.fbOverlay.style.opacity = '0';
+      s3Refs.fbOverlay.style.visibility = 'hidden';
+    }
+    if (s3Refs.vfxLayer) {
+      s3Refs.vfxLayer.dataset.v5Vfx = '';
+    }
     s3VictoryToastShown = true;
     const res = game.lastResult;
     setS3BossPose('defeated');
@@ -1697,6 +1701,12 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     { signal }
   );
 
+  preloadCoreV5Assets();
+  preloadCardArtUrls([
+    ...game.formation,
+    ...(game.draftOffers?.cardOffers || []),
+    ...Object.values(STARTER_PACKS).flatMap((p) => p.addCards),
+  ]);
   render();
 
   return () => {

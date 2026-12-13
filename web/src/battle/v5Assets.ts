@@ -123,3 +123,31 @@ export const ASSET_REGISTRY_COUNTS = {
   bossSprites: BUNDLED_SVG_PATHS.filter((p) => p.startsWith('./assets/bosses/')).length,
   unifiedMic: UNIFIED_MIC_KEY,
 } as const;
+
+/**
+ * Persistent Image preload cache so in-flight SVG fetches are never aborted
+ * when screens unmount rapidly during transitions or E2E flows.
+ */
+const PRELOAD_CACHE = new Map<string, HTMLImageElement>();
+
+export function preloadAssetUrls(urls: readonly string[]): void {
+  if (typeof Image === 'undefined') return;
+  for (const url of urls) {
+    if (!url || PRELOAD_CACHE.has(url)) continue;
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    PRELOAD_CACHE.set(url, img);
+  }
+}
+
+export function preloadCoreV5Assets(): void {
+  const coreUrls = BUNDLED_SVG_PATHS.filter((p) => !p.startsWith('./assets/cards_186/')).map(
+    (p) => RAW_SVG_URLS[p]
+  );
+  preloadAssetUrls(coreUrls);
+}
+
+export function preloadCardArtUrls(cardIds: readonly BattleCardId[]): void {
+  preloadAssetUrls(cardIds.map((id) => getCardArtUrl(id)));
+}

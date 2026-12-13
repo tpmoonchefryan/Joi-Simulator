@@ -901,6 +901,32 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
 
   const captureState = async (page, vp, stateName) => {
     if (!captureDir) return;
+    // Wait for entrance camera transition & visible pure-SVG <img> decoding before capturing PNG
+    await page.evaluate(async () => {
+      const layer = document.querySelector('.v5-screen-layer');
+      if (layer && typeof layer.getAnimations === 'function') {
+        const finiteAnims = layer
+          .getAnimations({ subtree: true })
+          .filter((a) => {
+            const t = a.effect?.getTiming?.();
+            return t && t.iterations !== Infinity;
+          });
+        await Promise.allSettled(finiteAnims.map((a) => a.finished.catch(() => {})));
+      }
+      const imgs = Array.from(document.querySelectorAll('.battle-shell img'));
+      await Promise.allSettled(
+        imgs.map((img) => {
+          if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+          return new Promise((resolve) => {
+            const done = () => resolve();
+            img.addEventListener('load', done, { once: true });
+            img.addEventListener('error', done, { once: true });
+            setTimeout(done, 1200);
+          });
+        })
+      );
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    });
     const fname = `${stateName}_${vp.shortTag}.png`;
     await page.screenshot({ path: path.join(captureDir, fname), fullPage: false });
     if (!capturedStates.includes(fname)) capturedStates.push(fname);

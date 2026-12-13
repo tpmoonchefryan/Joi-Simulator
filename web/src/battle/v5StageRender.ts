@@ -88,19 +88,20 @@ export function renderS0Screen(profile: V5ProfileState, hasResume: boolean, isEn
       </header>
 
       <div class="v5-s0-studio">
-        <div class="v5-studio-window-glow" aria-hidden="true"></div>
+        <div class="v5-studio-fairy-lights" aria-hidden="true"></div>
+        <div class="v5-studio-moon" aria-hidden="true"></div>
+        <div class="v5-studio-skyline" aria-hidden="true"></div>
+        <div class="v5-s0-title-card">
+          <h1 class="v5-s0-logo" style="margin:0;">轴伊模拟器</h1>
+          <div class="v5-s0-eng">JOI SIMULATOR</div>
+          <div class="v5-s0-sub">每晚 22:00 · 看完直播迎战现实</div>
+        </div>
         <div class="v5-studio-desk" aria-hidden="true"></div>
         <div class="v5-studio-actors">
-          ${renderJoiIdleSprite(skin, 'v5-joi-stage-slot')}
           ${renderUnifiedMic('v5-mic-stage-slot')}
+          ${renderJoiIdleSprite(skin, 'v5-joi-stage-slot')}
           ${renderSingleZhouxin('idle', 'v5-zhouxin-desk-slot')}
         </div>
-      </div>
-
-      <div class="v5-s0-title-card">
-        <h1 class="v5-s0-logo" style="margin:0;">轴伊模拟器</h1>
-        <div class="v5-s0-eng">JOI SIMULATOR</div>
-        <div class="v5-s0-sub">每晚 22:00 · 看完直播迎战现实</div>
       </div>
 
       <div class="v5-s0-status-card" data-v5-tower-summary="true">
@@ -108,8 +109,9 @@ export function renderS0Screen(profile: V5ProfileState, hasResume: boolean, isEn
         <span>🃏 已邂逅回忆 <strong>${encounteredCardIds.length}</strong>/186</span>
       </div>
 
-      <button type="button" class="v5-cta-primary" data-v5-action="start-stream">
-        🎙️ 开始今晚直播
+      <button type="button" class="v5-cta-primary v5-cta-hero" data-v5-action="start-stream">
+        <span class="v5-cta-main">🎙️ 开始今晚直播</span>
+        <span class="v5-cta-sub">START NEW STREAM · 22:00</span>
       </button>
 
       ${
@@ -1079,7 +1081,10 @@ export function renderS4SupplyScreen(params: {
               <span>#${idx + 1} ${escapeHtml(meta.glyph)}</span>
               <span style="color:${upg > 0 ? '#fde047' : '#bae6fd'};">${upg > 0 ? '★' : ''}${effDmg}</span>
             </div>
-            <div style="font-size:10.5px;font-weight:800;color:#f8fafc;line-height:1.15;">${escapeHtml(card.shortName)}</div>
+            <div class="v5-mini-card-art">
+              <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
+            </div>
+            <div style="font-size:10px;font-weight:800;color:#f8fafc;line-height:1.15;">${escapeHtml(card.shortName)}</div>
           </button>
         `;
       })
@@ -1113,7 +1118,10 @@ export function renderS4SupplyScreen(params: {
               <span>#${idx + 1} ${escapeHtml(meta.glyph)}</span>
               <span style="color:#fde047;">${curDmg} → ★${curDmg + UPGRADE_DELTA}</span>
             </div>
-            <div style="font-size:11px;font-weight:800;color:#f8fafc;">${escapeHtml(card.shortName)}</div>
+            <div class="v5-mini-card-art">
+              <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
+            </div>
+            <div style="font-size:10.5px;font-weight:800;color:#f8fafc;">${escapeHtml(card.shortName)}</div>
           </button>
         `;
       })
@@ -1143,10 +1151,11 @@ export function renderS4SupplyScreen(params: {
           data-battle-device-offer="${escapeHtml(did)}"
           aria-pressed="${isSel ? 'true' : 'false'}"
         >
-          <div style="display:flex;align-items:center;gap:3px;">
+          <div style="display:flex;align-items:center;gap:4px;">
             ${renderDeviceSprite(did)}
           </div>
-          <span style="line-height:1.1;">${escapeHtml(dev.name)}</span>
+          <span class="v5-s4-dev-name">${escapeHtml(dev.name)}</span>
+          <span class="v5-s4-dev-tag">${escapeHtml(dev.shortTag)}</span>
         </button>
       `;
     })
@@ -1316,8 +1325,14 @@ export function renderS5VictoryScreen(params: {
             const u = upgrades[cid] || 0;
             return `
               <button type="button" class="v5-s4-hand-btn" data-route="${escapeHtml(c.archetype)}" data-v5-action="open-detail" data-card-id="${escapeHtml(cid)}">
-                <span style="font-size:9.5px;color:#cbd5e1;">#${i + 1} ${u > 0 ? '★+8' : ARCHETYPE_META[c.archetype].glyph}</span>
-                <span style="font-size:10.5px;font-weight:800;">${escapeHtml(c.shortName)}</span>
+                <div class="v5-row-between" style="width:100%;font-size:9.5px;color:#cbd5e1;font-weight:800;">
+                  <span>#${i + 1} ${escapeHtml(ARCHETYPE_META[c.archetype].glyph)}</span>
+                  <span style="color:${u > 0 ? '#fde047' : '#bae6fd'};">${u > 0 ? '★+8' : c.baseDmg}</span>
+                </div>
+                <div class="v5-mini-card-art">
+                  <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
+                </div>
+                <span style="font-size:10px;font-weight:800;color:#f8fafc;">${escapeHtml(c.shortName)}</span>
               </button>
             `;
           })
@@ -1390,8 +1405,14 @@ export function renderS5DefeatScreen(params: {
             const c = BATTLE_CARD_BY_ID[cid];
             return `
               <button type="button" class="v5-s4-hand-btn" data-route="${escapeHtml(c.archetype)}" data-v5-action="open-detail" data-card-id="${escapeHtml(cid)}">
-                <span style="font-size:9.5px;color:#94a3b8;">#${i + 1} ${escapeHtml(ARCHETYPE_META[c.archetype].glyph)}</span>
-                <span style="font-size:10.5px;font-weight:800;">${escapeHtml(c.shortName)}</span>
+                <div class="v5-row-between" style="width:100%;font-size:9.5px;color:#94a3b8;font-weight:800;">
+                  <span>#${i + 1} ${escapeHtml(ARCHETYPE_META[c.archetype].glyph)}</span>
+                  <span style="color:#bae6fd;">${c.baseDmg}</span>
+                </div>
+                <div class="v5-mini-card-art">
+                  <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
+                </div>
+                <span style="font-size:10px;font-weight:800;color:#f8fafc;">${escapeHtml(c.shortName)}</span>
               </button>
             `;
           })
