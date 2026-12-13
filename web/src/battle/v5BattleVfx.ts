@@ -1,5 +1,6 @@
 import { escapeHtml } from '../assets/assetRegistry.ts';
 import type { BattleCardDef, BossId } from './battleTypes.ts';
+import { renderPixelBottleShieldPipSvg } from './v5PixelChrome.ts';
 import {
   CARD_VFX_CATALOG,
   getCardVisualTupleKey,
@@ -261,7 +262,7 @@ export function createS3VfxController(
       </div>
     </div>
     <div class="v5-vfx-shield-orbit" data-vfx-shields>
-      ${[0, 1, 2, 3, 4].map((i) => `<span class="v5-vfx-shield-pip p${i}" data-shield-pip="${i}"></span>`).join('')}
+      ${[0, 1, 2, 3, 4].map((i) => `<span class="v5-vfx-shield-pip p${i}" data-shield-pip="${i}">${renderPixelBottleShieldPipSvg()}</span>`).join('')}
     </div>
     <div class="v5-vfx-echo-tether" data-vfx-echo-tether></div>
     <div class="v5-vfx-boss-wave" data-vfx-boss-wave></div>

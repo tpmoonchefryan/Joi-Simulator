@@ -33,16 +33,17 @@ import { buildQuoteErrorReport, getBilibiliJumpInfo } from '../lib/quoteComplian
 import {
   getContiguousQuoteExcerpt,
   renderReturnStudioHeaderBgSvg,
-  renderS3RealityArenaSvg,
 } from './v5SceneBackdrop.ts';
 import {
   renderAskboxPixelIconSvg,
   renderBackArrowPixelIconSvg,
   renderCassettePixelIconSvg,
   renderClosePixelIconSvg,
+  renderFastForwardPixelIconSvg,
   renderForwardArrowPixelIconSvg,
   renderIcePixelPinSvg,
   renderMixerPixelIconSvg,
+  renderPausePixelIconSvg,
   renderPixelArcadeCtaSvg,
   renderPixelArcadeSingleCtaSvg,
   renderPixelCassetteSvg,
@@ -50,6 +51,7 @@ import {
   renderPixelMasterTcgFrameSvg,
   renderPixelPanelFrameSvg,
   renderPixelTcgCardFrameSvg,
+  renderPlayPixelIconSvg,
   renderRipeningOrangeSvg,
   renderRoutePixelGlyphSvg,
   renderSegmentedPixelBarHtml,
@@ -59,6 +61,7 @@ import {
   renderS0StudioRoomSvg,
   renderS1StudioHeaderDeskSvg,
   renderS1StudioHeaderRoomSvg,
+  renderS3PixelRealityArenaSvg,
 } from './v5PixelRooms.ts';
 import {
   formatBalancedCardTitle,
@@ -924,7 +927,7 @@ export function renderS3BattleScreen(params: {
   const firstExcerpt = getContiguousQuoteExcerpt(firstCard.verbatim_quote, 22);
 
   const dotsHtml = formation
-    .map((_, idx) => `<span class="v5-s3-dot ${idx === 0 ? 'is-current' : ''}" data-s3-dot="${idx}"></span>`)
+    .map((_, idx) => `<span class="v5-s3-dot is-pixel ${idx === 0 ? 'is-current' : ''}" data-s3-dot="${idx}"></span>`)
     .join('');
 
   const railHtml = formation
@@ -934,11 +937,11 @@ export function renderS3BattleScreen(params: {
       const effDmg = card.baseDmg + upg * UPGRADE_DELTA;
       return `
         <div
-          class="v5-s3-slot v5-tcg-surface ${upg > 0 ? 'is-upgraded' : ''}"
+          class="v5-s3-slot is-pixel v5-tcg-surface ${upg > 0 ? 'is-upgraded' : ''}"
           data-s3-slot="${idx}"
           data-route="${escapeHtml(card.archetype)}"
         >
-          ${renderMiniTcgFrameSvg(card.archetype, { rarity: card.rarity, upgraded: upg > 0 })}
+          ${renderPixelTcgCardFrameSvg(card.archetype, { rarity: card.rarity, upgraded: upg > 0 })}
           <div class="v5-tcg-inner">
             <div class="v5-s3-slot-top">
               <span class="v5-s3-slot-num">#${idx + 1}</span>
@@ -946,7 +949,7 @@ export function renderS3BattleScreen(params: {
             </div>
             <div class="v5-s3-slot-art-wrap">
               <img class="v5-pixel-svg v5-s3-slot-art" src="${escapeHtml(getCardArtUrl(cid))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
-              ${card.isIcebreak ? '<span class="v5-ice-badge">❄</span>' : ''}
+              ${card.isIcebreak ? `<span class="v5-ice-badge is-pixel">${renderIcePixelPinSvg()}</span>` : ''}
             </div>
             <div class="v5-s3-slot-name">${formatBalancedCardTitle(card.shortName)}</div>
             <div class="v5-s3-slot-role">${escapeHtml(getCardCompactActionLabel(card))}</div>
@@ -958,10 +961,10 @@ export function renderS3BattleScreen(params: {
     .join('');
 
   return `
-    <div class="v5-screen-layer v5-s3-screen ${isEntering ? 'is-entering' : ''}" data-v5-screen="s3">
+    <div class="v5-screen-layer v5-s3-screen is-pixel is-${escapeHtml(skin)} ${isEntering ? 'is-entering' : ''}" data-v5-screen="s3">
       <div class="v5-s3-arena" data-v5-boss-arena="${escapeHtml(bossId)}">
         <div class="v5-s3-world">
-          ${renderS3RealityArenaSvg(bossId)}
+          ${renderS3PixelRealityArenaSvg(bossId)}
 
           <img
             class="v5-pixel-svg v5-s3-boss-sprite"
@@ -975,9 +978,9 @@ export function renderS3BattleScreen(params: {
           />
 
           <div class="v5-s3-dm-strip" aria-live="off">
-            <div class="v5-s3-dm-pill is-a" data-s3-dm="0" data-active="false"></div>
-            <div class="v5-s3-dm-pill is-b" data-s3-dm="1" data-active="false"></div>
-            <div class="v5-s3-dm-pill is-c" data-s3-dm="2" data-active="false"></div>
+            <div class="v5-s3-dm-pill is-pixel is-a" data-s3-dm="0" data-active="false"></div>
+            <div class="v5-s3-dm-pill is-pixel is-b" data-s3-dm="1" data-active="false"></div>
+            <div class="v5-s3-dm-pill is-pixel is-c" data-s3-dm="2" data-active="false"></div>
           </div>
 
           <div
@@ -997,51 +1000,56 @@ export function renderS3BattleScreen(params: {
           <div class="v5-s3-vfx-layer" data-s3-vfx-layer data-v5-vfx="" data-v5-card-vfx="" aria-hidden="true"></div>
         </div>
 
-        <header class="v5-topbar v5-s3-topbar">
-          <div class="v5-s3-clock-pill">
-            <span class="v5-clock-dot" aria-hidden="true"></span>
+        <header class="v5-topbar v5-s3-topbar is-pixel">
+          <div class="v5-s3-clock-pill is-pixel">
+            <span class="v5-clock-dot is-pixel ${bossId === 'boss_2' ? 'is-lav' : bossId === 'boss_3' ? 'is-amber' : ''}" aria-hidden="true"></span>
             <span>${clockChip}</span>
           </div>
-          <div class="v5-onair-pill v5-s3-round-pill" data-s3-round-pill>第 ${floor} 层 · 第 1 / 2 轮</div>
+          <div class="v5-onair-pill v5-s3-round-pill is-pixel" data-s3-round-pill>第 ${floor} 层 · 第 1 / 2 轮</div>
           <button
             type="button"
-            class="v5-pill-btn is-intel"
+            class="v5-px-pill-btn is-s3-intel"
             data-v5-action="open-boss-intel"
             data-boss-id="${escapeHtml(bossId)}"
             data-floor="${floor}"
             data-focus-key="s3-boss-intel"
-          ><span class="v5-pill-btn-inner">首领 ⓘ</span></button>
+          ><span>首领 ⓘ</span></button>
           <button
             type="button"
-            class="v5-orb-btn"
+            class="v5-px-icon-btn v5-s3-top-pause ${paused ? 'is-active' : ''}"
             data-v5-action="toggle-pause"
             data-s3-pause-btn
+            data-paused="${paused ? 'true' : 'false'}"
             aria-pressed="${paused ? 'true' : 'false'}"
             aria-label="${paused ? '继续演出' : '暂停演出'}"
-          ><span class="v5-orb-inner">${paused ? '▶' : '⏸'}</span></button>
+          >
+            <span class="v5-s3-ico-pause">${renderPausePixelIconSvg(skin)}</span>
+            <span class="v5-s3-ico-play">${renderPlayPixelIconSvg(skin)}</span>
+          </button>
         </header>
 
-        <div class="v5-s3-boss-hud">
+        <div class="v5-s3-boss-hud is-pixel">
           <div class="v5-s3-boss-head">
-            <span class="v5-s3-boss-name">✴ ${escapeHtml(boss.name)}</span>
+            <span class="v5-s3-boss-name">✦ ${escapeHtml(boss.name)}</span>
             <span class="v5-s3-hp-text" data-s3-hp-text>${maxHp}/${maxHp}</span>
           </div>
-          <div class="v5-s3-hp-track">
+          <div class="v5-s3-hp-track is-pixel">
             <div class="v5-s3-hp-trail" data-s3-hp-trail style="transform:scaleX(1);"></div>
             <div class="v5-s3-hp-fill" data-s3-hp-fill style="transform:scaleX(1);"></div>
+            <div class="v5-s3-hp-grid" aria-hidden="true"></div>
             ${armorPct !== null ? `<div class="v5-s3-armor-tick" style="left:${armorPct}%;" aria-hidden="true"></div>` : ''}
           </div>
           <div class="v5-s3-warn-line" data-s3-boss-warn data-s3-armor-tag data-active="true">
-            ${armorThreshold !== null ? `🛡️ 护甲线 >${armorThreshold} · 穿甲直伤` : bossId === 'boss_2' ? '🌙 哈欠波 · 3号位后无盾折半' : '✴ 早八低气压 · 破冰升温可解'}
+            ${armorThreshold !== null ? `◆ 护甲线 >${armorThreshold} · 穿甲直伤` : bossId === 'boss_2' ? '☾ 哈欠波 · 3号位后无盾折半' : '✦ 早八低气压 · 破冰升温可解'}
           </div>
         </div>
 
-        <div class="v5-s3-telemetry">
+        <div class="v5-s3-telemetry is-pixel">
           <div class="v5-s3-tel-head">
             <span>轴芯 · 心理能量</span>
             <strong data-s3-mood>安静</strong>
           </div>
-          <div class="v5-s3-mood-leds" data-s3-mood-leds data-mood="quiet" aria-hidden="true">
+          <div class="v5-s3-mood-leds is-pixel" data-s3-mood-leds data-mood="quiet" aria-hidden="true">
             <span class="is-l1"></span><span class="is-l2"></span><span class="is-l3"></span>
           </div>
           <div class="v5-s3-tel-combo">
@@ -1049,22 +1057,22 @@ export function renderS3BattleScreen(params: {
             <strong data-s3-combo>×1.00</strong>
           </div>
           <div class="v5-s3-tel-pills">
-            <span class="v5-s3-stat-pill is-barrage">💬弹幕×<strong data-s3-barrage>0</strong></span>
-            <span class="v5-s3-stat-pill is-guard">🛡️盾×<strong data-s3-shields>0</strong></span>
-            <span class="v5-s3-stat-pill is-amp">⚡蓄力+<strong data-s3-carry>0</strong></span>
-            <span class="v5-s3-stat-pill is-echo" hidden><strong data-s3-echo>0</strong></span>
+            <span class="v5-s3-stat-pill is-pixel is-barrage">${renderRoutePixelGlyphSvg('barrage')}<span>弹幕×<strong data-s3-barrage>0</strong></span></span>
+            <span class="v5-s3-stat-pill is-pixel is-guard">${renderRoutePixelGlyphSvg('guard')}<span>盾×<strong data-s3-shields>0</strong></span></span>
+            <span class="v5-s3-stat-pill is-pixel is-amp">${renderRoutePixelGlyphSvg('amp')}<span>蓄力+<strong data-s3-carry>0</strong></span></span>
+            <span class="v5-s3-stat-pill is-pixel is-echo" hidden><strong data-s3-echo>0</strong></span>
           </div>
         </div>
 
         <!-- Conditional Diagonal 22:00 Flashback Cut-in Ribbon (0-3 per battle, no pity) -->
         <div
-          class="v5-s3-flashback-overlay"
+          class="v5-s3-flashback-overlay is-pixel is-${escapeHtml(skin)}"
           data-v5-flashback-overlay="true"
           data-v5-flashback-active="false"
           aria-hidden="true"
         >
-          <div class="v5-s3-fb-slant">
-            <div class="v5-s3-fb-actors">
+          <div class="v5-s3-fb-slant is-pixel">
+            <div class="v5-s3-fb-actors is-pixel">
               <img
                 class="v5-pixel-svg v5-s3-fb-joi"
                 data-s3-fb-joi
@@ -1077,7 +1085,7 @@ export function renderS3BattleScreen(params: {
             </div>
             <div class="v5-s3-fb-copy">
               <div class="v5-s3-fb-head">
-                <span class="v5-s3-fb-kicker">✦ 22:00 直播回忆闪回</span>
+                <span class="v5-s3-fb-kicker is-pixel">✦ 22:00 直播回忆闪回</span>
                 <span class="v5-s3-fb-badge" data-s3-fb-badge>高罕 ★</span>
                 <span class="v5-s3-fb-title" data-s3-fb-title></span>
               </div>
@@ -1093,9 +1101,9 @@ export function renderS3BattleScreen(params: {
       </div>
 
       <!-- Active Memory Story Caption Bar -->
-      <div class="v5-s3-caption-bar">
+      <div class="v5-s3-caption-bar is-pixel">
         <div class="v5-s3-cap-top">
-          <span class="v5-s3-cap-title" data-s3-cap-title>▶ #1 ${escapeHtml(firstCard.shortName)}</span>
+          <span class="v5-s3-cap-title" data-s3-cap-title>▸ #1 ${escapeHtml(firstCard.shortName)}</span>
           <span class="v5-s3-cap-badge" data-s3-cap-badge>准备发动</span>
         </div>
         <div class="v5-s3-cap-bot">
@@ -1105,7 +1113,7 @@ export function renderS3BattleScreen(params: {
       </div>
 
       <!-- Lower Live 6-Slot Energy Rail -->
-      <div class="v5-s3-rail-console">
+      <div class="v5-s3-rail-console is-pixel">
         <div class="v5-s3-rail-head">
           <strong>✦ 直播回忆能量轨 (#1 → #6)</strong>
           <div class="v5-s3-dots">${dotsHtml}</div>
@@ -1117,9 +1125,9 @@ export function renderS3BattleScreen(params: {
               .map((i) => {
                 const did = devices[i];
                 if (did) {
-                  return `<span class="v5-s3-dev-pill is-filled">${renderDeviceSprite(did, 'v5-s3-dev-svg')}<span>${escapeHtml(DEVICE_SHORT_NAME[did])}</span></span>`;
+                  return `<span class="v5-s3-dev-pill is-pixel is-filled">${renderDeviceSprite(did, 'v5-s3-dev-svg')}<span>${escapeHtml(DEVICE_SHORT_NAME[did])}</span></span>`;
                 }
-                return `<span class="v5-s3-dev-pill">🎧 外设 ${i + 1} · 空</span>`;
+                return `<span class="v5-s3-dev-pill is-pixel">外设 ${i + 1} · 空</span>`;
               })
               .join('')}
           </div>
@@ -1128,48 +1136,49 @@ export function renderS3BattleScreen(params: {
       </div>
 
       <!-- Bottom 4-Button Pure Auto-Battle Playback Dock -->
-      <div class="v5-s3-playback-dock">
-        <div class="v5-s3-speed-group">
+      <div class="v5-s3-playback-dock is-pixel">
+        <div class="v5-s3-speed-group is-pixel">
           <button
             type="button"
-            class="v5-s3-speed-btn ${speed === 1 ? 'is-active' : ''}"
+            class="v5-s3-speed-btn is-pixel ${speed === 1 ? 'is-active' : ''}"
             data-v5-action="set-speed"
             data-battle-speed="1"
             aria-pressed="${speed === 1 ? 'true' : 'false'}"
-          ><span class="v5-s3-btn-inner">1×</span></button>
+          ><span class="v5-s3-btn-inner is-pixel">1×</span></button>
           <button
             type="button"
-            class="v5-s3-speed-btn ${speed === 2 ? 'is-active' : ''}"
+            class="v5-s3-speed-btn is-pixel ${speed === 2 ? 'is-active' : ''}"
             data-v5-action="set-speed"
             data-battle-speed="2"
             aria-pressed="${speed === 2 ? 'true' : 'false'}"
-          ><span class="v5-s3-btn-inner">2× 速</span></button>
+          ><span class="v5-s3-btn-inner is-pixel">2× 速</span></button>
         </div>
         <button
           type="button"
-          class="v5-s3-ctrl-btn"
+          class="v5-s3-ctrl-btn is-pixel"
           data-v5-action="toggle-pause"
           data-s3-dock-pause
-        ><span class="v5-s3-btn-inner">${paused ? '▶ 继续' : '⏸ 暂停'}</span></button>
+          data-paused="${paused ? 'true' : 'false'}"
+        ><span class="v5-s3-btn-inner is-pixel"><span class="v5-s3-ico-pause">${renderPausePixelIconSvg(skin)}</span><span class="v5-s3-ico-play">${renderPlayPixelIconSvg(skin)}</span><span data-s3-dock-pause-label>${paused ? '继续' : '暂停'}</span></span></button>
         <button
           type="button"
-          class="v5-s3-ctrl-btn"
+          class="v5-s3-ctrl-btn is-pixel"
           data-v5-action="fast-forward"
-        ><span class="v5-s3-btn-inner">⏭ 快进</span></button>
+        ><span class="v5-s3-btn-inner is-pixel">${renderFastForwardPixelIconSvg(skin)}<span>快进</span></span></button>
       </div>
       <div class="v5-bottom-hint">自动战斗 · 满足条件且设置允许时可闪回，单场最多 3 次</div>
 
       <!-- Full S3 Victory Celebration & ON AIR 22:00 Notification Overlay -->
-      <div class="v5-s3-victory-toast" data-v5-victory-toast="false" aria-hidden="true">
-        <div class="v5-s3-victory-modal">
-          <div class="v5-vic-badge">✦ 现实挑战克服 · 满电收工 ✦</div>
+      <div class="v5-s3-victory-toast is-pixel" data-v5-victory-toast="false" aria-hidden="true">
+        <div class="v5-s3-victory-modal is-pixel is-${escapeHtml(skin)}">
+          <div class="v5-vic-badge is-pixel">✦ 现实挑战克服 · 满电收工 ✦</div>
           <div class="v5-vic-title">成功驱散《${escapeHtml(boss.name)}》</div>
           <div class="v5-s3-victory-sub" data-s3-victory-sub>带着昨晚直播间的回忆能量，今天也顺利撑过来了！</div>
 
-          <div class="v5-vic-phone-stage">
+          <div class="v5-vic-phone-stage is-pixel">
             <img class="v5-pixel-svg v5-vic-zx-cheer" src="${escapeHtml(getZhouxinUrl('call'))}" alt="轴芯欢呼" decoding="async" draggable="false" />
-            <div class="v5-vic-phone-card">
-              <div class="v5-vic-phone-onair"><span class="v5-onair-dot" aria-hidden="true"></span>ON AIR · 22:00</div>
+            <div class="v5-vic-phone-card is-pixel">
+              <div class="v5-vic-phone-onair is-pixel"><span class="v5-onair-dot is-pixel" aria-hidden="true"></span>ON AIR · 22:00</div>
               <strong>轴伊开播啦！</strong>
               <span>结束疲惫的现实一天</span>
               <span>回演播间充能领新回忆 ♪</span>
@@ -1177,27 +1186,27 @@ export function renderS3BattleScreen(params: {
           </div>
 
           <div class="v5-vic-stats3">
-            <div class="v5-vic-stat is-cyan">
+            <div class="v5-vic-stat is-pixel is-cyan">
               <span>总能量输出</span>
               <strong data-s3-vic-dmg>0</strong>
             </div>
-            <div class="v5-vic-stat is-gold">
+            <div class="v5-vic-stat is-pixel is-gold">
               <span>峰值心理倍率</span>
               <strong data-s3-vic-combo>×1.00</strong>
             </div>
-            <div class="v5-vic-stat is-green">
+            <div class="v5-vic-stat is-pixel is-green">
               <span>克服节奏</span>
               <strong data-s3-vic-pace>第 2 轮破局</strong>
             </div>
           </div>
 
-          <div class="v5-vic-mvp-box" data-s3-vic-mvp>
+          <div class="v5-vic-mvp-box is-pixel" data-s3-vic-mvp>
             <div class="v5-vic-mvp-head">
               <span>✦ 本场高光回忆卡</span>
-              <span class="v5-gold-pill" data-s3-vic-mvp-dmg>单槽爆发</span>
+              <span class="v5-gold-pill is-pixel" data-s3-vic-mvp-dmg>单槽爆发</span>
             </div>
             <div class="v5-vic-mvp-row">
-              <img class="v5-pixel-svg v5-vic-mvp-art" data-s3-vic-mvp-img src="${escapeHtml(getCardArtUrl(firstCard.id))}" alt="" decoding="async" draggable="false" />
+              <img class="v5-pixel-svg v5-vic-mvp-art is-pixel" data-s3-vic-mvp-img src="${escapeHtml(getCardArtUrl(firstCard.id))}" alt="" decoding="async" draggable="false" />
               <div class="v5-vic-mvp-copy">
                 <strong data-s3-vic-mvp-name>${escapeHtml(firstCard.fullTitle)}</strong>
                 <span data-s3-vic-mvp-quote>“${escapeHtml(firstExcerpt)}”</span>
@@ -1205,9 +1214,10 @@ export function renderS3BattleScreen(params: {
             </div>
           </div>
 
-          <button type="button" class="v5-cta-chamfer-hero is-victory" data-v5-action="enter-victory-summary">
-            <span class="v5-cta-copy-center">
-              <strong>22:00 回到直播间 · 领取新回忆 →</strong>
+          <button type="button" class="v5-px-cta-btn v5-px-single-cta-btn is-victory" data-v5-action="enter-victory-summary">
+            ${renderPixelArcadeSingleCtaSvg(skin)}
+            <span class="v5-px-single-cta-copy">
+              <strong>22:00 回到直播间 · 领取新回忆</strong>
               <span>RETURN TO 22:00 STREAM · S4 SUPPLY</span>
             </span>
           </button>

@@ -656,7 +656,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       s3Refs.armorTag
     ) {
       s3ArmorBroken = true;
-      s3Refs.armorTag.textContent = '✨ 护甲已碎';
+      s3Refs.armorTag.textContent = '✦ 护甲已碎';
       s3Refs.armorTag.classList.add('is-broken');
     }
   }
@@ -856,14 +856,14 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           if (idx < activeIdx) el.classList.add('is-done');
           el.classList.remove('is-echo-target');
           const st = s3Refs?.slotStates[idx];
-          if (st) st.textContent = idx < activeIdx ? '✓已发' : idx === activeIdx ? '🔥发射中' : '•••';
+          if (st) st.textContent = idx < activeIdx ? '✓已发' : idx === activeIdx ? '▸发射中' : '•••';
         });
         s3Refs?.dots.forEach((d, idx) => {
           d.classList.toggle('is-done', idx < activeIdx);
           d.classList.toggle('is-current', idx === activeIdx);
         });
         if (s3Refs?.capTitle && slotCard) {
-          s3Refs.capTitle.textContent = `▶ #${ev.slot} ${slotCard.shortName}`;
+          s3Refs.capTitle.textContent = `▸ #${ev.slot} ${slotCard.shortName}`;
         }
         if (s3Refs?.capBadge && slotCard) {
           s3Refs.capBadge.textContent = slotCard.rarity === 'high' ? '★ 高罕高光卡' : '常规卡 · 清爽快攻';
@@ -892,7 +892,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       case 'boss1_suppress': {
         setS3BossPose('telegraphed');
         if (s3Refs?.warnLine) {
-          s3Refs.warnLine.textContent = '❄️ 早八冷气压压制：首槽基础 ×0.7';
+          s3Refs.warnLine.textContent = '✦ 早八冷气压压制：首槽基础 ×0.7';
           s3Refs.warnLine.dataset.active = 'true';
           s3Refs.warnLine.classList.remove('is-blocked');
         }
@@ -923,7 +923,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         audio.playArmorShatter();
         if (s3Refs?.armorTag) {
           s3ArmorBroken = true;
-          s3Refs.armorTag.textContent = '✨ 护甲已碎';
+          s3Refs.armorTag.textContent = '✦ 护甲已碎';
           s3Refs.armorTag.classList.add('is-broken');
         }
         s3Refs?.vfxCtrl?.playArmorShatter(f);
@@ -1054,7 +1054,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         if (s3Refs?.shieldsEl) s3Refs.shieldsEl.textContent = String(ev.shieldsAfter);
         if (s3Refs?.comboEl) s3Refs.comboEl.textContent = `×${ev.comboAfter.toFixed(2)}`;
         if (s3Refs?.warnLine) {
-          s3Refs.warnLine.textContent = `🛡️ 水瓶盾挡住干扰！${ev.reflectDmg > 0 ? `反震 ${ev.reflectDmg}` : ''}`;
+          s3Refs.warnLine.textContent = `◆ 水瓶盾挡住干扰！${ev.reflectDmg > 0 ? `反震 ${ev.reflectDmg}` : ''}`;
           s3Refs.warnLine.dataset.active = 'true';
           s3Refs.warnLine.classList.add('is-blocked');
         }
@@ -2025,24 +2025,22 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         s3Paused = !s3Paused;
         if (s3Refs?.pauseBtn) {
           s3Refs.pauseBtn.classList.toggle('is-active', s3Paused);
+          s3Refs.pauseBtn.dataset.paused = s3Paused ? 'true' : 'false';
           s3Refs.pauseBtn.setAttribute('aria-pressed', s3Paused ? 'true' : 'false');
           s3Refs.pauseBtn.setAttribute('aria-label', s3Paused ? '继续演出' : '暂停演出');
-          s3Refs.pauseBtn.textContent = s3Paused ? '▶' : '⏸';
+        }
+        if (s3Refs?.dockPauseBtn) {
+          s3Refs.dockPauseBtn.dataset.paused = s3Paused ? 'true' : 'false';
+          s3Refs.dockPauseBtn.classList.toggle('is-active', s3Paused);
+          const lbl = s3Refs.dockPauseBtn.querySelector('[data-s3-dock-pause-label]');
+          if (lbl) lbl.textContent = s3Paused ? '继续' : '暂停';
         }
         if (s3Paused) {
           if (playbackTimerId !== null) {
             window.clearTimeout(playbackTimerId);
             playbackTimerId = null;
           }
-          if (s3Refs?.dockPauseBtn) {
-            const inner = s3Refs.dockPauseBtn.querySelector('.v5-s3-btn-inner');
-            if (inner) inner.textContent = '▶ 继续';
-          }
         } else if (!s3CutinActive && !s3VictoryToastShown && !s3PausedByModal) {
-          if (s3Refs?.dockPauseBtn) {
-            const inner = s3Refs.dockPauseBtn.querySelector('.v5-s3-btn-inner');
-            if (inner) inner.textContent = '⏸ 暂停';
-          }
           scheduleS3Next(80);
         }
         return;

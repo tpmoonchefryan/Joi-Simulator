@@ -1,4 +1,4 @@
-import type { CardSkin } from './battleTypes';
+import type { BossId, CardSkin } from './battleTypes';
 
 /**
  * Distinct Library night-study pixel backdrop (360x640, pure SVG, zero external assets).
@@ -506,4 +506,350 @@ export function renderS1StudioHeaderDeskSvg(skin: CardSkin): string {
 
 export function renderS1StudioHeaderRoomSvg(skin: CardSkin): string {
   return skin === 'flowers' ? renderS1FlowersHeaderRoomSvg() : renderS1LibraryHeaderRoomSvg();
+}
+
+interface PixelPedestalPalette {
+  shadow: string;
+  rim: string;
+  ring: string;
+  core: string;
+  stud: string;
+}
+
+/**
+ * Stepped pixel horizontal scan-band pedestal (100% pure rect, zero ellipse/blur).
+ * Preserves exact battle alignment centers: Enemy (290, 224) and Protagonist (104, 396).
+ */
+function renderSteppedPixelPedestalSvg(
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  cols: PixelPedestalPalette,
+): string {
+  const parts: string[] = [];
+  const step = 2;
+  for (let dy = -ry; dy <= ry; dy += step) {
+    const t = Math.abs(dy) / Math.max(1, ry);
+    const w = Math.max(8, Math.round(rx * Math.sqrt(Math.max(0, 1 - t * t))) * 2);
+    const x = Math.round(cx - w * 0.5);
+    const y = Math.round(cy + dy);
+    parts.push(`<rect x="${x}" y="${y + 3}" width="${w}" height="${step}" fill="${cols.shadow}" fill-opacity="0.88" />`);
+  }
+  for (let dy = -ry; dy <= ry; dy += step) {
+    const t = Math.abs(dy) / Math.max(1, ry);
+    const w = Math.max(8, Math.round(rx * Math.sqrt(Math.max(0, 1 - t * t))) * 2);
+    const x = Math.round(cx - w * 0.5);
+    const y = Math.round(cy + dy);
+    parts.push(`<rect x="${x}" y="${y}" width="${w}" height="${step}" fill="${cols.rim}" />`);
+  }
+  const innerRx = rx - 4;
+  const innerRy = ry - 3;
+  for (let dy = -innerRy; dy <= innerRy; dy += step) {
+    const t = Math.abs(dy) / Math.max(1, innerRy);
+    const w = Math.max(6, Math.round(innerRx * Math.sqrt(Math.max(0, 1 - t * t))) * 2);
+    const x = Math.round(cx - w * 0.5);
+    const y = Math.round(cy + dy);
+    parts.push(`<rect x="${x}" y="${y}" width="${w}" height="${step}" fill="${cols.ring}" />`);
+  }
+  const coreRx = rx - 16;
+  const coreRy = ry - 7;
+  for (let dy = -coreRy; dy <= coreRy; dy += step) {
+    const t = Math.abs(dy) / Math.max(1, coreRy);
+    const w = Math.max(6, Math.round(coreRx * Math.sqrt(Math.max(0, 1 - t * t))) * 2);
+    const x = Math.round(cx - w * 0.5);
+    const y = Math.round(cy + dy);
+    parts.push(`<rect x="${x}" y="${y}" width="${w}" height="${step}" fill="${cols.core}" />`);
+  }
+  // 4 cardinal 3x2 pixel rim studs
+  parts.push(`<rect x="${cx - 1}" y="${cy - ry}" width="3" height="2" fill="${cols.stud}" />`);
+  parts.push(`<rect x="${cx - 1}" y="${cy + ry - 2}" width="3" height="2" fill="${cols.stud}" />`);
+  parts.push(`<rect x="${cx - rx + 2}" y="${cy - 1}" width="3" height="2" fill="${cols.stud}" />`);
+  parts.push(`<rect x="${cx + rx - 5}" y="${cy - 1}" width="3" height="2" fill="${cols.stud}" />`);
+  return parts.join('');
+}
+
+const PROTAGONIST_PEDESTAL_SVG = renderSteppedPixelPedestalSvg(104, 396, 70, 18, {
+  shadow: '#070510',
+  rim: '#F59E0B',
+  ring: '#1B1433',
+  core: '#2B204A',
+  stud: '#FFCE65',
+});
+
+function renderBoss1CommuterPlatformSvg(): string {
+  // Stepped dawn sky dither strip around y=148..154
+  const dither: string[] = [];
+  for (let x = 0; x < 390; x += 6) {
+    dither.push(`<rect x="${x}" y="148" width="3" height="2" fill="#14284C" />`);
+    dither.push(`<rect x="${x + 3}" y="198" width="3" height="2" fill="#18335E" />`);
+  }
+
+  // Misty office towers + cool frost windows (clear of top-left Boss HUD y<145 & pedestal)
+  const towers = [
+    { x: 4, w: 36, h: 120 },
+    { x: 44, w: 44, h: 146 },
+    { x: 94, w: 34, h: 112 },
+    { x: 136, w: 40, h: 132 },
+    { x: 192, w: 46, h: 152 },
+    { x: 332, w: 42, h: 138 },
+  ]
+    .map((t) => {
+      const topY = 282 - t.h;
+      const wins: string[] = [];
+      for (let wy = topY + 10; wy < 270; wy += 16) {
+        wins.push(`<rect x="${t.x + 7}" y="${wy}" width="4" height="5" fill="#7DD3FC" fill-opacity="0.28" />`);
+        if (t.w > 36) {
+          wins.push(`<rect x="${t.x + 21}" y="${wy + 6}" width="4" height="5" fill="#38BDF8" fill-opacity="0.22" />`);
+        }
+      }
+      return `<rect x="${t.x}" y="${topY}" width="${t.w}" height="${t.h}" fill="#0E1A33" />
+        <rect x="${t.x}" y="${topY}" width="${t.w}" height="2" fill="#233A66" />${wins.join('')}`;
+    })
+    .join('');
+
+  // Platform canopy pillars (steel beams holding overhead canopy girder)
+  const pillars = `
+    <rect x="176" y="48" width="8" height="234" fill="#101B34" />
+    <rect x="178" y="48" width="2" height="234" fill="#29406B" />
+    <rect x="372" y="48" width="10" height="234" fill="#101B34" />
+    <rect x="374" y="48" width="2" height="234" fill="#29406B" />
+  `;
+
+  // Yellow tactile commuter platform tiles along edge (y=282..290)
+  const tactile: string[] = [];
+  for (let tx = 0; tx < 390; tx += 14) {
+    tactile.push(`<rect x="${tx}" y="282" width="12" height="8" fill="#FACC15" fill-opacity="0.72" />`);
+    tactile.push(`<rect x="${tx + 12}" y="282" width="2" height="8" fill="#0B1326" />`);
+    tactile.push(`<rect x="${tx + 2}" y="284" width="3" height="2" fill="#A16207" />`);
+    tactile.push(`<rect x="${tx + 7}" y="286" width="3" height="2" fill="#A16207" />`);
+  }
+
+  // Stone-tile commuter platform floor (y=290..452)
+  const mortar: string[] = [];
+  [308, 330, 358, 392, 430].forEach((my) => {
+    mortar.push(`<rect x="0" y="${my}" width="390" height="2" fill="#1E2F4F" />`);
+  });
+  for (let col = 0; col < 10; col += 1) {
+    const xTop = 18 + col * 40;
+    mortar.push(`<rect x="${xTop}" y="290" width="2" height="40" fill="#1B2B48" />`);
+    mortar.push(`<rect x="${xTop - 10}" y="332" width="2" height="60" fill="#1E2F4F" />`);
+    mortar.push(`<rect x="${xTop - 22}" y="394" width="2" height="58" fill="#24395E" />`);
+  }
+
+  // Drifting pixel frost specks
+  const frost = [
+    [224, 114], [258, 128], [326, 98], [164, 212], [352, 206],
+  ]
+    .map(([fx, fy]) => `<rect x="${fx}" y="${fy}" width="3" height="3" fill="#BAE6FD" fill-opacity="0.65" />`)
+    .join('');
+
+  const enemyPedestal = renderSteppedPixelPedestalSvg(290, 224, 66, 17, {
+    shadow: '#050914',
+    rim: '#38BDF8',
+    ring: '#0C2442',
+    core: '#143863',
+    stud: '#BAE6FD',
+  });
+
+  return `<svg class="v5-s3-arena-svg is-pixel is-boss_1" viewBox="0 28 390 424" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
+    <!-- Cold 08:00 dawn sky scan bands -->
+    <rect x="0" y="28" width="390" height="86" fill="#081022" />
+    <rect x="0" y="114" width="390" height="66" fill="#0D1B36" />
+    <rect x="0" y="180" width="390" height="102" fill="#14284C" />
+    ${dither.join('')}
+    ${towers}
+    ${pillars}
+
+    <!-- Overhead station canopy girder & hanging pixel 08:00 clock sign (clear below topbar) -->
+    <rect x="0" y="28" width="390" height="20" fill="#0B1326" />
+    <rect x="0" y="46" width="390" height="3" fill="#29406B" />
+    <rect x="206" y="48" width="2" height="66" fill="#38BDF8" fill-opacity="0.7" />
+    <rect x="246" y="48" width="2" height="66" fill="#38BDF8" fill-opacity="0.7" />
+    <rect x="197" y="114" width="60" height="18" fill="#071120" />
+    <rect x="199" y="116" width="56" height="14" fill="#102344" />
+    <rect x="205" y="120" width="8" height="6" fill="#7DD3FC" />
+    <rect x="215" y="120" width="8" height="6" fill="#7DD3FC" />
+    <rect x="225" y="121" width="2" height="4" fill="#FFCE65" />
+    <rect x="229" y="120" width="8" height="6" fill="#7DD3FC" />
+    <rect x="239" y="120" width="8" height="6" fill="#7DD3FC" />
+
+    ${frost}
+
+    <!-- Commuter concrete platform edge & mortar grid -->
+    <rect x="0" y="282" width="390" height="170" fill="#131E35" />
+    ${tactile.join('')}
+    ${mortar.join('')}
+
+    ${enemyPedestal}
+    ${PROTAGONIST_PEDESTAL_SVG}
+  </svg>`;
+}
+
+function renderBoss2BedroomSvg(): string {
+  // Subtle vertical pixel wallpaper stripes on dark 3AM bedroom wall
+  const stripes: string[] = [];
+  for (let x = 12; x < 390; x += 22) {
+    stripes.push(`<rect x="${x}" y="28" width="2" height="252" fill="#171238" />`);
+  }
+
+  // Hardwood floor plank seams (staggered pixel floorboards y=288..452)
+  const planks: string[] = [];
+  [308, 330, 356, 386, 420].forEach((py, rowIdx) => {
+    planks.push(`<rect x="0" y="${py}" width="390" height="2" fill="#1F1942" />`);
+    const offset = rowIdx % 2 === 0 ? 18 : 54;
+    for (let px = offset; px < 390; px += 76) {
+      planks.push(`<rect x="${px}" y="${py - 20}" width="2" height="20" fill="#1B153A" />`);
+    }
+  });
+
+  const enemyPedestal = renderSteppedPixelPedestalSvg(290, 224, 66, 17, {
+    shadow: '#060412',
+    rim: '#A78BFA',
+    ring: '#1F1445',
+    core: '#312063',
+    stud: '#DDD6FE',
+  });
+
+  return `<svg class="v5-s3-arena-svg is-pixel is-boss_2" viewBox="0 28 390 424" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
+    <!-- 03:00 AM insomnia bedroom walls -->
+    <rect x="0" y="28" width="390" height="110" fill="#08061A" />
+    <rect x="0" y="138" width="390" height="82" fill="#110E2C" />
+    <rect x="0" y="220" width="390" height="62" fill="#19143E" />
+    ${stripes.join('')}
+
+    <!-- Upper-right night bedroom window framing Boss 2 -->
+    <rect x="180" y="64" width="188" height="172" fill="#3B2F68" />
+    <rect x="186" y="70" width="176" height="158" fill="#060818" />
+    <!-- Window divider mullions -->
+    <rect x="272" y="70" width="4" height="158" fill="#2A204C" />
+    <rect x="186" y="148" width="176" height="4" fill="#2A204C" />
+    <!-- Stepped 8-bit crescent moon & stars inside upper-right pane (clear of Boss HUD on 375x667) -->
+    <rect x="318" y="88" width="8" height="2" fill="#E9D5FF" />
+    <rect x="314" y="90" width="8" height="2" fill="#E9D5FF" />
+    <rect x="312" y="92" width="6" height="4" fill="#E9D5FF" />
+    <rect x="310" y="96" width="6" height="8" fill="#E9D5FF" />
+    <rect x="312" y="104" width="8" height="4" fill="#E9D5FF" />
+    <rect x="316" y="108" width="10" height="2" fill="#E9D5FF" />
+    <rect x="290" y="96" width="3" height="3" fill="#FFCE65" />
+    <rect x="342" y="122" width="2" height="2" fill="#A78BFA" />
+    <rect x="238" y="126" width="2" height="2" fill="#C4B5FD" />
+    <!-- Pixel window sill -->
+    <rect x="176" y="228" width="196" height="8" fill="#4C3B7E" />
+    <rect x="176" y="236" width="196" height="3" fill="#1B1336" />
+
+    <!-- Bedside night table silhouette + 03:00 LED alarm clock + mug on left -->
+    <rect x="14" y="226" width="118" height="56" fill="#1C1535" />
+    <rect x="14" y="224" width="118" height="4" fill="#42336E" />
+    <!-- Digital alarm clock showing 03:00 block readout -->
+    <rect x="28" y="204" width="44" height="20" fill="#0D0820" />
+    <rect x="30" y="206" width="40" height="16" fill="#181038" />
+    <rect x="34" y="211" width="6" height="6" fill="#F472B6" />
+    <rect x="42" y="211" width="6" height="6" fill="#F472B6" />
+    <rect x="50" y="212" width="2" height="4" fill="#FFCE65" />
+    <rect x="54" y="211" width="6" height="6" fill="#A78BFA" />
+    <rect x="62" y="211" width="6" height="6" fill="#A78BFA" />
+    <!-- Ceramic night mug -->
+    <rect x="92" y="212" width="14" height="12" fill="#CBD5E1" />
+    <rect x="106" y="215" width="4" height="6" fill="#94A3B8" />
+    <rect x="94" y="214" width="10" height="3" fill="#F472B6" />
+
+    <!-- Baseboard trim -->
+    <rect x="0" y="280" width="390" height="8" fill="#2B1F42" />
+    <rect x="0" y="280" width="390" height="2" fill="#523E78" />
+
+    <!-- Dark bedroom hardwood floor + cool moonlight beam band -->
+    <rect x="0" y="288" width="390" height="164" fill="#120E28" />
+    <polygon points="186,288 362,288 390,378 214,378" fill="#312468" fill-opacity="0.28" />
+    ${planks.join('')}
+
+    ${enemyPedestal}
+    ${PROTAGONIST_PEDESTAL_SVG}
+  </svg>`;
+}
+
+function renderBoss3AuditoriumSvg(): string {
+  // Acoustic vertical wood slats along seminar wall
+  const slats: string[] = [];
+  for (let sx = 6; sx < 390; sx += 12) {
+    slats.push(`<rect x="${sx}" y="176" width="3" height="104" fill="#241934" />`);
+  }
+
+  // Stepped checkered tile floor (y=288..452)
+  const tiles: string[] = [];
+  const rowYs = [288, 308, 332, 362, 398, 440];
+  for (let r = 0; r < rowYs.length - 1; r += 1) {
+    const y0 = rowYs[r];
+    const h = rowYs[r + 1] - y0;
+    for (let c = 0; c < 10; c += 1) {
+      if ((r + c) % 2 === 0) {
+        tiles.push(`<rect x="${c * 39}" y="${y0}" width="39" height="${h}" fill="#1C1535" />`);
+      }
+    }
+    tiles.push(`<rect x="0" y="${y0}" width="390" height="2" fill="#2D2352" />`);
+  }
+
+  const enemyPedestal = renderSteppedPixelPedestalSvg(290, 224, 66, 17, {
+    shadow: '#08040E',
+    rim: '#F59E0B',
+    ring: '#2E162B',
+    core: '#47203B',
+    stud: '#FEF08A',
+  });
+
+  return `<svg class="v5-s3-arena-svg is-pixel is-boss_3" viewBox="0 28 390 424" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
+    <!-- THU 14:00 seminar defense hall wall -->
+    <rect x="0" y="28" width="390" height="148" fill="#100B20" />
+    <rect x="0" y="176" width="390" height="104" fill="#1A1332" />
+    ${slats.join('')}
+
+    <!-- Illuminated defense projection whiteboard behind Boss 3 -->
+    <rect x="148" y="64" width="224" height="162" fill="#334155" />
+    <rect x="154" y="70" width="212" height="148" fill="#131C31" />
+    <!-- Top red DDL warning strip inside slide -->
+    <rect x="154" y="70" width="212" height="14" fill="#7F1D1D" />
+    <rect x="162" y="75" width="44" height="4" fill="#FCA5A5" />
+    <rect x="322" y="75" width="36" height="4" fill="#FDE047" />
+    <!-- Slide pixel bullet bars & mini review chart -->
+    <rect x="164" y="96" width="68" height="4" fill="#93C5FD" fill-opacity="0.55" />
+    <rect x="164" y="108" width="54" height="4" fill="#CBD5E1" fill-opacity="0.4" />
+    <rect x="164" y="120" width="62" height="4" fill="#CBD5E1" fill-opacity="0.4" />
+    <rect x="164" y="138" width="10" height="32" fill="#F59E0B" fill-opacity="0.5" />
+    <rect x="178" y="128" width="10" height="42" fill="#F87171" fill-opacity="0.5" />
+    <rect x="192" y="146" width="10" height="24" fill="#38BDF8" fill-opacity="0.5" />
+    <!-- Projector screen bottom lip -->
+    <rect x="144" y="226" width="232" height="6" fill="#475569" />
+
+    <!-- Reference thesis stacks & lectern silhouette on left -->
+    <rect x="18" y="198" width="52" height="82" fill="#2A1D3D" />
+    <rect x="14" y="194" width="60" height="6" fill="#7C4A3A" />
+    <rect x="26" y="184" width="24" height="10" fill="#991B1B" />
+    <rect x="28" y="176" width="20" height="8" fill="#B45309" />
+    <rect x="80" y="240" width="34" height="40" fill="#1E1433" />
+    <rect x="82" y="232" width="30" height="8" fill="#3B82F6" fill-opacity="0.7" />
+    <rect x="84" y="224" width="26" height="8" fill="#F59E0B" fill-opacity="0.7" />
+
+    <!-- Walnut podium stage molding -->
+    <rect x="0" y="280" width="390" height="8" fill="#4A2C2A" />
+    <rect x="0" y="280" width="390" height="2" fill="#7C4A3A" />
+
+    <!-- Checkered seminar auditorium floor -->
+    <rect x="0" y="288" width="390" height="164" fill="#151028" />
+    ${tiles.join('')}
+    <!-- Warm amber aisle studs -->
+    <rect x="18" y="294" width="4" height="3" fill="#F59E0B" fill-opacity="0.65" />
+    <rect x="366" y="294" width="4" height="3" fill="#F59E0B" fill-opacity="0.65" />
+
+    ${enemyPedestal}
+    ${PROTAGONIST_PEDESTAL_SVG}
+  </svg>`;
+}
+
+/**
+ * Render 3 distinct pure-pixel reality battlegrounds for S3 (zero ellipse, zero blur).
+ */
+export function renderS3PixelRealityArenaSvg(bossId: BossId): string {
+  if (bossId === 'boss_2') return renderBoss2BedroomSvg();
+  if (bossId === 'boss_3') return renderBoss3AuditoriumSvg();
+  return renderBoss1CommuterPlatformSvg();
 }

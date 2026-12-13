@@ -32,9 +32,9 @@ const TRANSITION_BADGE_MAP: ReadonlyArray<{ kind: V5TransitionKind; label: strin
   { kind: 'cassette_lock_deal', label: '✦ 卡带装入完成', sub: '6 槽回忆卡组发牌', cls: 'is-cyan' },
   { kind: 'workshop_zoom_in', label: '✎ 专属排阵工坊', sub: 'TCG 精致检视 · 排序调优', cls: 'is-gold' },
   { kind: 'workshop_zoom_out', label: '✓ 阵型已同步', sub: '返回 22:00 备播大厅', cls: 'is-cyan' },
-  { kind: 'reality_shutter_wipe', label: '22:00 LIVE ⚡ 迎战现实', sub: '带着回忆能量跨入今日挑战', cls: 'is-rose' },
+  { kind: 'reality_shutter_wipe', label: '22:00 LIVE ✦ 迎战现实', sub: '带着回忆能量跨入今日挑战', cls: 'is-rose' },
   { kind: 'return_2200_onair', label: '✦ 回到 22:00 演播间', sub: 'ON AIR · 总结与回忆补给', cls: 'is-warm' },
-  { kind: 'codex_folio_open', label: '📖 两年直播档案图鉴', sub: '186 张回忆原话全收录', cls: 'is-lav' },
+  { kind: 'codex_folio_open', label: '✦ 两年直播档案图鉴', sub: '186 张回忆原话全收录', cls: 'is-lav' },
   { kind: 'home_return', label: '☾ 22:00 演播间主控台', sub: '随时整装再次开播', cls: 'is-warm' },
 ];
 
@@ -79,7 +79,11 @@ function getAccentHexForButton(btn: HTMLElement | null): string {
   if (route === 'echo') return '#C49BFF';
   if (route === 'amp') return '#FCD34D';
   if (route === 'guard') return '#60A5FA';
-  if (btn.classList.contains('v5-cta-chamfer-hero') || btn.classList.contains('v5-cta-primary')) {
+  if (
+    btn.classList.contains('v5-cta-chamfer-hero') ||
+    btn.classList.contains('v5-cta-primary') ||
+    btn.classList.contains('v5-px-cta-btn')
+  ) {
     return '#FDA4AF';
   }
   return '#FFE6A8';

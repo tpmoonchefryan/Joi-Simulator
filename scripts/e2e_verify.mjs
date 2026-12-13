@@ -1484,6 +1484,10 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
 
     const s3Metrics = await assertV5Clean(page, vp, `${labelBase}:07_s3_battle_default`);
     assert.equal(s3Metrics.joiCount, 0, `${labelBase}: S3 non-flashback Joi count must be 0`);
+    assert.ok(
+      (await page.locator('.v5-s3-arena-svg.is-pixel.is-boss_1').count()) === 1,
+      `${labelBase}: expected pixel boss_1 arena SVG`
+    );
     const zxBattlePose = await page.getAttribute('[data-v5-character="zhouxin"]', 'data-v5-zhouxin-pose');
     assert.ok(zxBattlePose && zxBattlePose.startsWith('battle_'), `${labelBase}: expected Zhouxin battle_* pose, got ${zxBattlePose}`);
     const s3Align = await page.evaluate(() => {
@@ -1621,6 +1625,10 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     await page.click('[data-v5-action="resume-run"]');
     await page.click('[data-v5-action="start-battle"]');
     await page.waitForSelector('[data-v5-boss-arena="boss_2"]');
+    assert.ok(
+      (await page.locator('.v5-s3-arena-svg.is-pixel.is-boss_2').count()) === 1,
+      `${labelBase}: expected pixel boss_2 arena SVG`
+    );
     await assertV5Clean(page, vp, `${labelBase}:09_s3_boss2_3am`);
     await captureState(page, vp, '09_s3_boss2_3am');
 
@@ -1646,6 +1654,17 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
       obs.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['data-v5-flashback-active', 'data-v5-vfx', 'data-v5-card-vfx'] });
       window.__v5CapObs = obs;
     });
+    if (vp.width === 390) {
+      await page.waitForSelector('[data-v5-flashback-active="true"]', { timeout: 12000 });
+      const libFb = await page.evaluate(() => ({
+        hasLibScreen: Boolean(document.querySelector('.v5-s3-screen.is-library')),
+        hasLibOverlay: Boolean(document.querySelector('.v5-s3-flashback-overlay.is-library')),
+        joiSrc: document.querySelector('[data-s3-fb-joi]')?.getAttribute('src') || '',
+      }));
+      assert.ok(libFb.hasLibScreen && libFb.hasLibOverlay, `${labelBase}: Library flashback overlay missing .is-library`);
+      assert.ok(libFb.joiSrc.includes('joi_') && !libFb.joiSrc.includes('joi_flowers'), `${labelBase}: Library flashback Joi skin mismatch: ${libFb.joiSrc}`);
+      await captureState(page, vp, '08b_s3_flashback_library', { waitAnims: false });
+    }
     await page.click('[data-battle-speed="2"]');
     await page.waitForSelector('[data-v5-victory-toast="true"]', { timeout: 25000 });
     const capStats = await page.evaluate(() => {
@@ -1678,6 +1697,10 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     await page.click('[data-v5-action="resume-run"]');
     await page.click('[data-v5-action="start-battle"]');
     await page.waitForSelector('[data-v5-boss-arena="boss_3"]');
+    assert.ok(
+      (await page.locator('.v5-s3-arena-svg.is-pixel.is-boss_3').count()) === 1,
+      `${labelBase}: expected pixel boss_3 arena SVG`
+    );
     await assertV5Clean(page, vp, `${labelBase}:10_s3_boss3_thesis`);
     await captureState(page, vp, '10_s3_boss3_thesis');
 
