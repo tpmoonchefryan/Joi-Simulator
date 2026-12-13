@@ -670,3 +670,108 @@ export function renderPixelBottleShieldPipSvg(): string {
     <rect x="4" y="13" width="1" height="2" fill="#BAE6FD" />
   </svg>`;
 }
+
+/** Crisp 14x14 stepped 8-bit dual opposing horizontal arrows (swap deck) */
+export function renderSwapPixelIconSvg(skin: CardSkin): string {
+  const fill = skin === 'flowers' ? '#FCE7F3' : '#DBEAFE';
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="2" y="4" width="8" height="2" fill="${fill}" />
+    <rect x="9" y="2" width="2" height="2" fill="#FFCE65" />
+    <rect x="11" y="4" width="2" height="2" fill="#FFCE65" />
+    <rect x="9" y="6" width="2" height="1" fill="#FFCE65" />
+    <rect x="4" y="8" width="8" height="2" fill="${fill}" />
+    <rect x="3" y="7" width="2" height="1" fill="#FFCE65" />
+    <rect x="1" y="8" width="2" height="2" fill="#FFCE65" />
+    <rect x="3" y="10" width="2" height="2" fill="#FFCE65" />
+  </svg>`;
+}
+
+/** Crisp 14x14 stepped 8-bit gilded star-anvil emblem (permanent +8 forge) */
+export function renderStarForgePixelIconSvg(): string {
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="6" y="1" width="2" height="2" fill="#FEF08A" />
+    <rect x="4" y="3" width="6" height="2" fill="#FFCE65" />
+    <rect x="2" y="4" width="10" height="2" fill="#FBBF24" />
+    <rect x="5" y="6" width="4" height="2" fill="#FEF08A" />
+    <rect x="2" y="9" width="10" height="2" fill="#B45309" />
+    <rect x="4" y="11" width="6" height="2" fill="#78350F" />
+    <rect x="3" y="9" width="8" height="1" fill="#FFCE65" />
+  </svg>`;
+}
+
+/** Crisp 14x14 stepped square [i] badge replacing circular info icons */
+export function renderInfoPixelPinSvg(skin: CardSkin): string {
+  const rim = skin === 'flowers' ? '#F9A8D4' : '#93C5FD';
+  const bg = skin === 'flowers' ? '#5D2446' : '#1E3A8A';
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="1" y="1" width="12" height="12" fill="#090D1C" />
+    <rect x="2" y="2" width="10" height="10" fill="${rim}" />
+    <rect x="3" y="3" width="8" height="8" fill="${bg}" />
+    <rect x="6" y="4" width="2" height="2" fill="#FFCE65" />
+    <rect x="6" y="7" width="2" height="3" fill="#F8FAFC" />
+  </svg>`;
+}
+
+/** Crisp 14x14 stepped 8-bit clapperboard + play triangle for O6 Bilibili jump link */
+export function renderClapperJumpPixelIconSvg(): string {
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="1" y="2" width="12" height="10" fill="#050812" />
+    <rect x="2" y="3" width="10" height="2" fill="#67E8F9" />
+    <rect x="4" y="3" width="2" height="2" fill="#082F49" />
+    <rect x="8" y="3" width="2" height="2" fill="#082F49" />
+    <rect x="2" y="5" width="10" height="6" fill="#082F49" />
+    <rect x="5" y="6" width="2" height="4" fill="#FFCE65" />
+    <rect x="7" y="7" width="2" height="2" fill="#FFCE65" />
+  </svg>`;
+}
+
+/** Crisp 14x14 stepped 8-bit warning triangle replacing warn emojis */
+export function renderWarnPixelIconSvg(): string {
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <polygon points="6,1 8,1 8,3 10,3 10,6 12,6 12,9 13,9 13,13 1,13 1,9 2,9 2,6 4,6 4,3 6,3" fill="#451A03" />
+    <polygon points="6,3 8,3 8,5 10,5 10,8 11,8 11,11 3,11 3,8 4,8 4,5 6,5" fill="#F59E0B" />
+    <rect x="6" y="4" width="2" height="1" fill="#FEF08A" />
+    <rect x="6" y="6" width="2" height="3" fill="#090D16" />
+    <rect x="6" y="10" width="2" height="1" fill="#090D16" />
+  </svg>`;
+}
+
+/** Crisp 14x14 stepped 8-bit checkmark replacing check emojis */
+export function renderCheckPixelIconSvg(): string {
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="2" y="7" width="2" height="2" fill="#4ADE80" />
+    <rect x="4" y="9" width="2" height="2" fill="#FFCE65" />
+    <rect x="6" y="7" width="2" height="2" fill="#4ADE80" />
+    <rect x="8" y="5" width="2" height="2" fill="#4ADE80" />
+    <rect x="10" y="3" width="2" height="2" fill="#BBF7D0" />
+  </svg>`;
+}
+
+/** Crisp 14x14 stepped 8-bit clipboard + brass clip replacing clipboard emoji */
+export function renderClipboardPixelIconSvg(skin: CardSkin): string {
+  const board = skin === 'flowers' ? '#4A173B' : '#1E293B';
+  return `<svg class="v5-px-mini-icon" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="2" y="2" width="10" height="11" fill="#070914" />
+    <rect x="3" y="3" width="8" height="9" fill="${board}" />
+    <rect x="5" y="1" width="4" height="3" fill="#FFCE65" />
+    <rect x="4" y="6" width="6" height="1" fill="#E2E8F0" />
+    <rect x="4" y="8" width="6" height="1" fill="#E2E8F0" />
+    <rect x="4" y="10" width="4" height="1" fill="#94A3B8" />
+  </svg>`;
+}
+
+/** Crisp 8-bit ask.vjoi.cn envelope flap & wax seal strip for S4 Smart Draft offer cards */
+export function renderPixelAskboxEnvelopeHeaderSvg(
+  archetype: Archetype,
+  isPrimary: boolean,
+): string {
+  const p = PIXEL_TCG_PALETTES[archetype];
+  const seal = isPrimary ? '#FFCE65' : p.corner;
+  return `<svg class="v5-s4-env-flap-svg" viewBox="0 0 120 14" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="0" y="0" width="120" height="2" fill="${p.rimDark}" />
+    <polygon points="0,2 120,2 72,11 48,11" fill="${p.bgTop}" />
+    <polygon points="4,2 48,10 72,10 116,2 116,4 72,12 48,12 4,4" fill="${p.rim}" fill-opacity="0.7" />
+    <rect x="56" y="7" width="8" height="6" fill="#070914" />
+    <rect x="57" y="8" width="6" height="4" fill="${seal}" />
+  </svg>`;
+}

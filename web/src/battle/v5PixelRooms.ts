@@ -853,3 +853,135 @@ export function renderS3PixelRealityArenaSvg(bossId: BossId): string {
   if (bossId === 'boss_3') return renderBoss3AuditoriumSvg();
   return renderBoss1CommuterPlatformSvg();
 }
+
+/**
+ * Dual-skin 22:00 Return-to-Studio Askbox pixel header room for S4 (360x156, zero ellipse/blur).
+ * Preserves window, moon, bookshelves/flower loft, continuous desk, grounded contact shadows & ask.vjoi.cn inbox tray.
+ */
+export function renderS4ReturnStudioRoomSvg(skin: CardSkin): string {
+  if (skin === 'flowers') {
+    const lattice: string[] = [];
+    for (let y = 16; y < 126; y += 22) {
+      for (let x = 14; x < 350; x += 26) {
+        const off = ((y / 22) % 2) * 13;
+        lattice.push(`<rect x="${x + off}" y="${y}" width="3" height="3" fill="#3B163C" />`);
+      }
+    }
+    const lace: string[] = [];
+    for (let sx = 128; sx < 248; sx += 10) {
+      lace.push(`<rect x="${sx}" y="131" width="6" height="2" fill="#F9A8D4" fill-opacity="0.72" />`);
+    }
+    return `<svg class="v5-hdr-bg-svg v5-s4-room-svg is-flowers" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">
+      <rect width="360" height="156" fill="#210925" />
+      ${lattice.join('')}
+      <!-- Stepped attic flower window -->
+      <rect x="84" y="30" width="192" height="96" fill="#160A24" />
+      <rect x="104" y="20" width="152" height="14" fill="#160A24" />
+      <rect x="80" y="30" width="4" height="96" fill="#7C3468" />
+      <rect x="276" y="30" width="4" height="96" fill="#7C3468" />
+      <rect x="104" y="18" width="152" height="3" fill="#9D4B83" />
+      <rect x="84" y="88" width="192" height="38" fill="#2D1242" />
+      <!-- Sakura planters & drifting petals -->
+      <rect x="90" y="114" width="24" height="10" fill="#F472B6" />
+      <rect x="116" y="116" width="16" height="8" fill="#FBCFE8" />
+      <rect x="242" y="114" width="24" height="10" fill="#F472B6" />
+      <rect x="128" y="54" width="3" height="3" fill="#F9A8D4" />
+      <rect x="218" y="64" width="3" height="3" fill="#FBCFE8" />
+      <!-- Warm golden 8-bit moon -->
+      <rect x="252" y="34" width="8" height="2" fill="#FFCE65" />
+      <rect x="248" y="36" width="8" height="2" fill="#FFCE65" />
+      <rect x="246" y="38" width="6" height="4" fill="#FFCE65" />
+      <rect x="244" y="42" width="6" height="6" fill="#FFCE65" />
+      <rect x="246" y="48" width="8" height="3" fill="#FFCE65" />
+      <rect x="250" y="51" width="10" height="2" fill="#FFCE65" />
+      <!-- Flanking flower shelves & fairy lights -->
+      <rect x="6" y="76" width="54" height="4" fill="#5D2446" />
+      <rect x="14" y="62" width="12" height="14" fill="#F472B6" />
+      <rect x="34" y="66" width="18" height="10" fill="#FFCE65" />
+      <rect x="300" y="76" width="54" height="4" fill="#5D2446" />
+      <rect x="308" y="62" width="14" height="14" fill="#A855F7" />
+      <rect x="328" y="58" width="14" height="18" fill="#FB7185" />
+      <rect x="18" y="32" width="4" height="4" fill="#FFCE65" />
+      <rect x="44" y="36" width="4" height="4" fill="#F9A8D4" />
+      <rect x="336" y="32" width="4" height="4" fill="#FFCE65" />
+      <!-- Continuous rosewood studio desk -->
+      <rect x="0" y="124" width="360" height="32" fill="#32142E" />
+      <rect x="0" y="124" width="360" height="4" fill="#8C4872" />
+      <rect x="0" y="128" width="360" height="2" fill="#522147" />
+      <rect x="128" y="127" width="120" height="3" fill="#FBCFE8" fill-opacity="0.72" />
+      ${lace.join('')}
+      <!-- Grounded contact shadows under Zhouxin (left) and Mic+Joi (right) -->
+      <rect x="12" y="128" width="66" height="4" fill="#1B0819" fill-opacity="0.72" />
+      <rect x="252" y="128" width="96" height="4" fill="#1B0819" fill-opacity="0.72" />
+      <!-- Pink-and-gold ask.vjoi.cn pixel askbox mail tray -->
+      <rect x="86" y="118" width="32" height="8" fill="#9D174D" />
+      <rect x="86" y="118" width="32" height="2" fill="#F472B6" />
+      <rect x="100" y="118" width="4" height="8" fill="#FFCE65" />
+      <rect x="94" y="115" width="16" height="3" fill="#FFCE65" />
+      <rect x="89" y="121" width="8" height="2" fill="#FCE7F3" />
+    </svg>`;
+  }
+
+  const gridLines: string[] = [];
+  for (let x = 24; x < 360; x += 24) {
+    gridLines.push(`<rect x="${x}" y="0" width="1" height="124" fill="#18254A" />`);
+  }
+  for (let y = 24; y < 124; y += 24) {
+    gridLines.push(`<rect x="0" y="${y}" width="360" height="1" fill="#18254A" />`);
+  }
+  const bookCols = ['#3B82F6', '#60A5FA', '#334155', '#E2E8F0', '#475569'];
+  const books: string[] = [];
+  [78, 114].forEach((sy, rIdx) => {
+    for (let i = 0; i < 6; i += 1) {
+      const h = 16 + ((i + rIdx) % 3) * 3;
+      books.push(`<rect x="${8 + i * 7}" y="${sy - h}" width="5" height="${h}" fill="${bookCols[(i + rIdx) % bookCols.length]}" />`);
+      books.push(`<rect x="${304 + i * 7}" y="${sy - h}" width="5" height="${h}" fill="${bookCols[(i * 2 + rIdx) % bookCols.length]}" />`);
+    }
+    books.push(`<rect x="4" y="${sy}" width="56" height="4" fill="#2A1F1D" />`);
+    books.push(`<rect x="298" y="${sy}" width="58" height="4" fill="#2A1F1D" />`);
+  });
+
+  return `<svg class="v5-hdr-bg-svg v5-s4-room-svg is-library" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">
+    <rect width="360" height="156" fill="#0A1024" />
+    ${gridLines.join('')}
+    <!-- Night rain studio window -->
+    <rect x="68" y="28" width="224" height="98" fill="#070C1D" />
+    <rect x="64" y="25" width="232" height="3" fill="#2A3E70" />
+    <rect x="64" y="28" width="4" height="98" fill="#23345F" />
+    <rect x="292" y="28" width="4" height="98" fill="#23345F" />
+    <rect x="178" y="28" width="3" height="98" fill="#1E2D54" />
+    <rect x="68" y="78" width="224" height="3" fill="#1E2D54" />
+    <!-- Skyline & pixel rain -->
+    <rect x="82" y="72" width="18" height="54" fill="#0F1833" />
+    <rect x="104" y="58" width="22" height="68" fill="#0F1833" />
+    <rect x="110" y="68" width="3" height="4" fill="#60A5FA" fill-opacity="0.7" />
+    <rect x="230" y="64" width="22" height="62" fill="#0F1833" />
+    <rect x="256" y="74" width="18" height="52" fill="#0F1833" />
+    <rect x="238" y="74" width="3" height="4" fill="#FFCE65" fill-opacity="0.72" />
+    <rect x="94" y="42" width="2" height="6" fill="#7DD3FC" fill-opacity="0.32" />
+    <rect x="218" y="46" width="2" height="6" fill="#7DD3FC" fill-opacity="0.32" />
+    <!-- 8-bit crescent moon & starlight -->
+    <rect x="270" y="42" width="6" height="2" fill="#E0E7FF" />
+    <rect x="266" y="44" width="6" height="2" fill="#E0E7FF" />
+    <rect x="264" y="46" width="4" height="6" fill="#E0E7FF" />
+    <rect x="266" y="52" width="6" height="2" fill="#E0E7FF" />
+    <rect x="270" y="54" width="8" height="2" fill="#E0E7FF" />
+    <rect x="248" y="44" width="3" height="3" fill="#FFCE65" />
+    <!-- Flanking bookshelves -->
+    <rect x="0" y="48" width="62" height="78" fill="#14111B" />
+    <rect x="298" y="48" width="62" height="78" fill="#14111B" />
+    ${books.join('')}
+    <!-- Continuous walnut desk -->
+    <rect x="0" y="124" width="360" height="32" fill="#191625" />
+    <rect x="0" y="124" width="360" height="4" fill="#463E5C" />
+    <rect x="0" y="128" width="360" height="2" fill="#2A243B" />
+    <!-- Grounded contact shadows under Zhouxin (left) and Mic+Joi (right) -->
+    <rect x="12" y="128" width="66" height="4" fill="#090710" fill-opacity="0.75" />
+    <rect x="252" y="128" width="96" height="4" fill="#090710" fill-opacity="0.75" />
+    <!-- Blue-and-brass ask.vjoi.cn letter inbox tray -->
+    <rect x="86" y="118" width="32" height="8" fill="#1E3A8A" />
+    <rect x="86" y="118" width="32" height="2" fill="#60A5FA" />
+    <rect x="90" y="121" width="12" height="2" fill="#E2E8F0" />
+    <rect x="108" y="116" width="5" height="4" fill="#FFCE65" />
+  </svg>`;
+}

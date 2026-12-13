@@ -485,12 +485,14 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         upgradeCount: game.upgrades[modal.cardId] || 0,
         allowSwapSelect: Boolean(modal.allowSwapSelect),
         nextBossContext: nextBossCtx,
+        skin: profile.settings.skin,
       });
     }
     return renderErrorReportDrawer({
       cardId: modal.cardId,
       errorNote,
       copyState: errorCopyState,
+      skin: profile.settings.skin,
     });
   };
 

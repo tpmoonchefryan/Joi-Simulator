@@ -1761,8 +1761,49 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
 
     // 12_s4_supply_swap
     await page.waitForSelector('[data-v5-screen="s4"]');
+    const s4BannedEmojis = ['⚙️', '💬', '🔁', '⚡', '💧', '🎛️', '🔋', '🎤', '📝', '🔘', '🔇', '🌙', '⚠️', '🎬', '🛡️', '📋', '✅'];
+    const s4PixelAudit = await page.evaluate((emojis) => {
+      const s4 = document.querySelector('[data-v5-screen="s4"]');
+      const txt = s4?.textContent || '';
+      const hitEmojis = emojis.filter((e) => txt.includes(e));
+      const selectors = ['.v5-s4-tab-btn', '.v5-s4-hand-rail-box', '.v5-s4-dev-btn', '.v5-seg-btn'];
+      const nonPixelRadius = selectors
+        .map((sel) => {
+          const el = document.querySelector(sel);
+          const r = el ? window.getComputedStyle(el).borderTopLeftRadius : 'missing';
+          return { sel, r };
+        })
+        .filter((x) => x.r !== '0px');
+      return {
+        hasLibRoom: Boolean(document.querySelector('.v5-s4-room-svg.is-library')),
+        hitEmojis,
+        nonPixelRadius,
+      };
+    }, s4BannedEmojis);
+    assert.ok(s4PixelAudit.hasLibRoom, `${labelBase}: missing S4 Library pixel studio room SVG`);
+    assert.equal(s4PixelAudit.hitEmojis.length, 0, `${labelBase}: S4 contains unpixelized emojis: ${JSON.stringify(s4PixelAudit.hitEmojis)}`);
+    assert.equal(s4PixelAudit.nonPixelRadius.length, 0, `${labelBase}: S4 elements non-0px borderRadius: ${JSON.stringify(s4PixelAudit.nonPixelRadius)}`);
     await assertV5Clean(page, vp, `${labelBase}:12_s4_supply_swap`);
     await captureState(page, vp, '12_s4_supply_swap');
+
+    if (vp.width === 390) {
+      await page.click('[data-v5-action="open-settings"]');
+      await page.waitForSelector('[data-v5-action="set-skin"][data-v5-skin-val="flowers"]');
+      await page.click('[data-v5-action="set-skin"][data-v5-skin-val="flowers"]');
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => (document.activeElement)?.blur?.());
+      assert.ok(
+        await page.evaluate(() => Boolean(document.querySelector('.v5-s4-room-svg.is-flowers'))),
+        `${labelBase}: S4 Flowers pixel studio room SVG missing`
+      );
+      await assertV5Clean(page, vp, `${labelBase}:12b_s4_supply_swap_flowers`);
+      await captureState(page, vp, '12b_s4_supply_swap_flowers');
+
+      await page.click('[data-v5-action="open-settings"]');
+      await page.click('[data-v5-action="set-skin"][data-v5-skin-val="library"]');
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => (document.activeElement)?.blur?.());
+    }
 
     const firstOfferId = await page.getAttribute('[data-v5-draft-offer]', 'data-v5-draft-offer');
     await page.focus(`[data-v5-draft-offer="${firstOfferId}"]`);
@@ -1778,6 +1819,11 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     await page.click(`[data-battle-device-offer="${firstDevOffer}"]`);
     await page.waitForSelector('[data-v5-action="pick-device-replace-slot"]');
     await page.click('[data-v5-action="pick-device-replace-slot"][data-replace-slot="0"]');
+    if (vp.width === 390) {
+      assert.equal(await page.locator('.v5-s4-rep-dev-svg').count(), 2, `${labelBase}: expected 2 pixel device sprites on replace bar`);
+      await assertV5Clean(page, vp, `${labelBase}:12c_s4_staged_swap`);
+      await captureState(page, vp, '12c_s4_staged_swap');
+    }
 
     // 14_s4_detail_o6
     await page.click(`[data-focus-key="s4-info-${firstOfferId}"]`);
@@ -1785,11 +1831,40 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     const detailText = await page.textContent('[data-battle-detail-sheet="true"]');
     assert.ok(detailText && detailText.includes('*筛选由AI完成，可能存在不准确的情况'), `${labelBase}: O6 AI disclaimer missing`);
     assert.ok((await page.locator('[data-battle-detail-sheet="true"] a[href^="https://www.bilibili.com/video/"]').count()) === 1, `${labelBase}: Bilibili link missing`);
+    const o6PixelAudit = await page.evaluate((emojis) => {
+      const sheet = document.querySelector('[data-battle-detail-sheet="true"]');
+      const peek = document.querySelector('.v5-s4-boss-peek-card');
+      const txt = `${peek?.textContent || ''}${sheet?.textContent || ''}`;
+      const pipRect = document.querySelector('.battle-sheet-kicker .v5-px-shield-pip-svg')?.getBoundingClientRect();
+      const thumbRect = document.querySelector('.v5-card-art-thumb.is-pixel')?.getBoundingClientRect();
+      const pillRadius = document.querySelector('[data-v5-screen="s4"] .v5-pill-btn.is-pixel .v5-pill-btn-inner');
+      return {
+        hitEmojis: emojis.filter((e) => txt.includes(e)),
+        sheetRadius: sheet ? window.getComputedStyle(sheet).borderTopLeftRadius : 'missing',
+        pipHeight: pipRect ? pipRect.height : 0,
+        thumbHeight: thumbRect ? thumbRect.height : 0,
+        pillRadius: pillRadius ? window.getComputedStyle(pillRadius).borderTopLeftRadius : '0px',
+      };
+    }, s4BannedEmojis);
+    assert.equal(o6PixelAudit.hitEmojis.length, 0, `${labelBase}: O6 detail drawer contains unpixelized emojis: ${JSON.stringify(o6PixelAudit.hitEmojis)}`);
+    assert.equal(o6PixelAudit.sheetRadius, '0px', `${labelBase}: O6 detail drawer borderRadius must be 0px, got ${o6PixelAudit.sheetRadius}`);
+    assert.equal(o6PixelAudit.pillRadius, '0px', `${labelBase}: S4 pill-btn.is-pixel borderRadius must be 0px, got ${o6PixelAudit.pillRadius}`);
+    assert.ok(o6PixelAudit.pipHeight > 0 && o6PixelAudit.pipHeight <= 20, `${labelBase}: O6 shield pip icon exploded (${o6PixelAudit.pipHeight}px)`);
+    assert.ok(o6PixelAudit.thumbHeight >= 48, `${labelBase}: O6 card art thumb squished (${o6PixelAudit.thumbHeight}px)`);
     await assertV5Clean(page, vp, `${labelBase}:14_s4_detail_o6`);
     await captureState(page, vp, '14_s4_detail_o6');
 
     await page.click('[data-v5-action="open-error-report"]');
     await page.waitForSelector('[data-battle-error-sheet="true"]');
+    const errEmojis = await page.evaluate(
+      (emojis) => emojis.filter((e) => (document.querySelector('[data-battle-error-sheet="true"]')?.textContent || '').includes(e)),
+      s4BannedEmojis
+    );
+    assert.equal(errEmojis.length, 0, `${labelBase}: error sheet contains unpixelized emojis: ${JSON.stringify(errEmojis)}`);
+    if (vp.width === 390) {
+      await assertV5Clean(page, vp, `${labelBase}:14b_s4_error_report`);
+      await captureState(page, vp, '14b_s4_error_report');
+    }
     await page.evaluate(() => {
       Object.defineProperty(navigator, 'clipboard', {
         configurable: true,
