@@ -3,14 +3,18 @@ const MUTE_STORAGE_KEY = 'joi_battle_muted_v1';
 type AudioCtor = typeof AudioContext;
 
 /**
- * Pure Web Audio synthesizer for v4.2 Battle Toy cues.
+ * Pure Web Audio synthesizer for v5.0 Battle & 22:00 Flashback audio cues.
  * Gracefully degrades to a silent no-op when AudioContext is unavailable.
  */
 export class BattleAudioSynth {
   private ctx: AudioContext | null = null;
   private muted = false;
   private disposed = false;
+  private bgmVolume = 0.7;
+  private sfxVolume = 0.85;
   private activeOscs = new Set<OscillatorNode>();
+  private bgmTimer: number | null = null;
+  private bgmStep = 0;
 
   constructor() {
     try {
@@ -30,6 +34,17 @@ export class BattleAudioSynth {
       window.localStorage.setItem(MUTE_STORAGE_KEY, next ? '1' : '0');
     } catch {
       // Ignore storage errors in private browsing
+    }
+    if (next) {
+      this.stopBgm();
+    }
+  }
+
+  public setVolumes(bgmVol: number, sfxVol: number): void {
+    this.bgmVolume = Math.max(0, Math.min(1, bgmVol > 1 ? bgmVol / 100 : bgmVol));
+    this.sfxVolume = Math.max(0, Math.min(1, sfxVol > 1 ? sfxVol / 100 : sfxVol));
+    if (this.bgmVolume <= 0.001) {
+      this.stopBgm();
     }
   }
 
@@ -62,6 +77,31 @@ export class BattleAudioSynth {
     }
   }
 
+  private scheduleBgmPulse(): void {
+    if (this.disposed || this.muted || this.bgmVolume <= 0.001) return;
+    const notes = [261.63, 329.63, 392.0, 493.88];
+    const freq = notes[this.bgmStep % notes.length];
+    this.bgmStep += 1;
+    this.toneRaw(freq, freq * 1.005, 0.72, 'sine', 0.012 * this.bgmVolume, 0);
+  }
+
+  public startBgm(): void {
+    if (this.disposed || this.muted || this.bgmVolume <= 0.001 || typeof window === 'undefined') return;
+    if (this.bgmTimer !== null) return;
+    this.ensureCtx();
+    this.scheduleBgmPulse();
+    this.bgmTimer = window.setInterval(() => {
+      this.scheduleBgmPulse();
+    }, 1800);
+  }
+
+  public stopBgm(): void {
+    if (this.bgmTimer !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+  }
+
   private tone(
     freqStart: number,
     freqEnd: number,
@@ -70,8 +110,20 @@ export class BattleAudioSynth {
     gainPeak = 0.055,
     delaySec = 0
   ): void {
+    if (this.sfxVolume <= 0.001) return;
+    this.toneRaw(freqStart, freqEnd, durationSec, type, gainPeak * this.sfxVolume, delaySec);
+  }
+
+  private toneRaw(
+    freqStart: number,
+    freqEnd: number,
+    durationSec: number,
+    type: OscillatorType = 'sine',
+    gainPeak = 0.055,
+    delaySec = 0
+  ): void {
     const ctx = this.ensureCtx();
-    if (!ctx) return;
+    if (!ctx || gainPeak <= 0.0001) return;
     try {
       const startAt = ctx.currentTime + delaySec;
       const osc = ctx.createOscillator();
@@ -108,6 +160,7 @@ export class BattleAudioSynth {
 
   public dispose(): void {
     this.disposed = true;
+    this.stopBgm();
     for (const osc of this.activeOscs) {
       try {
         osc.stop();
@@ -183,6 +236,17 @@ export class BattleAudioSynth {
     this.tone(587.33, 1174.66, 0.22, 'triangle', 0.07, 0.06);
   }
 
+  public playFlashbackCutin(): void {
+    this.tone(523.25, 659.25, 0.12, 'sine', 0.048, 0);
+    this.tone(659.25, 783.99, 0.14, 'triangle', 0.048, 0.07);
+    this.tone(783.99, 1046.5, 0.18, 'sine', 0.052, 0.14);
+  }
+
+  public playPhoneNotify(): void {
+    this.tone(880, 987.77, 0.08, 'sine', 0.05, 0);
+    this.tone(1174.66, 1318.51, 0.13, 'triangle', 0.055, 0.09);
+  }
+
   public playBossWarning(): void {
     this.tone(293.66, 261.63, 0.14, 'sawtooth', 0.04, 0);
   }
@@ -198,7 +262,7 @@ export class BattleAudioSynth {
   }
 
   public playDefeat(): void {
-    this.tone(311.13, 277.18, 0.16, 'sine', 0.045, 0);
-    this.tone(261.63, 196, 0.24, 'triangle', 0.045, 0.14);
+    this.tone(329.63, 277.18, 0.16, 'triangle', 0.04, 0);
+    this.tone(277.18, 220, 0.22, 'sine', 0.04, 0.12);
   }
 }

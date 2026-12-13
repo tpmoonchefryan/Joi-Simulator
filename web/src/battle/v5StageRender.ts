@@ -299,12 +299,12 @@ export function renderSettingsDrawer(profile: V5ProfileState): string {
           <div class="v5-slider-row">
             <span style="min-width:58px;">背景音量</span>
             <input type="range" min="0" max="100" value="${settings.bgmVolume}" data-v5-input="bgm-volume" aria-label="背景音量" />
-            <span style="min-width:34px;text-align:right;">${settings.bgmVolume}%</span>
+            <span style="min-width:34px;text-align:right;" data-v5-bgm-val>${settings.bgmVolume}%</span>
           </div>
           <div class="v5-slider-row">
             <span style="min-width:58px;">打击音效</span>
             <input type="range" min="0" max="100" value="${settings.sfxVolume}" data-v5-input="sfx-volume" aria-label="打击音效音量" />
-            <span style="min-width:34px;text-align:right;">${settings.sfxVolume}%</span>
+            <span style="min-width:34px;text-align:right;" data-v5-sfx-val>${settings.sfxVolume}%</span>
           </div>
           <button type="button" class="v5-cta-secondary" data-v5-action="toggle-mute">
             ${settings.muted ? '🔇 当前静音（点击恢复）' : '🔊 声音已开启（点击静音）'}
@@ -694,6 +694,259 @@ export function renderS2WorkshopScreen(params: {
         <button type="button" class="v5-cta-secondary" data-v5-action="exit-workshop">保存并返回大厅</button>
         <button type="button" class="v5-cta-primary" data-v5-action="start-battle">⚡ 直接迎战</button>
       </div>
+    </div>
+  `;
+}
+
+export function renderS3BattleScreen(params: {
+  skin: CardSkin;
+  floor: number;
+  bossId: BossId;
+  maxHp: number;
+  armorThreshold: number | null;
+  formation: readonly BattleCardId[];
+  upgrades: Readonly<Record<string, number>>;
+  speed: 1 | 2;
+  paused: boolean;
+  isEntering: boolean;
+}): string {
+  const {
+    skin,
+    floor,
+    bossId,
+    maxHp,
+    armorThreshold,
+    formation,
+    upgrades,
+    speed,
+    paused,
+    isEntering,
+  } = params;
+  const boss = BOSSES[bossId];
+  const arenaTimeLabel =
+    bossId === 'boss_1'
+      ? 'MON 08:00 · 早八月台冷气压'
+      : bossId === 'boss_2'
+        ? '03:00 · 深夜失眠寝室'
+        : '14:00 · 午后论文答辩厅';
+
+  const railHtml = formation
+    .map((cid, idx) => {
+      const card = BATTLE_CARD_BY_ID[cid];
+      const meta = ARCHETYPE_META[card.archetype];
+      const upg = upgrades[cid] || 0;
+      return `
+        <div
+          class="v5-s3-slot ${upg > 0 ? 'is-upgraded' : ''}"
+          data-s3-slot="${idx}"
+          data-route="${escapeHtml(card.archetype)}"
+        >
+          <img class="v5-pixel-svg v5-s3-slot-art" src="${escapeHtml(getCardArtUrl(cid))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
+          <div class="v5-s3-slot-meta">
+            <span class="v5-s3-slot-num">#${idx + 1} ${escapeHtml(meta.glyph)}${upg > 0 ? '★' : ''}</span>
+            <span class="v5-s3-slot-name">${escapeHtml(card.shortName)}</span>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  const armorPct = armorThreshold !== null ? Math.round((armorThreshold / maxHp) * 100) : null;
+
+  return `
+    <div class="v5-screen-layer ${isEntering ? 'is-entering' : ''}" data-v5-screen="s3">
+      <header class="v5-topbar v5-s3-topbar">
+        <div class="v5-onair-pill v5-s3-round-pill" data-s3-round-pill>第 ${floor} 层 · 第 1/2 轮</div>
+        <div class="v5-top-actions v5-s3-controls">
+          <button
+            type="button"
+            class="v5-icon-btn ${speed === 1 ? 'is-active' : ''}"
+            data-v5-action="set-speed"
+            data-battle-speed="1"
+            aria-pressed="${speed === 1 ? 'true' : 'false'}"
+            aria-label="1倍速播放"
+          >1×</button>
+          <button
+            type="button"
+            class="v5-icon-btn ${speed === 2 ? 'is-active' : ''}"
+            data-v5-action="set-speed"
+            data-battle-speed="2"
+            aria-pressed="${speed === 2 ? 'true' : 'false'}"
+            aria-label="2倍速播放"
+          >2×</button>
+          <button
+            type="button"
+            class="v5-icon-btn ${paused ? 'is-active' : ''}"
+            data-v5-action="toggle-pause"
+            data-s3-pause-btn
+            aria-pressed="${paused ? 'true' : 'false'}"
+            aria-label="${paused ? '继续演出' : '暂停演出'}"
+          >${paused ? '▶' : '⏸'}</button>
+          <button
+            type="button"
+            class="v5-icon-btn"
+            data-v5-action="fast-forward"
+            aria-label="快进本场"
+          >⏭</button>
+          <button
+            type="button"
+            class="v5-icon-btn"
+            data-v5-action="open-settings"
+            data-focus-key="s3-settings"
+            aria-label="设置"
+          >⚙️</button>
+        </div>
+      </header>
+
+      <div class="v5-s3-arena" data-v5-boss-arena="${escapeHtml(bossId)}">
+        <div class="v5-s3-scene-scrim" aria-hidden="true"></div>
+        <div class="v5-s3-scene-clock">${arenaTimeLabel}</div>
+
+        <!-- Top-Right Boss Pedestal -->
+        <div class="v5-s3-boss-row">
+          <div class="v5-s3-boss-hud">
+            <div class="v5-s3-boss-head">
+              <span class="v5-s3-boss-name">《${escapeHtml(boss.name)}》</span>
+              <button
+                type="button"
+                class="v5-s3-intel-btn"
+                data-v5-action="open-boss-intel"
+                data-boss-id="${escapeHtml(bossId)}"
+                data-floor="${floor}"
+                data-focus-key="s3-boss-intel"
+              >首领 ⓘ</button>
+            </div>
+            <div class="v5-s3-hp-track">
+              <div class="v5-s3-hp-fill" data-s3-hp-fill style="transform:scaleX(1);"></div>
+              ${
+                armorPct !== null
+                  ? `<div class="v5-s3-armor-tick" style="left:${armorPct}%;" aria-hidden="true"></div>`
+                  : ''
+              }
+            </div>
+            <div class="v5-s3-boss-sub">
+              <span data-s3-hp-text>${maxHp} / ${maxHp}</span>
+              ${
+                armorThreshold !== null
+                  ? `<span class="v5-s3-armor-tag" data-s3-armor-tag>🛡️ 护甲 &gt;${armorThreshold}</span>`
+                  : '<span class="v5-s3-armor-tag" data-s3-armor-tag>⚡ 直击现实壁垒</span>'
+              }
+            </div>
+            <div class="v5-s3-warn-line" data-s3-boss-warn data-active="false"></div>
+          </div>
+
+          <div class="v5-s3-boss-pedestal">
+            <div class="v5-s3-pedestal-ring" aria-hidden="true"></div>
+            <img
+              class="v5-pixel-svg v5-s3-boss-sprite"
+              data-asset-slot="bossBannerSlot"
+              data-s3-boss-img
+              data-boss-pose="idle"
+              src="${escapeHtml(getBossSpriteUrl(bossId))}"
+              alt="${escapeHtml(boss.name)}"
+              decoding="async"
+              draggable="false"
+            />
+          </div>
+        </div>
+
+        <!-- Middle Danmaku Strip (R1 [0,1] / R2 [2,0], Echo=0) -->
+        <div class="v5-s3-dm-strip" aria-live="off">
+          <div class="v5-s3-dm-pill" data-s3-dm="0" data-active="false"></div>
+          <div class="v5-s3-dm-pill" data-s3-dm="1" data-active="false"></div>
+          <div class="v5-s3-dm-pill" data-s3-dm="2" data-active="false"></div>
+        </div>
+
+        <!-- Bottom-Left Zhouxin V4 45° Diagonal Back & Telemetry -->
+        <div class="v5-s3-player-row">
+          <div class="v5-s3-zx-pedestal">
+            <div class="v5-s3-pedestal-ring is-player" aria-hidden="true"></div>
+            <img
+              class="v5-pixel-svg v5-s3-zx-sprite"
+              data-v5-character="zhouxin"
+              data-v5-zhouxin-pose="battle_idle"
+              data-s3-zx-img
+              data-asset-slot="avatarSlot"
+              src="${escapeHtml(getZhouxinUrl('battle_idle'))}"
+              alt="轴芯"
+              decoding="async"
+              draggable="false"
+            />
+          </div>
+
+          <div class="v5-s3-telemetry">
+            <div class="v5-s3-stat-pill">气氛 <strong data-s3-mood>安静</strong></div>
+            <div class="v5-s3-stat-pill">倍率 <strong data-s3-combo>×1.00</strong></div>
+            <div class="v5-s3-stat-pill">💧护盾 <strong data-s3-shields>0</strong></div>
+            <div class="v5-s3-stat-pill">⚡蓄力 <strong data-s3-carry>+0</strong></div>
+            <div class="v5-s3-stat-pill is-wide">💬连弹 <strong data-s3-barrage>0</strong> · 🔁 <strong data-s3-echo>0</strong></div>
+          </div>
+        </div>
+
+        <!-- L1/L2 Pure GPU VFX Layer + Floating Damage Pill -->
+        <div class="v5-s3-vfx-layer" data-s3-vfx-layer data-v5-vfx="" aria-hidden="true">
+          <div class="v5-s3-vfx-ring"></div>
+          <div class="v5-s3-dmg-pill" data-s3-dmg-pill></div>
+        </div>
+
+        <!-- Conditional 22:00 Flashback Cut-in Overlay (0-3 per battle, no pity; Joi ONLY set when active) -->
+        <div
+          class="v5-s3-flashback-overlay"
+          data-v5-flashback-overlay="true"
+          data-v5-flashback-active="false"
+          aria-hidden="true"
+        >
+          <div class="v5-s3-fb-head">
+            <span class="v5-s3-fb-kicker">📼 22:00 回忆闪回</span>
+            <span class="v5-s3-fb-badge" data-s3-fb-badge>高光时刻</span>
+          </div>
+          <div class="v5-s3-fb-stage">
+            <div class="v5-s3-fb-actors">
+              <img
+                class="v5-pixel-svg v5-s3-fb-joi"
+                data-s3-fb-joi
+                src="${escapeHtml(getJoiSpriteUrl(skin, 'bust_happy'))}"
+                alt="轴伊"
+                decoding="async"
+                draggable="false"
+              />
+              ${renderUnifiedMic('v5-s3-fb-mic')}
+            </div>
+            <div class="v5-s3-fb-copy">
+              <div class="v5-s3-fb-title" data-s3-fb-title></div>
+              <div class="v5-s3-fb-quote" data-s3-fb-quote></div>
+            </div>
+          </div>
+          <div class="v5-s3-fb-dms">
+            <div class="v5-s3-fb-dm" data-s3-fb-dm-0></div>
+            <div class="v5-s3-fb-dm" data-s3-fb-dm-1></div>
+            <div class="v5-s3-fb-dm" data-s3-fb-dm-2></div>
+          </div>
+        </div>
+
+        <!-- ON AIR 22:00 Victory Phone Notification Toast -->
+        <div
+          class="v5-s3-victory-toast"
+          data-v5-victory-toast="false"
+          aria-hidden="true"
+        >
+          <div class="v5-s3-victory-card">
+            <div class="v5-onair-pill">
+              <span class="v5-onair-dot" aria-hidden="true"></span>
+              <span>ON AIR · 22:00</span>
+            </div>
+            <div class="v5-s3-victory-title">📱 手机亮起 · 现实关卡已攻克！</div>
+            <div class="v5-s3-victory-sub" data-s3-victory-sub>第 ${floor} 层突破 · 已传回 22:00 直播间</div>
+            <button
+              type="button"
+              class="v5-cta-primary"
+              data-v5-action="enter-victory-summary"
+            >🎙️ 接听 22:00 直播间捷报 →</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="v5-s3-rail" aria-label="6槽回忆自动演出队列">${railHtml}</div>
     </div>
   `;
 }

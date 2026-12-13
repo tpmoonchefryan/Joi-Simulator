@@ -35,7 +35,9 @@ import type {
 } from './battleTypes.ts';
 import {
   ASSET_REGISTRY_COUNTS,
-  getBossSpriteUrl,
+  getJoiSpriteUrl,
+  getStudioMicUrl,
+  getZhouxinUrl,
 } from './v5Assets.ts';
 import { attachZeroThrashDrag } from './v5DragController.ts';
 import {
@@ -54,12 +56,12 @@ import {
   renderS1Screen,
   renderS2LobbyScreen,
   renderS2WorkshopScreen,
+  renderS3BattleScreen,
   renderS4SupplyScreen,
   renderS5CodexScreen,
   renderS5DefeatScreen,
   renderS5VictoryScreen,
   renderSettingsDrawer,
-  renderSingleZhouxin,
 } from './v5StageRender.ts';
 
 type ActiveModal =
@@ -69,6 +71,46 @@ type ActiveModal =
   | { kind: 'boss_intel'; bossId: BossId; floor: number }
   | { kind: 'detail'; cardId: BattleCardId; allowSwapSelect?: boolean }
   | { kind: 'error'; cardId: BattleCardId };
+
+interface S3DomRefs {
+  roundPill: HTMLElement | null;
+  hpFill: HTMLElement | null;
+  hpText: HTMLElement | null;
+  armorTag: HTMLElement | null;
+  warnLine: HTMLElement | null;
+  bossImg: HTMLImageElement | null;
+  zxImg: HTMLImageElement | null;
+  moodEl: HTMLElement | null;
+  comboEl: HTMLElement | null;
+  shieldsEl: HTMLElement | null;
+  carryEl: HTMLElement | null;
+  barrageEl: HTMLElement | null;
+  echoEl: HTMLElement | null;
+  vfxLayer: HTMLElement | null;
+  dmgPill: HTMLElement | null;
+  dmPills: [HTMLElement | null, HTMLElement | null, HTMLElement | null];
+  slots: HTMLElement[];
+  fbOverlay: HTMLElement | null;
+  fbBadge: HTMLElement | null;
+  fbJoi: HTMLImageElement | null;
+  fbTitle: HTMLElement | null;
+  fbQuote: HTMLElement | null;
+  fbDms: [HTMLElement | null, HTMLElement | null, HTMLElement | null];
+  victoryToast: HTMLElement | null;
+  victorySub: HTMLElement | null;
+  pauseBtn: HTMLButtonElement | null;
+  speed1Btn: HTMLButtonElement | null;
+  speed2Btn: HTMLButtonElement | null;
+}
+
+const FLASHBACK_TRIGGER_LABEL: Record<string, string> = {
+  high_rarity_card: '★高罕回忆高光',
+  upgraded_card: '★+8 强化闪回',
+  lethal_blow: '✨ 致胜一击',
+  armor_break: '💥 现实护甲击破',
+  guard_reflect_block: '🛡️ 盾挡反震',
+  slot_dmg_gte_80: '⚡ 80+ 高能输出',
+};
 
 function hydrateSavedRun(raw: unknown): BattleRunState | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -88,6 +130,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
 
   let profile: V5ProfileState = loadV5Profile();
   audio.setMuted(profile.settings.muted);
+  audio.setVolumes(profile.settings.bgmVolume, profile.settings.sfxVolume);
 
   let atHome = true;
   let atCodex = false;
@@ -115,11 +158,24 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   let victoryCopyState: 'idle' | 'copied' | 'failed' = 'idle';
   let speed: 1 | 2 = 1;
   let playbackTimerId: number | null = null;
+  let cutinTimerId: number | null = null;
+  let s3EventIdx = 0;
+  let s3Paused = false;
+  let s3CutinActive = false;
+  let s3VictoryToastShown = false;
+  let s3PopToggle = false;
+  let s3ArmorBroken = false;
+  let s3Refs: S3DomRefs | null = null;
+  let s3PausedByModal = false;
 
   const clearTimers = () => {
     if (playbackTimerId !== null) {
       window.clearTimeout(playbackTimerId);
       playbackTimerId = null;
+    }
+    if (cutinTimerId !== null) {
+      window.clearTimeout(cutinTimerId);
+      cutinTimerId = null;
     }
   };
 
@@ -227,38 +283,18 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     }
 
     if (game.phase === 'battle') {
-      const boss = BOSSES[game.currentBoss.bossId];
-      const res = game.lastResult;
-      return `
-        <div class="v5-screen-layer ${enteringNext ? 'is-entering' : ''}" data-v5-screen="s3">
-          <header class="v5-topbar">
-            <div class="v5-onair-pill">第 ${game.floor} 层 · 第 1 / 2 轮</div>
-            <div class="v5-top-actions">
-              <button type="button" class="v5-icon-btn" data-v5-action="set-speed" data-battle-speed="1">${speed === 1 ? '▶ 1×' : '1×'}</button>
-              <button type="button" class="v5-icon-btn" data-v5-action="set-speed" data-battle-speed="2">${speed === 2 ? '⏩ 2×' : '2×'}</button>
-              <button type="button" class="v5-icon-btn" data-v5-action="open-settings" aria-label="设置">⚙️</button>
-            </div>
-          </header>
-
-          <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:12px;border-radius:14px;background:linear-gradient(180deg,#0e172e 0%,#1c2b4d 60%,#11192e 100%);border:1px solid rgba(148,163,184,0.34);">
-            <div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;">
-              <div style="text-align:right;">
-                <div style="font-size:13px;font-weight:900;color:#bae6fd;">《${escapeHtml(boss.name)}》</div>
-                <div style="font-size:11px;color:#93c5fd;">${res ? `${res.remainingHp} / ${game.currentBoss.maxHp}` : game.currentBoss.maxHp} · 气氛 ${res ? MOOD_LABEL[res.finalState.mood] : '安静'}</div>
-              </div>
-              <img class="v5-pixel-svg" style="width:94px;height:84px;" data-asset-slot="bossBannerSlot" src="${escapeHtml(getBossSpriteUrl(game.currentBoss.bossId))}" alt="${escapeHtml(boss.name)}" decoding="async" draggable="false" />
-            </div>
-
-            <div style="display:flex;justify-content:flex-start;align-items:flex-end;">
-              ${renderSingleZhouxin('battle_idle', 'v5-pixel-svg')}
-            </div>
-          </div>
-
-          <button type="button" class="v5-cta-primary" data-v5-action="fast-forward">
-            ⏭ 快进直达本场结算
-          </button>
-        </div>
-      `;
+      return renderS3BattleScreen({
+        skin,
+        floor: game.floor,
+        bossId: game.currentBoss.bossId,
+        maxHp: game.currentBoss.maxHp,
+        armorThreshold: game.currentBoss.armorThreshold,
+        formation: game.formation,
+        upgrades: game.upgrades,
+        speed,
+        paused: s3Paused,
+        isEntering: enteringNext,
+      });
     }
 
     if (game.phase === 'post_floor_supply' && game.draftOffers && game.rollbackSnapshot) {
@@ -332,19 +368,528 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     });
   };
 
-  function render(): void {
+  function ensureShell(): HTMLElement {
+    let shell = appRoot.querySelector<HTMLElement>('.battle-shell');
+    if (!shell) {
+      appRoot.innerHTML = `
+        <div class="battle-shell">
+          <div class="v5-stage-viewport" data-v5-stage-host></div>
+          <div class="v5-modal-host" data-v5-modal-host></div>
+        </div>
+      `;
+      shell = appRoot.querySelector<HTMLElement>('.battle-shell')!;
+    }
     const s = profile.settings;
-    appRoot.innerHTML = `
-      <div
-        class="battle-shell"
-        data-v5-skin="${escapeHtml(s.skin)}"
-        data-v5-reduced-motion="${s.reducedMotion ? 'true' : 'false'}"
-        data-v5-asset-count="${ASSET_REGISTRY_COUNTS.cardArts186}"
-      >
-        <div class="v5-stage-viewport">${renderMainBody()}</div>
-        ${renderModal()}
-      </div>
-    `;
+    shell.dataset.v5Skin = s.skin;
+    shell.dataset.v5ReducedMotion = s.reducedMotion ? 'true' : 'false';
+    shell.dataset.v5AssetCount = String(ASSET_REGISTRY_COUNTS.cardArts186);
+    return shell;
+  }
+
+  function renderModalOnly(): void {
+    const shell = ensureShell();
+    const modalHost = shell.querySelector<HTMLElement>('[data-v5-modal-host]');
+    if (modalHost) {
+      modalHost.innerHTML = renderModal();
+    }
+    // Sync skin live if Cut-in Joi element exists
+    if (s3Refs?.fbJoi) {
+      s3Refs.fbJoi.src = getJoiSpriteUrl(profile.settings.skin, 'bust_happy');
+    }
+  }
+
+  function render(): void {
+    const shell = ensureShell();
+    const stageHost = shell.querySelector<HTMLElement>('[data-v5-stage-host]');
+    const modalHost = shell.querySelector<HTMLElement>('[data-v5-modal-host]');
+    if (stageHost) {
+      stageHost.innerHTML = renderMainBody();
+    }
+    if (modalHost) {
+      modalHost.innerHTML = renderModal();
+    }
+  }
+
+  function bindS3DomRefs(): S3DomRefs | null {
+    const stageHost = appRoot.querySelector<HTMLElement>('[data-v5-stage-host]');
+    if (!stageHost) return null;
+    const slots = Array.from(stageHost.querySelectorAll<HTMLElement>('[data-s3-slot]'));
+    return {
+      roundPill: stageHost.querySelector('[data-s3-round-pill]'),
+      hpFill: stageHost.querySelector('[data-s3-hp-fill]'),
+      hpText: stageHost.querySelector('[data-s3-hp-text]'),
+      armorTag: stageHost.querySelector('[data-s3-armor-tag]'),
+      warnLine: stageHost.querySelector('[data-s3-boss-warn]'),
+      bossImg: stageHost.querySelector('[data-s3-boss-img]'),
+      zxImg: stageHost.querySelector('[data-s3-zx-img]'),
+      moodEl: stageHost.querySelector('[data-s3-mood]'),
+      comboEl: stageHost.querySelector('[data-s3-combo]'),
+      shieldsEl: stageHost.querySelector('[data-s3-shields]'),
+      carryEl: stageHost.querySelector('[data-s3-carry]'),
+      barrageEl: stageHost.querySelector('[data-s3-barrage]'),
+      echoEl: stageHost.querySelector('[data-s3-echo]'),
+      vfxLayer: stageHost.querySelector('[data-s3-vfx-layer]'),
+      dmgPill: stageHost.querySelector('[data-s3-dmg-pill]'),
+      dmPills: [
+        stageHost.querySelector('[data-s3-dm="0"]'),
+        stageHost.querySelector('[data-s3-dm="1"]'),
+        stageHost.querySelector('[data-s3-dm="2"]'),
+      ],
+      slots,
+      fbOverlay: stageHost.querySelector('[data-v5-flashback-overlay]'),
+      fbBadge: stageHost.querySelector('[data-s3-fb-badge]'),
+      fbJoi: stageHost.querySelector('[data-s3-fb-joi]'),
+      fbTitle: stageHost.querySelector('[data-s3-fb-title]'),
+      fbQuote: stageHost.querySelector('[data-s3-fb-quote]'),
+      fbDms: [
+        stageHost.querySelector('[data-s3-fb-dm-0]'),
+        stageHost.querySelector('[data-s3-fb-dm-1]'),
+        stageHost.querySelector('[data-s3-fb-dm-2]'),
+      ],
+      victoryToast: stageHost.querySelector('[data-v5-victory-toast]'),
+      victorySub: stageHost.querySelector('[data-s3-victory-sub]'),
+      pauseBtn: stageHost.querySelector('[data-s3-pause-btn]'),
+      speed1Btn: stageHost.querySelector('[data-battle-speed="1"]'),
+      speed2Btn: stageHost.querySelector('[data-battle-speed="2"]'),
+    };
+  }
+
+  function preloadS3Images(): void {
+    if (typeof Image === 'undefined') return;
+    const urls = [
+      getZhouxinUrl('battle_idle'),
+      getZhouxinUrl('battle_cast'),
+      getZhouxinUrl('battle_guard'),
+      getJoiSpriteUrl(profile.settings.skin, 'bust_happy'),
+      getStudioMicUrl(),
+    ];
+    for (const u of urls) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = u;
+    }
+  }
+
+  function updateS3Hp(hp: number): void {
+    if (!s3Refs) return;
+    const maxHp = Math.max(1, game.currentBoss.maxHp);
+    const ratio = Math.max(0, Math.min(1, hp / maxHp));
+    if (s3Refs.hpFill) {
+      s3Refs.hpFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    }
+    if (s3Refs.hpText) {
+      s3Refs.hpText.textContent = `${hp} / ${maxHp}`;
+    }
+    if (
+      !s3ArmorBroken &&
+      game.currentBoss.armorThreshold !== null &&
+      hp <= game.currentBoss.armorThreshold &&
+      s3Refs.armorTag
+    ) {
+      s3ArmorBroken = true;
+      s3Refs.armorTag.textContent = '✨ 护甲已碎';
+      s3Refs.armorTag.classList.add('is-broken');
+    }
+  }
+
+  function setS3ZxPose(pose: 'battle_idle' | 'battle_cast' | 'battle_guard'): void {
+    const img = s3Refs?.zxImg;
+    if (!img) return;
+    if (img.dataset.v5ZhouxinPose !== pose) {
+      img.dataset.v5ZhouxinPose = pose;
+      img.src = getZhouxinUrl(pose);
+    }
+  }
+
+  function setS3BossPose(pose: 'idle' | 'telegraphed' | 'hit' | 'defeated'): void {
+    const img = s3Refs?.bossImg;
+    if (!img) return;
+    if (img.dataset.bossPose !== pose) {
+      img.dataset.bossPose = pose;
+    }
+  }
+
+  function popS3Damage(dmg: number, vfxCode: string): void {
+    if (!s3Refs) return;
+    if (s3Refs.vfxLayer) {
+      s3Refs.vfxLayer.dataset.v5Vfx = vfxCode;
+    }
+    if (s3Refs.dmgPill && dmg > 0) {
+      s3PopToggle = !s3PopToggle;
+      s3Refs.dmgPill.textContent = `-${dmg}`;
+      s3Refs.dmgPill.className = s3PopToggle ? 'v5-s3-dmg-pill is-pop-a' : 'v5-s3-dmg-pill is-pop-b';
+    }
+  }
+
+  function hideS3Cutin(): void {
+    s3CutinActive = false;
+    if (s3Refs?.fbOverlay) {
+      s3Refs.fbOverlay.dataset.v5FlashbackActive = 'false';
+      s3Refs.fbOverlay.setAttribute('aria-hidden', 'true');
+    }
+    if (s3Refs?.fbJoi) {
+      s3Refs.fbJoi.removeAttribute('data-v5-character');
+    }
+  }
+
+  function revealS3VictoryToast(): void {
+    if (!s3Refs || s3VictoryToastShown) return;
+    s3VictoryToastShown = true;
+    const res = game.lastResult;
+    setS3BossPose('defeated');
+    setS3ZxPose('battle_idle');
+    audio.playPhoneNotify();
+    if (s3Refs.victorySub && res) {
+      s3Refs.victorySub.textContent = `第 ${game.floor} 层突破 · 累计输出 ${res.totalDmg} · 点击查看 22:00 捷报`;
+    }
+    if (s3Refs.victoryToast) {
+      s3Refs.victoryToast.dataset.v5VictoryToast = 'true';
+      s3Refs.victoryToast.setAttribute('aria-hidden', 'false');
+    }
+  }
+
+  function finishBattleAndTransition(): void {
+    clearTimers();
+    hideS3Cutin();
+    s3Refs = null;
+    game = completeNightBattle(game);
+    if (game.lastResult?.win) {
+      audio.playVictory();
+      profile = {
+        ...profile,
+        highestFloor: Math.max(profile.highestFloor, game.floor),
+        savedRun: game,
+      };
+      saveV5Profile(profile);
+    } else {
+      audio.playDefeat();
+      persistRun(true);
+    }
+    victoryCopyState = 'idle';
+    transitionScreen(() => {});
+  }
+
+  function shouldShowFlashback(triggers: readonly string[]): boolean {
+    const mode = profile.settings.flashbackMode;
+    if (mode === 'off') return false;
+    if (mode === 'compact') {
+      return (
+        triggers.includes('high_rarity_card') ||
+        triggers.includes('upgraded_card') ||
+        triggers.includes('lethal_blow')
+      );
+    }
+    return true;
+  }
+
+  function getSpeedFactor(): number {
+    if (profile.settings.reducedMotion) return 0.35;
+    return speed === 2 ? 0.5 : 1;
+  }
+
+  function scheduleS3Next(delayMs: number): void {
+    if (playbackTimerId !== null) {
+      window.clearTimeout(playbackTimerId);
+      playbackTimerId = null;
+    }
+    if (s3Paused || s3PausedByModal || game.phase !== 'battle' || atHome || atCodex) return;
+    playbackTimerId = window.setTimeout(() => {
+      playbackTimerId = null;
+      stepS3Playback();
+    }, Math.max(16, delayMs));
+  }
+
+  function stepS3Playback(): void {
+    if (s3Paused || s3PausedByModal || game.phase !== 'battle' || !game.lastResult) return;
+    const events = game.lastResult.events;
+    if (s3EventIdx >= events.length) {
+      if (game.lastResult.win) {
+        revealS3VictoryToast();
+      } else {
+        finishBattleAndTransition();
+      }
+      return;
+    }
+
+    const ev = events[s3EventIdx];
+    s3EventIdx += 1;
+    const f = getSpeedFactor();
+    let delayMs = Math.round(160 * f);
+
+    switch (ev.type) {
+      case 'round_start': {
+        if (s3Refs?.roundPill) {
+          s3Refs.roundPill.textContent = `第 ${game.floor} 层 · 第 ${ev.round}/2 轮`;
+        }
+        for (const sl of s3Refs?.slots || []) {
+          sl.classList.remove('is-active', 'is-done', 'is-echo-target');
+        }
+        if (s3Refs?.warnLine) {
+          s3Refs.warnLine.dataset.active = 'false';
+          s3Refs.warnLine.classList.remove('is-blocked');
+        }
+        setS3ZxPose('battle_idle');
+        setS3BossPose('idle');
+        delayMs = Math.round(160 * f);
+        break;
+      }
+      case 'slot_start': {
+        audio.playSlotActivate();
+        const activeIdx = ev.slot - 1;
+        s3Refs?.slots.forEach((el, idx) => {
+          el.classList.toggle('is-active', idx === activeIdx);
+          if (idx < activeIdx) el.classList.add('is-done');
+          el.classList.remove('is-echo-target');
+        });
+        if (s3Refs?.moodEl) s3Refs.moodEl.textContent = MOOD_LABEL[ev.moodBefore];
+        if (s3Refs?.comboEl) s3Refs.comboEl.textContent = `×${ev.effCombo.toFixed(2)}`;
+        if (s3Refs?.carryEl) s3Refs.carryEl.textContent = `+${ev.carryDmgBefore}`;
+        setS3ZxPose('battle_idle');
+        setS3BossPose('idle');
+        if (s3Refs?.vfxLayer) s3Refs.vfxLayer.dataset.v5Vfx = '';
+        delayMs = Math.round(130 * f);
+        break;
+      }
+      case 'boss1_suppress': {
+        setS3BossPose('telegraphed');
+        if (s3Refs?.warnLine) {
+          s3Refs.warnLine.textContent = '❄️ 早八冷气压压制：首槽基础 ×0.7';
+          s3Refs.warnLine.dataset.active = 'true';
+          s3Refs.warnLine.classList.remove('is-blocked');
+        }
+        delayMs = Math.round(150 * f);
+        break;
+      }
+      case 'main_attack': {
+        const card = BATTLE_CARD_BY_ID[ev.cardId];
+        audio.playHit(ev.highlight);
+        setS3ZxPose('battle_cast');
+        setS3BossPose(ev.bossHpAfter <= 0 ? 'defeated' : 'hit');
+        updateS3Hp(ev.bossHpAfter);
+        const l2 =
+          ev.highlight || card?.rarity === 'high'
+            ? card?.id === 'story_06' || card?.id === 'story_11' || card?.id === 'story_15' || card?.id === 'story_20' || card?.id === 'story_19'
+              ? `l2-${card.id}`
+              : 'l2-high'
+            : `l1-${card?.archetype || 'barrage'}`;
+        popS3Damage(ev.dmg, l2);
+        delayMs = Math.round(230 * f);
+        break;
+      }
+      case 'armor_shatter': {
+        audio.playArmorShatter();
+        if (s3Refs?.armorTag) {
+          s3ArmorBroken = true;
+          s3Refs.armorTag.textContent = '✨ 护甲已碎';
+          s3Refs.armorTag.classList.add('is-broken');
+        }
+        popS3Damage(0, 'l2-high');
+        delayMs = Math.round(200 * f);
+        break;
+      }
+      case 'danmaku_burst': {
+        if (s3Refs) {
+          s3Refs.dmPills.forEach((pill, i) => {
+            if (!pill) return;
+            const dm = ev.danmaku[i];
+            if (dm) {
+              pill.textContent = `弹幕：${dm.text}`;
+              pill.dataset.active = 'true';
+            } else {
+              pill.textContent = '';
+              pill.dataset.active = 'false';
+            }
+          });
+        }
+        delayMs = Math.round(110 * f);
+        break;
+      }
+      case 'barrage_hit': {
+        audio.playBarrageVolley();
+        setS3ZxPose('battle_cast');
+        setS3BossPose(ev.bossHpAfter <= 0 ? 'defeated' : 'hit');
+        updateS3Hp(ev.bossHpAfter);
+        if (s3Refs?.barrageEl) s3Refs.barrageEl.textContent = String(ev.barrageHitsTotal);
+        if (s3Refs?.moodEl) s3Refs.moodEl.textContent = MOOD_LABEL[ev.moodAfter];
+        popS3Damage(ev.totalDmg, 'l1-barrage');
+        delayMs = Math.round(210 * f);
+        break;
+      }
+      case 'mood_shift': {
+        if (s3Refs?.moodEl) s3Refs.moodEl.textContent = MOOD_LABEL[ev.mood];
+        if (s3Refs?.comboEl) s3Refs.comboEl.textContent = `×${ev.combo.toFixed(2)}`;
+        if (s3Refs?.carryEl) s3Refs.carryEl.textContent = `+${ev.carryDmg}`;
+        delayMs = Math.round(90 * f);
+        break;
+      }
+      case 'shield_change': {
+        audio.playShieldGain();
+        setS3ZxPose('battle_guard');
+        if (s3Refs?.shieldsEl) s3Refs.shieldsEl.textContent = String(ev.shieldsAfter);
+        if (s3Refs?.vfxLayer) s3Refs.vfxLayer.dataset.v5Vfx = 'l1-guard';
+        delayMs = Math.round(150 * f);
+        break;
+      }
+      case 'guard_pierce': {
+        audio.playHit(false);
+        setS3ZxPose('battle_guard');
+        setS3BossPose(ev.bossHpAfter <= 0 ? 'defeated' : 'hit');
+        updateS3Hp(ev.bossHpAfter);
+        popS3Damage(ev.dmg, 'l1-guard');
+        delayMs = Math.round(180 * f);
+        break;
+      }
+      case 'guard_burst': {
+        audio.playFinisherDouble();
+        setS3ZxPose('battle_cast');
+        setS3BossPose(ev.bossHpAfter <= 0 ? 'defeated' : 'hit');
+        updateS3Hp(ev.bossHpAfter);
+        if (s3Refs?.shieldsEl) s3Refs.shieldsEl.textContent = String(ev.shieldsAfter);
+        if (s3Refs?.moodEl) s3Refs.moodEl.textContent = MOOD_LABEL[ev.moodAfter];
+        popS3Damage(ev.burstDmg + ev.deviceDmg, 'l2-story_20');
+        delayMs = Math.round(240 * f);
+        break;
+      }
+      case 'echo_retrigger': {
+        audio.playEchoRetrigger();
+        setS3ZxPose('battle_cast');
+        setS3BossPose(ev.bossHpAfter <= 0 ? 'defeated' : 'hit');
+        updateS3Hp(ev.bossHpAfter);
+        if (s3Refs?.echoEl) s3Refs.echoEl.textContent = String(ev.echoCountTotal);
+        const tIdx = ev.targetSlot - 1;
+        s3Refs?.slots[tIdx]?.classList.add('is-echo-target');
+        popS3Damage(ev.dmg, 'l1-echo');
+        delayMs = Math.round(210 * f);
+        break;
+      }
+      case 'echo_finisher': {
+        audio.playFinisherDouble();
+        setS3ZxPose('battle_cast');
+        setS3BossPose(ev.bossHpAfter <= 0 ? 'defeated' : 'hit');
+        updateS3Hp(ev.bossHpAfter);
+        popS3Damage(ev.dmg, 'l2-story_15');
+        delayMs = Math.round(240 * f);
+        break;
+      }
+      case 'boss_warning': {
+        audio.playBossWarning();
+        setS3BossPose('telegraphed');
+        if (s3Refs?.warnLine) {
+          s3Refs.warnLine.textContent = ev.text;
+          s3Refs.warnLine.dataset.active = 'true';
+          s3Refs.warnLine.classList.remove('is-blocked');
+        }
+        delayMs = Math.round(190 * f);
+        break;
+      }
+      case 'boss_shield_block': {
+        audio.playGuardReflect();
+        setS3ZxPose('battle_guard');
+        updateS3Hp(ev.bossHpAfter);
+        if (s3Refs?.shieldsEl) s3Refs.shieldsEl.textContent = String(ev.shieldsAfter);
+        if (s3Refs?.comboEl) s3Refs.comboEl.textContent = `×${ev.comboAfter.toFixed(2)}`;
+        if (s3Refs?.warnLine) {
+          s3Refs.warnLine.textContent = `🛡️ 水瓶盾挡住干扰！${ev.reflectDmg > 0 ? `反震 ${ev.reflectDmg}` : ''}`;
+          s3Refs.warnLine.dataset.active = 'true';
+          s3Refs.warnLine.classList.add('is-blocked');
+        }
+        if (ev.reflectDmg > 0) popS3Damage(ev.reflectDmg, 'l2-story_19');
+        delayMs = Math.round(210 * f);
+        break;
+      }
+      case 'boss_disruption_hit': {
+        audio.playBossDisruptionHit();
+        if (s3Refs?.moodEl) s3Refs.moodEl.textContent = MOOD_LABEL[ev.moodAfter];
+        if (s3Refs?.comboEl) s3Refs.comboEl.textContent = `×${ev.comboAfter.toFixed(2)}`;
+        if (s3Refs?.warnLine) {
+          s3Refs.warnLine.textContent = ev.text;
+          s3Refs.warnLine.dataset.active = 'true';
+          s3Refs.warnLine.classList.remove('is-blocked');
+        }
+        delayMs = Math.round(210 * f);
+        break;
+      }
+      case 'flashback_cutin': {
+        if (!shouldShowFlashback(ev.triggers) || !s3Refs?.fbOverlay) {
+          scheduleS3Next(16);
+          return;
+        }
+        const card = BATTLE_CARD_BY_ID[ev.cardId];
+        audio.playFlashbackCutin();
+        s3CutinActive = true;
+        if (s3Refs.fbBadge) {
+          const primaryTrigger = ev.triggers[0] || 'high_rarity_card';
+          s3Refs.fbBadge.textContent = FLASHBACK_TRIGGER_LABEL[primaryTrigger] || '22:00 高光';
+        }
+        if (s3Refs.fbJoi) {
+          s3Refs.fbJoi.setAttribute('data-v5-character', 'joi');
+          s3Refs.fbJoi.src = getJoiSpriteUrl(profile.settings.skin, 'bust_happy');
+        }
+        if (s3Refs.fbTitle) {
+          s3Refs.fbTitle.textContent = card ? `《${card.shortName}》 · ${card.roleLabel}` : ev.cardId;
+        }
+        if (s3Refs.fbQuote) {
+          s3Refs.fbQuote.textContent = `“${ev.verbatimSnippet}”`;
+        }
+        s3Refs.fbDms.forEach((el, idx) => {
+          if (el) el.textContent = `弹幕：${ev.danmaku3[idx] || ''}`;
+        });
+        s3Refs.fbOverlay.dataset.v5FlashbackActive = 'true';
+        s3Refs.fbOverlay.setAttribute('aria-hidden', 'false');
+
+        const holdMs = profile.settings.reducedMotion ? 240 : speed === 2 ? 420 : 760;
+        if (cutinTimerId !== null) window.clearTimeout(cutinTimerId);
+        cutinTimerId = window.setTimeout(() => {
+          cutinTimerId = null;
+          hideS3Cutin();
+          scheduleS3Next(Math.round(90 * getSpeedFactor()));
+        }, holdMs);
+        return;
+      }
+      case 'round_carry': {
+        if (s3Refs?.carryEl) s3Refs.carryEl.textContent = `+${ev.carryDmg}`;
+        if (s3Refs?.dmPills) {
+          s3Refs.dmPills.forEach((p) => {
+            if (p) p.dataset.active = 'false';
+          });
+        }
+        delayMs = Math.round(180 * f);
+        break;
+      }
+      case 'battle_end': {
+        if (ev.win) {
+          revealS3VictoryToast();
+          return;
+        }
+        scheduleS3Next(Math.round(420 * f));
+        return;
+      }
+      default: {
+        delayMs = Math.round(80 * f);
+        break;
+      }
+    }
+
+    scheduleS3Next(delayMs);
+  }
+
+  function startBattlePlayback(): void {
+    clearTimers();
+    s3EventIdx = 0;
+    s3Paused = false;
+    s3PausedByModal = false;
+    s3CutinActive = false;
+    s3VictoryToastShown = false;
+    s3PopToggle = false;
+    s3ArmorBroken = false;
+    transitionScreen(() => {
+      atHome = false;
+      atCodex = false;
+      inWorkshop = false;
+    });
+    s3Refs = bindS3DomRefs();
+    preloadS3Images();
+    scheduleS3Next(120);
   }
 
   // Drag Controller #1: S2-B 6-Slot Workshop Reorder (6px tap threshold -> tap opens detail!)
@@ -429,7 +974,14 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           },
         };
         saveV5Profile(profile);
-        render();
+        audio.setVolumes(profile.settings.bgmVolume, profile.settings.sfxVolume);
+        const span =
+          v5Input === 'bgm-volume'
+            ? appRoot.querySelector<HTMLElement>('[data-v5-bgm-val]')
+            : appRoot.querySelector<HTMLElement>('[data-v5-sfx-val]');
+        if (span) {
+          span.textContent = `${val}%`;
+        }
       }
     },
     { signal }
@@ -448,7 +1000,15 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
             modal = null;
             returnFocusSelector = null;
           }
-          render();
+          if (game.phase === 'battle' && !atHome && !atCodex) {
+            renderModalOnly();
+            if (!modal && s3PausedByModal) {
+              s3PausedByModal = false;
+              if (!s3CutinActive && !s3VictoryToastShown) scheduleS3Next(100);
+            }
+          } else {
+            render();
+          }
           if (!modal) focusSelector(prevFocus);
           return;
         }
@@ -581,6 +1141,12 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       const actionEl = target.closest<HTMLElement>('[data-v5-action]');
       if (!actionEl) return;
       const action = actionEl.dataset.v5Action || '';
+      const inS3Battle = game.phase === 'battle' && !atHome && !atCodex;
+      const syncUi = () => {
+        if (inS3Battle) renderModalOnly();
+        else render();
+      };
+      audio.startBgm();
 
       if (action === 'close-modal-backdrop' && target !== actionEl) return;
 
@@ -589,7 +1155,15 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         const prev = returnFocusSelector;
         modal = null;
         returnFocusSelector = null;
-        render();
+        if (inS3Battle) {
+          renderModalOnly();
+          if (s3PausedByModal) {
+            s3PausedByModal = false;
+            if (!s3CutinActive && !s3VictoryToastShown) scheduleS3Next(100);
+          }
+        } else {
+          render();
+        }
         focusSelector(prev);
         return;
       }
@@ -598,8 +1172,13 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         audio.playTap();
         const fk = actionEl.dataset.focusKey;
         returnFocusSelector = fk ? `[data-focus-key="${fk}"]` : null;
+        if (inS3Battle && !s3Paused && playbackTimerId !== null) {
+          window.clearTimeout(playbackTimerId);
+          playbackTimerId = null;
+          s3PausedByModal = true;
+        }
         modal = { kind: 'settings' };
-        render();
+        syncUi();
         return;
       }
 
@@ -608,7 +1187,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         const fk = actionEl.dataset.focusKey;
         returnFocusSelector = fk ? `[data-focus-key="${fk}"]` : null;
         modal = { kind: 'howto' };
-        render();
+        syncUi();
         return;
       }
 
@@ -618,8 +1197,13 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         returnFocusSelector = fk ? `[data-focus-key="${fk}"]` : null;
         const bossId = (actionEl.dataset.bossId || 'boss_1') as BossId;
         const floor = Number.parseInt(actionEl.dataset.floor || '1', 10) || 1;
+        if (inS3Battle && !s3Paused && playbackTimerId !== null) {
+          window.clearTimeout(playbackTimerId);
+          playbackTimerId = null;
+          s3PausedByModal = true;
+        }
         modal = { kind: 'boss_intel', bossId, floor };
-        render();
+        syncUi();
         return;
       }
 
@@ -634,7 +1218,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           cardId: cid,
           allowSwapSelect: actionEl.dataset.allowSwapSelect === 'true',
         };
-        render();
+        syncUi();
         return;
       }
 
@@ -656,7 +1240,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         errorNote = '';
         errorCopyState = 'idle';
         modal = { kind: 'error', cardId: cid };
-        render();
+        syncUi();
         return;
       }
 
@@ -672,7 +1256,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         } catch {
           errorCopyState = 'failed';
         }
-        render();
+        syncUi();
         return;
       }
 
@@ -701,7 +1285,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         const nextSkin = actionEl.dataset.v5SkinVal === 'flowers' ? 'flowers' : 'library';
         profile = { ...profile, settings: { ...profile.settings, skin: nextSkin } };
         saveV5Profile(profile);
-        render();
+        syncUi();
         return;
       }
 
@@ -712,7 +1296,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           settings: { ...profile.settings, highRefresh: !profile.settings.highRefresh },
         };
         saveV5Profile(profile);
-        render();
+        syncUi();
         return;
       }
 
@@ -723,7 +1307,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           settings: { ...profile.settings, reducedMotion: !profile.settings.reducedMotion },
         };
         saveV5Profile(profile);
-        render();
+        syncUi();
         return;
       }
 
@@ -732,7 +1316,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         const m = (actionEl.dataset.mode || 'highlight') as FlashbackPreference;
         profile = { ...profile, settings: { ...profile.settings, flashbackMode: m } };
         saveV5Profile(profile);
-        render();
+        syncUi();
         return;
       }
 
@@ -740,14 +1324,19 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         const muted = audio.toggleMute();
         profile = { ...profile, settings: { ...profile.settings, muted } };
         saveV5Profile(profile);
-        render();
+        if (!muted) audio.startBgm();
+        syncUi();
         return;
       }
 
       if (action === 'reset-profile') {
         audio.playTap();
+        clearTimers();
+        hideS3Cutin();
+        s3Refs = null;
         profile = resetV5Profile();
         audio.setMuted(profile.settings.muted);
+        audio.setVolumes(profile.settings.bgmVolume, profile.settings.sfxVolume);
         atHome = true;
         atCodex = false;
         inWorkshop = false;
@@ -824,16 +1413,23 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         inWorkshop = false;
         keyboardGrabSlot = null;
         resetSupplySelections();
-        transitionScreen(() => {
-          atHome = false;
-          atCodex = false;
-        });
+        if (game.phase === 'battle') {
+          if (!game.lastResult) game = startNightBattle(game);
+          startBattlePlayback();
+        } else {
+          transitionScreen(() => {
+            atHome = false;
+            atCodex = false;
+          });
+        }
         return;
       }
 
       if (action === 'go-home') {
         audio.playTap();
         clearTimers();
+        hideS3Cutin();
+        s3Refs = null;
         transitionScreen(() => {
           atHome = true;
           atCodex = false;
@@ -888,33 +1484,69 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         inWorkshop = false;
         keyboardGrabSlot = null;
         game = startNightBattle(game);
-        transitionScreen(() => {});
+        startBattlePlayback();
         return;
       }
 
       if (action === 'set-speed') {
         audio.playTap();
         speed = actionEl.dataset.battleSpeed === '2' ? 2 : 1;
-        render();
+        if (s3Refs) {
+          s3Refs.speed1Btn?.classList.toggle('is-active', speed === 1);
+          s3Refs.speed1Btn?.setAttribute('aria-pressed', speed === 1 ? 'true' : 'false');
+          s3Refs.speed2Btn?.classList.toggle('is-active', speed === 2);
+          s3Refs.speed2Btn?.setAttribute('aria-pressed', speed === 2 ? 'true' : 'false');
+        } else {
+          render();
+        }
+        return;
+      }
+
+      if (action === 'toggle-pause') {
+        audio.playTap();
+        s3Paused = !s3Paused;
+        if (s3Refs?.pauseBtn) {
+          s3Refs.pauseBtn.classList.toggle('is-active', s3Paused);
+          s3Refs.pauseBtn.setAttribute('aria-pressed', s3Paused ? 'true' : 'false');
+          s3Refs.pauseBtn.setAttribute('aria-label', s3Paused ? '继续演出' : '暂停演出');
+          s3Refs.pauseBtn.textContent = s3Paused ? '▶' : '⏸';
+        }
+        if (s3Paused) {
+          if (playbackTimerId !== null) {
+            window.clearTimeout(playbackTimerId);
+            playbackTimerId = null;
+          }
+        } else if (!s3CutinActive && !s3VictoryToastShown && !s3PausedByModal) {
+          scheduleS3Next(80);
+        }
         return;
       }
 
       if (action === 'fast-forward') {
-        game = completeNightBattle(game);
-        if (game.lastResult?.win) {
-          audio.playVictory();
-          profile = {
-            ...profile,
-            highestFloor: Math.max(profile.highestFloor, game.floor),
-            savedRun: game,
-          };
-          saveV5Profile(profile);
-        } else {
-          audio.playDefeat();
-          persistRun(true);
+        if (s3VictoryToastShown) {
+          finishBattleAndTransition();
+          return;
         }
-        victoryCopyState = 'idle';
-        transitionScreen(() => {});
+        clearTimers();
+        hideS3Cutin();
+        const res = game.lastResult;
+        if (res?.win && s3Refs) {
+          updateS3Hp(res.remainingHp);
+          if (s3Refs.moodEl) s3Refs.moodEl.textContent = MOOD_LABEL[res.finalState.mood];
+          if (s3Refs.comboEl) s3Refs.comboEl.textContent = `×${res.finalState.combo.toFixed(2)}`;
+          if (s3Refs.shieldsEl) s3Refs.shieldsEl.textContent = String(res.finalState.shieldStacks);
+          if (s3Refs.carryEl) s3Refs.carryEl.textContent = `+${res.finalState.carryDmg}`;
+          if (s3Refs.barrageEl) s3Refs.barrageEl.textContent = String(res.finalState.barrageHits);
+          if (s3Refs.echoEl) s3Refs.echoEl.textContent = String(res.finalState.echoCount);
+          revealS3VictoryToast();
+          return;
+        }
+        finishBattleAndTransition();
+        return;
+      }
+
+      if (action === 'enter-victory-summary') {
+        finishBattleAndTransition();
         return;
       }
 

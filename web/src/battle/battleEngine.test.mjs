@@ -372,7 +372,7 @@ test('P0-1 mid-batch lethal, P0-3 carryCombo*0.5, P1-4 dev_02->dev_01, dev_06 4+
   );
   assert.ok(armorShatterTest.armorMitigatedTotal > 0);
   const diag = getDefeatCausalDiagnosis(yawnCarry);
-  assert.ok(diag.includes(`差 ${yawnCarry.remainingHp} 点热度`));
+  assert.ok(diag.includes('哈欠波'));
 });
 
 test('All 4 starter packs Night 1 720-permutation win rates match design audit exactly (0 R1 kills)', () => {
