@@ -1612,27 +1612,31 @@ export function renderS4SupplyScreen(params: {
       </div>
 
       <div class="v5-s4-body is-${skin}">
-        <div class="v5-s4-mode-tabs is-pixel is-${skin}">
-          <button type="button" class="v5-s4-tab-btn is-pixel ${draftMode === 'swap' ? 'is-active' : ''}" data-v5-action="draft-mode" data-mode="swap">${renderSwapPixelIconSvg(skin)}<span>换入新回忆 (3 选 1)</span></button>
-          <button type="button" class="v5-s4-tab-btn is-pixel ${draftMode === 'upgrade' ? 'is-active' : ''}" data-v5-action="draft-mode" data-mode="upgrade">${renderStarForgePixelIconSvg()}<span>永久强化现役 (+8)</span></button>
+        <div class="v5-s4-content-stack">
+          <div class="v5-s4-mode-tabs is-pixel is-${skin}">
+            <button type="button" class="v5-s4-tab-btn is-pixel ${draftMode === 'swap' ? 'is-active' : ''}" data-v5-action="draft-mode" data-mode="swap">${renderSwapPixelIconSvg(skin)}<span>换入新回忆 (3 选 1)</span></button>
+            <button type="button" class="v5-s4-tab-btn is-pixel ${draftMode === 'upgrade' ? 'is-active' : ''}" data-v5-action="draft-mode" data-mode="upgrade">${renderStarForgePixelIconSvg()}<span>永久强化现役 (+8)</span></button>
+          </div>
+
+          ${mainStageHtml}
+
+          <div class="v5-s4-step-head is-pixel">
+            <strong>${renderMixerPixelIconSvg(skin)}<span>② 免费领取演播台外设（${isExpandedDev ? '3 选 1' : '任选 1 件装入'}）</span></strong>
+            <span class="v5-rule-pill is-pixel is-blue">${isExpandedDev ? `下场：${escapeHtml(nextBossMeta.name)}` : `外设 ${devices.length} / 2`}</span>
+          </div>
+          <div class="v5-s4-dev-grid ${isExpandedDev ? 'is-expanded' : ''}">${devButtonsHtml}</div>
         </div>
 
-        ${mainStageHtml}
-
-        <div class="v5-s4-step-head is-pixel">
-          <strong>${renderMixerPixelIconSvg(skin)}<span>② 免费领取演播台外设（${isExpandedDev ? '3 选 1' : '任选 1 件装入'}）</span></strong>
-          <span class="v5-rule-pill is-pixel is-blue">${isExpandedDev ? `下场：${escapeHtml(nextBossMeta.name)}` : `外设 ${devices.length} / 2`}</span>
-        </div>
-        <div class="v5-s4-dev-grid ${isExpandedDev ? 'is-expanded' : ''}">${devButtonsHtml}</div>
-        ${fullDeviceBarHtml}
-
-        <button type="button" class="v5-px-single-cta-btn is-s4" data-v5-action="confirm-draft" ${cardReady && deviceReady ? '' : 'disabled'}>
-          ${renderPixelArcadeSingleCtaSvg(skin)}
-          <span class="v5-cta-copy-center">
-            <strong>确认补给 · 进入第 ${nextFloor} 层备播 ▸</strong>
-            <span>CONFIRM SUPPLY · PREPARE FOR NEXT REALITY BOSS</span>
-          </span>
-        </button>
+        <footer class="v5-bottom-action-dock is-pixel" data-v5-action-dock="s4">
+          ${fullDeviceBarHtml}
+          <button type="button" class="v5-px-single-cta-btn is-s4" data-v5-action="confirm-draft" ${cardReady && deviceReady ? '' : 'disabled'}>
+            ${renderPixelArcadeSingleCtaSvg(skin)}
+            <span class="v5-cta-copy-center">
+              <strong>确认补给 · 进入第 ${nextFloor} 层备播 ▸</strong>
+              <span>CONFIRM SUPPLY · PREPARE FOR NEXT REALITY BOSS</span>
+            </span>
+          </button>
+        </footer>
       </div>
     </div>
   `;
@@ -1728,50 +1732,63 @@ export function renderS5VictoryScreen(params: {
       </div>
 
       <div class="v5-s5-body is-pixel is-${skin}">
-        <div class="v5-stat-3 is-pixel">
-          <div class="v5-stat-tile is-pixel is-cyan"><span>本场总能量输出</span><strong>${totalDmgRun.toLocaleString()}</strong></div>
-          <div class="v5-stat-tile is-pixel is-gold"><span>峰值心理倍率</span><strong>×${peakComboRun.toFixed(2)}</strong></div>
-          <div class="v5-stat-tile is-pixel is-pink"><span>22:00 回忆闪回</span><strong>触发 ${totalFlashbacksRun} 次</strong></div>
-        </div>
-
-        <div class="v5-s5-tower-bar-card is-pixel">
-          <div class="v5-s5-tower-bar-head">
-            <strong>${renderTrophyTowerPixelIconSvg()}<span>现实爬塔记录 · 本次突破第 ${floor} 层（最高：第 ${highestFloor} 层）</span></strong>
-            <span>图鉴已收回忆 ✓</span>
+        <div class="v5-s5-content-stack is-victory">
+          <div class="v5-stat-3 is-pixel">
+            <div class="v5-stat-tile is-pixel is-cyan"><span>本场总能量输出</span><strong>${totalDmgRun.toLocaleString()}</strong></div>
+            <div class="v5-stat-tile is-pixel is-gold"><span>峰值心理倍率</span><strong>×${peakComboRun.toFixed(2)}</strong></div>
+            <div class="v5-stat-tile is-pixel is-pink"><span>22:00 回忆闪回</span><strong>触发 ${totalFlashbacksRun} 次</strong></div>
           </div>
-          ${renderSegmentedPixelBarHtml(Math.min(1, Math.max(0.25, floor / Math.max(floor + 2, highestFloor || 12))), 12, skin, 'gold')}
-        </div>
 
-        <div class="v5-s5-deck-box is-pixel">
-          <div class="v5-s5-deck-head">
-            <strong>✦ 最终通关构筑（${escapeHtml(ARCHETYPE_META[topArch].shortLabel)}流 · ${counts[topArch]} 张）</strong>
-            <span class="v5-rule-pill is-pixel is-cyan">已突破第 ${floor} 层现实爬塔</span>
+          <div class="v5-s5-tower-bar-card is-pixel">
+            <div class="v5-s5-tower-bar-head">
+              <strong>${renderTrophyTowerPixelIconSvg()}<span>现实爬塔记录 · 本次突破第 ${floor} 层（最高：第 ${highestFloor} 层）</span></strong>
+              <span>图鉴已收回忆 ✓</span>
+            </div>
+            ${renderSegmentedPixelBarHtml(Math.min(1, Math.max(0.25, floor / Math.max(floor + 2, highestFloor || 12))), 12, skin, 'gold')}
           </div>
-          ${historyStr ? `<div class="v5-s5-history">近期克敌：${escapeHtml(historyStr)}</div>` : ''}
-          <div class="v5-s4-hand-6">${chipsHtml}</div>
-          <div class="v5-s5-dev-dual">
-            ${[0, 1]
-              .map((i) => {
-                const did = devices[i];
-                if (!did) return `<div class="v5-s5-dev-slot is-pixel is-empty">${renderHeadsetPixelIconSvg(skin)}<span>外设槽 ${i + 1} · 未装备</span></div>`;
-                const d = DEVICES[did];
-                const pTag = DEVICE_PIXEL_TAG[did];
-                const tagGlyph = pTag.route ? renderRoutePixelGlyphSvg(pTag.route) : renderMixerPixelIconSvg(skin);
-                return `<div class="v5-s5-dev-slot is-pixel">${renderDeviceSprite(did, 'v5-s5-dev-svg')}<div><strong>${escapeHtml(d.name.replace(/（.*）/, ''))}</strong><span class="v5-s5-dev-tag">${tagGlyph}<span>${escapeHtml(pTag.text)}</span></span></div></div>`;
-              })
-              .join('')}
-          </div>
-        </div>
 
-        <div class="v5-s5-mvp-share is-pixel">
-          <div class="v5-s5-mvp-head">✦ 本场高光终结回忆</div>
-          <div class="v5-s5-mvp-row">
-            <img class="v5-pixel-svg v5-s5-mvp-art is-pixel" src="${escapeHtml(getCardArtUrl(mvpCard.id))}" alt="" decoding="async" draggable="false" />
-            <div class="v5-s5-mvp-copy">
-              <strong>${escapeHtml(mvpCard.shortName)}${mvpUpg > 0 ? ' ★+8' : ''}</strong>
-              <span>“${escapeHtml(mvpExcerpt)}”</span>
+          <div class="v5-s5-deck-box is-pixel is-victory-deck">
+            <div class="v5-s5-deck-head">
+              <strong>✦ 最终通关构筑（${escapeHtml(ARCHETYPE_META[topArch].shortLabel)}流 · ${counts[topArch]} 张）</strong>
+              <span class="v5-rule-pill is-pixel is-cyan">已突破第 ${floor} 层现实爬塔</span>
+            </div>
+            ${historyStr ? `<div class="v5-s5-history">近期克敌：${escapeHtml(historyStr)}</div>` : ''}
+            <div class="v5-s4-hand-6 is-s5v-grid">${chipsHtml}</div>
+            <div class="v5-s5-dev-dual">
+              ${[0, 1]
+                .map((i) => {
+                  const did = devices[i];
+                  if (!did) return `<div class="v5-s5-dev-slot is-pixel is-empty">${renderHeadsetPixelIconSvg(skin)}<span>外设槽 ${i + 1} · 未装备</span></div>`;
+                  const d = DEVICES[did];
+                  const pTag = DEVICE_PIXEL_TAG[did];
+                  const tagGlyph = pTag.route ? renderRoutePixelGlyphSvg(pTag.route) : renderMixerPixelIconSvg(skin);
+                  return `<div class="v5-s5-dev-slot is-pixel">${renderDeviceSprite(did, 'v5-s5-dev-svg')}<div><strong>${escapeHtml(d.name.replace(/（.*）/, ''))}</strong><span class="v5-s5-dev-tag">${tagGlyph}<span>${escapeHtml(pTag.text)}</span></span></div></div>`;
+                })
+                .join('')}
             </div>
           </div>
+
+          <div class="v5-s5-mvp-share is-pixel">
+            <div class="v5-s5-mvp-head">✦ 本场高光终结回忆</div>
+            <div class="v5-s5-mvp-row">
+              <img class="v5-pixel-svg v5-s5-mvp-art is-pixel" src="${escapeHtml(getCardArtUrl(mvpCard.id))}" alt="" decoding="async" draggable="false" />
+              <div class="v5-s5-mvp-copy">
+                <strong>${escapeHtml(mvpCard.shortName)}${mvpUpg > 0 ? ' ★+8' : ''}</strong>
+                <span>“${escapeHtml(mvpExcerpt)}”</span>
+              </div>
+            </div>
+            ${copyState === 'failed' ? `<div class="battle-copy-fallback-note is-pixel" role="alert">${renderWarnPixelIconSvg()}<span>剪贴板不可用，请手动截屏保存当前战报。</span></div>` : ''}
+          </div>
+        </div>
+
+        <footer class="v5-bottom-action-dock is-pixel" data-v5-action-dock="s5_victory">
+          <button type="button" class="v5-px-single-cta-btn is-s4" data-v5-action="go-draft">
+            ${renderPixelArcadeSingleCtaSvg(skin)}
+            <span class="v5-cta-copy-center">
+              <strong>再看一场 22:00 直播 · 挑战第 ${floor + 1} 层 ▸</strong>
+              <span>WATCH 22:00 LIVE · CLIMB HIGHER REALITY</span>
+            </span>
+          </button>
           <div class="v5-s5-share-btns">
             <button type="button" class="v5-s5-sub-btn is-pixel" data-v5-action="start-stream">${renderDicePixelIconSvg(skin)}<span>开启新爬塔</span></button>
             <button type="button" class="v5-s5-sub-btn is-pixel is-cyan" data-v5-action="copy-victory-report">
@@ -1784,18 +1801,8 @@ export function renderS5VictoryScreen(params: {
               }
             </button>
           </div>
-          ${copyState === 'failed' ? `<div class="battle-copy-fallback-note is-pixel" role="alert">${renderWarnPixelIconSvg()}<span>剪贴板不可用，请手动截屏保存当前战报。</span></div>` : ''}
-        </div>
-
-        <button type="button" class="v5-px-single-cta-btn is-s4" data-v5-action="go-draft">
-          ${renderPixelArcadeSingleCtaSvg(skin)}
-          <span class="v5-cta-copy-center">
-            <strong>再看一场 22:00 直播 · 挑战第 ${floor + 1} 层 ▸</strong>
-            <span>WATCH 22:00 LIVE · CLIMB HIGHER REALITY</span>
-          </span>
-        </button>
-
-        <button type="button" class="v5-s5-home-pill is-pixel" data-v5-action="go-home">返回 22:00 演播间首页</button>
+          <button type="button" class="v5-s5-home-pill is-pixel" data-v5-action="go-home">返回 22:00 演播间首页</button>
+        </footer>
       </div>
     </div>
   `;
@@ -1836,7 +1843,7 @@ export function renderS5DefeatScreen(params: {
               <img class="v5-pixel-svg" data-v5-card-art="${escapeHtml(cid)}" src="${escapeHtml(getCardArtUrl(cid))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
             </div>
             <div class="v5-s4-hand-name">${formatBalancedCardTitle(c.shortName)}</div>
-            <div class="v5-s4-hand-sub ${isDisruptBoundary ? 'is-disrupt-tag' : ''}">${isDisruptBoundary ? escapeHtml(boss.disruptionName || '干扰') : escapeHtml(ARCHETYPE_META[c.archetype].shortLabel)}</div>
+            <div class="v5-s4-hand-sub is-pixel ${isDisruptBoundary ? 'is-disrupt-tag' : ''}">${isDisruptBoundary ? `▲ ${escapeHtml(boss.disruptionName || '干扰')}` : escapeHtml(getCardCompactActionLabel(c))}</div>
           </div>
         </button>
       `;
@@ -1867,50 +1874,54 @@ export function renderS5DefeatScreen(params: {
       </div>
 
       <div class="v5-s5-body is-pixel is-${skin}">
-        <div class="v5-s5d-diag-box is-pixel" data-battle-diagnosis="true">
-          <div class="v5-s5d-hp-head">
-            <strong><img class="v5-pixel-svg v5-s4-peek-boss-svg" src="${escapeHtml(getBossSpriteUrl(bossId))}" alt="" aria-hidden="true" decoding="async" draggable="false" /><span>《${escapeHtml(boss.name)}》残血复盘</span></strong>
-            <span>剩余 ${remainingHp} / ${maxHp} HP</span>
+        <div class="v5-s5-content-stack is-defeat">
+          <div class="v5-s5d-diag-box is-pixel" data-battle-diagnosis="true">
+            <div class="v5-s5d-hp-head">
+              <strong><img class="v5-pixel-svg v5-s4-peek-boss-svg" src="${escapeHtml(getBossSpriteUrl(bossId))}" alt="" aria-hidden="true" decoding="async" draggable="false" /><span>《${escapeHtml(boss.name)}》残血复盘</span></strong>
+              <span>剩余 ${remainingHp} / ${maxHp} HP</span>
+            </div>
+            ${renderSegmentedPixelBarHtml(remainingHp / Math.max(1, maxHp), 12, skin, 'accent')}
+            <div class="v5-s5d-dmg-summary">本场累计输出 ${totalDmg} 能量（仅差 ${remainPct}% 即可破局！）</div>
+            <div class="v5-s5d-kicker">✦ 关键节点定位（一看就懂怎么改阵）</div>
+            <div class="v5-s5d-tip is-pixel is-red">${escapeHtml(cleanDiagnosis)}</div>
+            <div class="v5-s5d-tip is-pixel is-cyan">✦ 破局建议 A（调阵）：点击下方阵型任意卡查效果，回到备播工坊调整触发顺序</div>
+            <div class="v5-s5d-tip is-pixel is-gold">✦ 破局建议 B（回退）：${canRollback ? `无损回到第 ${rollbackFloor} 层战后补给，重选本轮推荐回忆与外设` : '在当前层调整 6 槽站位，零惩罚立即再战'}</div>
           </div>
-          ${renderSegmentedPixelBarHtml(remainingHp / Math.max(1, maxHp), 12, skin, 'accent')}
-          <div class="v5-s5d-dmg-summary">本场累计输出 ${totalDmg} 能量（仅差 ${remainPct}% 即可破局！）</div>
-          <div class="v5-s5d-kicker">✦ 关键节点定位（一看就懂怎么改阵）</div>
-          <div class="v5-s5d-tip is-pixel is-red">${escapeHtml(cleanDiagnosis)}</div>
-          <div class="v5-s5d-tip is-pixel is-cyan">✦ 破局建议 A（调阵）：点击下方阵型任意卡查效果，回到备播工坊调整触发顺序</div>
-          <div class="v5-s5d-tip is-pixel is-gold">✦ 破局建议 B（回退）：${canRollback ? `无损回到第 ${rollbackFloor} 层战后补给，重选本轮推荐回忆与外设` : '在当前层调整 6 槽站位，零惩罚立即再战'}</div>
-        </div>
 
-        <div class="v5-s5-deck-box is-pixel">
-          <div class="v5-s5-deck-head">
-            <strong>本场出战 6 槽阵型回看</strong>
-            <span class="v5-rule-pill is-pixel is-rose">${disruptSlot ? `▲ #${disruptSlot} 后遇【${escapeHtml(boss.disruptionName || '')}】` : '▲ #1 首槽破冰检定'}</span>
+          <div class="v5-s5-deck-box is-pixel is-defeat-grid">
+            <div class="v5-s5-deck-head">
+              <strong>本场出战 6 槽阵型回看（轻点卡牌查原话与效果）</strong>
+              <span class="v5-rule-pill is-pixel is-rose">${disruptSlot ? `▲ #${disruptSlot} 后遇【${escapeHtml(boss.disruptionName || '')}】` : '▲ #1 首槽破冰检定'}</span>
+            </div>
+            <div class="v5-s5d-grid-3x2">${chipsHtml}</div>
           </div>
-          <div class="v5-s4-hand-6">${chipsHtml}</div>
         </div>
 
-        <button type="button" class="v5-px-single-cta-btn is-s4" data-v5-action="retry-prep">
-          ${renderPixelArcadeSingleCtaSvg(skin)}
-          <span class="v5-cta-copy-center">
-            <strong>调整 6 槽阵型 · 立即再战 ▸</strong>
-            <span>RE-ORDER FORMATION · INSTANT RETRY</span>
-          </span>
-        </button>
+        <footer class="v5-bottom-action-dock is-pixel" data-v5-action-dock="s5_defeat">
+          <button type="button" class="v5-px-single-cta-btn is-s4" data-v5-action="retry-prep">
+            ${renderPixelArcadeSingleCtaSvg(skin)}
+            <span class="v5-cta-copy-center">
+              <strong>调整 6 槽阵型 · 立即再战 ▸</strong>
+              <span>RE-ORDER FORMATION · INSTANT RETRY</span>
+            </span>
+          </button>
 
-        ${
-          canRollback
-            ? `
-              <button type="button" class="v5-s5d-rollback-btn is-pixel" data-v5-action="rollback-draft">
-                <strong>${renderRewindPixelIconSvg()}<span>回到 22:00 补给 · 重选回忆与外设</span></strong>
-                <span>原子快照完整回退第 ${rollbackFloor} 层 · 同一组 3 选 1 推荐池零损重选</span>
-              </button>
-            `
-            : ''
-        }
+          ${
+            canRollback
+              ? `
+                <button type="button" class="v5-s5d-rollback-btn is-pixel" data-v5-action="rollback-draft">
+                  <strong>${renderRewindPixelIconSvg()}<span>回到 22:00 补给 · 重选回忆与外设</span></strong>
+                  <span>原子快照完整回退第 ${rollbackFloor} 层 · 同一组 3 选 1 推荐池零损重选</span>
+                </button>
+              `
+              : ''
+          }
 
-        <div class="v5-s5d-foot-dual">
-          <button type="button" class="v5-s5-home-pill is-pixel" data-v5-action="open-settings">演播间设置与合规</button>
-          <button type="button" class="v5-s5-home-pill is-pixel" data-v5-action="go-home">返回首页 (S0)</button>
-        </div>
+          <div class="v5-s5d-foot-dual">
+            <button type="button" class="v5-s5-home-pill is-pixel" data-v5-action="open-settings">演播间设置与合规</button>
+            <button type="button" class="v5-s5-home-pill is-pixel" data-v5-action="go-home">返回首页 (S0)</button>
+          </div>
+        </footer>
       </div>
     </div>
   `;

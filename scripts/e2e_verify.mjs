@@ -1036,6 +1036,48 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     return metrics;
   };
 
+  async function assertActionDockSpatialBalance(page, dockName, label) {
+    const layout = await page.evaluate((name) => {
+      const shell = document.querySelector('.battle-shell');
+      const dock = document.querySelector(`[data-v5-action-dock="${name}"]`);
+      const stack = dock?.previousElementSibling;
+      if (!shell || !dock || !stack) return null;
+      const shellRect = shell.getBoundingClientRect();
+      const dockRect = dock.getBoundingClientRect();
+      const lastContent = stack.lastElementChild;
+      const lastContentRect = lastContent ? lastContent.getBoundingClientRect() : stack.getBoundingClientRect();
+      const children = Array.from(dock.children).filter((el) => {
+        const st = window.getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return st.display !== 'none' && st.visibility !== 'hidden' && r.height > 0;
+      });
+      const rowGaps = [];
+      for (let i = 1; i < children.length; i++) {
+        rowGaps.push(children[i].getBoundingClientRect().top - children[i - 1].getBoundingClientRect().bottom);
+      }
+      return {
+        bottomOffset: shellRect.bottom - dockRect.bottom,
+        contentToDockGap: dockRect.top - lastContentRect.bottom,
+        rowGaps,
+      };
+    }, dockName);
+    assert.ok(layout !== null, `${label}: missing [data-v5-action-dock="${dockName}"]`);
+    assert.ok(
+      layout.bottomOffset >= 4 && layout.bottomOffset <= 18,
+      `${label}: action dock not anchored to bottom (bottomOffset=${layout.bottomOffset.toFixed(1)}px)`
+    );
+    for (const g of layout.rowGaps) {
+      assert.ok(
+        g >= 3 && g <= 12,
+        `${label}: scattered or overlapping buttons inside action dock (gap=${g.toFixed(1)}px, all=${JSON.stringify(layout.rowGaps)})`
+      );
+    }
+    assert.ok(
+      layout.contentToDockGap >= 2 && layout.contentToDockGap <= 96,
+      `${label}: unbalanced middle gap between content and action dock (${layout.contentToDockGap.toFixed(1)}px)`
+    );
+  }
+
   const dragBetween = async (page, srcSelector, dstSelector) => {
     const src = page.locator(srcSelector).first();
     const dst = page.locator(dstSelector).first();
@@ -1669,6 +1711,7 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     assert.equal(s5VicAudit.hitEmojis.length, 0, `${labelBase}: S5 Victory contains unpixelized emojis: ${JSON.stringify(s5VicAudit.hitEmojis)}`);
     assert.equal(s5VicAudit.nonPixelRadius.length, 0, `${labelBase}: S5 Victory elements non-0px borderRadius: ${JSON.stringify(s5VicAudit.nonPixelRadius)}`);
     await assertV5Clean(page, vp, `${labelBase}:15_s5_victory`);
+    await assertActionDockSpatialBalance(page, 's5_victory', `${labelBase}:15_s5_victory`);
     await captureState(page, vp, '15_s5_victory');
 
     // V-GATE-4 Scenario 3: >3 qualifying triggers capped at 3 + L1/L2 VFX check on Boss 2 (09_s3_boss2_3am, 676 dmg WIN)
@@ -1785,6 +1828,7 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
         `${labelBase}: S5 Victory Library pixel studio room SVG missing`
       );
       await assertV5Clean(page, vp, `${labelBase}:15b_s5_victory_library`);
+      await assertActionDockSpatialBalance(page, 's5_victory', `${labelBase}:15b_s5_victory_library`);
       await captureState(page, vp, '15b_s5_victory_library');
     }
     await page.click('[data-v5-action="go-draft"]');
@@ -1814,6 +1858,7 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     assert.equal(s4PixelAudit.hitEmojis.length, 0, `${labelBase}: S4 contains unpixelized emojis: ${JSON.stringify(s4PixelAudit.hitEmojis)}`);
     assert.equal(s4PixelAudit.nonPixelRadius.length, 0, `${labelBase}: S4 elements non-0px borderRadius: ${JSON.stringify(s4PixelAudit.nonPixelRadius)}`);
     await assertV5Clean(page, vp, `${labelBase}:12_s4_supply_swap`);
+    await assertActionDockSpatialBalance(page, 's4', `${labelBase}:12_s4_supply_swap`);
     await captureState(page, vp, '12_s4_supply_swap');
 
     if (vp.width === 390) {
@@ -1910,6 +1955,7 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     // 13_s4_supply_upgrade -> climb Floor 4
     await page.click('[data-v5-action="draft-mode"][data-mode="upgrade"]');
     await assertV5Clean(page, vp, `${labelBase}:13_s4_supply_upgrade`);
+    await assertActionDockSpatialBalance(page, 's4', `${labelBase}:13_s4_supply_upgrade`);
     await captureState(page, vp, '13_s4_supply_upgrade');
     await page.click('[data-v5-action="pick-upgrade-slot"][data-battle-slot-index="0"]');
     await page.click('[data-v5-action="pick-keep-devices"]');
@@ -1952,6 +1998,7 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     assert.equal(s5DefAudit.hitEmojis.length, 0, `${labelBase}: S5 Defeat contains unpixelized emojis: ${JSON.stringify(s5DefAudit.hitEmojis)}`);
     assert.equal(s5DefAudit.nonPixelRadius.length, 0, `${labelBase}: S5 Defeat elements non-0px borderRadius: ${JSON.stringify(s5DefAudit.nonPixelRadius)}`);
     await assertV5Clean(page, vp, `${labelBase}:16_s5_defeat_rollback`);
+    await assertActionDockSpatialBalance(page, 's5_defeat', `${labelBase}:16_s5_defeat_rollback`);
     await captureState(page, vp, '16_s5_defeat_rollback');
     await page.click('[data-v5-action="rollback-draft"]');
     await page.waitForSelector('[data-v5-screen="s4"]');
