@@ -1,4 +1,4 @@
-const CACHE_NAME = 'joi-radio-zzz-v0.4.2-rc1';
+const CACHE_NAME = 'joi-simulator-v0.5.0';
 const PRECACHE_URLS = ['/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {

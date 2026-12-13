@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import {
   ALL_BATTLE_CARD_IDS,
@@ -9,6 +12,8 @@ import {
   BATTLE_CARDS,
   BOSSES,
   STARTER_PACKS,
+  extractVerbatimSnippet,
+  getFloorBossConfig,
 } from './battleData.ts';
 import {
   getDanmakuForRound,
@@ -26,6 +31,7 @@ import {
   enterPostNightDraft,
   restartSameSeed,
   retryNightPrep,
+  rollNextBoss,
   rollbackRunToSupply,
   rollbackToPreviousDraft,
   rollSmartDraft186,
@@ -553,5 +559,200 @@ test('Mulberry32 PRNG, Smart Draft 186, full-slot 2/2 devices, P1-2 swap clear &
   assert.equal(sameRestart.seed, 202612);
   assert.equal(sameRestart.phase, 'start_draft');
   assert.deepEqual(sameRestart.packOffers, rA.packOffers);
+});
+
+test('186 single-source invariants, pure SVG coverage, and 0 switch(cid) declarative engine', () => {
+  const archCounts = { barrage: 0, echo: 0, amp: 0, guard: 0 };
+  const rarityCounts = { normal: 0, rare: 0, high: 0 };
+  const skinCounts = { library: 0, flowers: 0 };
+  const hereDir = path.dirname(fileURLToPath(import.meta.url));
+  const artDir = path.join(hereDir, 'assets', 'cards_186');
+
+  for (const card of BATTLE_CARDS) {
+    archCounts[card.archetype] += 1;
+    rarityCounts[card.rarity] += 1;
+    skinCounts[card.skin] += 1;
+    const snip = extractVerbatimSnippet(card.verbatim_quote, 34);
+    assert.ok(snip.length > 0 && card.verbatim_quote.includes(snip), `${card.id} snippet must be contiguous`);
+    assert.equal(card.danmaku.length, 3);
+    for (const dm of card.danmaku) {
+      assert.ok(dm.text.trim().length > 0, `${card.id} empty danmaku`);
+    }
+    const svgPath = path.join(artDir, `art_${card.id}.svg`);
+    assert.ok(fs.existsSync(svgPath), `Missing SVG art: art_${card.id}.svg`);
+  }
+
+  assert.deepEqual(archCounts, { barrage: 47, echo: 47, amp: 46, guard: 46 });
+  assert.deepEqual(rarityCounts, { normal: 110, rare: 52, high: 24 });
+  assert.deepEqual(skinCounts, { library: 93, flowers: 93 });
+
+  const engineSrc = fs.readFileSync(path.join(hereDir, 'battleEngine.ts'), 'utf8');
+  const codeWithoutComments = engineSrc.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  assert.equal(/\bswitch\s*\(\s*(cid|card\.id|cardId)\s*\)/.test(codeWithoutComments), false, 'Must have 0 switch(cid) branches');
+  assert.equal(/case\s+['"]story_/.test(codeWithoutComments), false, 'Must have 0 hardcoded story_* switch cases');
+});
+
+test('Floor 4+ calibrated curves, resonance separation, and anti-repeat boss across 100 seeds', () => {
+  assert.deepEqual(getFloorBossConfig(4, 'boss_1'), { floor: 4, bossId: 'boss_1', maxHp: 1100, armorThreshold: 715, slot2ColdGust: true });
+  assert.deepEqual(getFloorBossConfig(4, 'boss_2'), { floor: 4, bossId: 'boss_2', maxHp: 1080, armorThreshold: 702, slot2ColdGust: false });
+  assert.deepEqual(getFloorBossConfig(4, 'boss_3'), { floor: 4, bossId: 'boss_3', maxHp: 980, armorThreshold: 637, slot2ColdGust: false });
+
+  assert.deepEqual(getFloorBossConfig(5, 'boss_1'), { floor: 5, bossId: 'boss_1', maxHp: 1250, armorThreshold: 813, slot2ColdGust: true });
+  assert.deepEqual(getFloorBossConfig(5, 'boss_2'), { floor: 5, bossId: 'boss_2', maxHp: 1220, armorThreshold: 793, slot2ColdGust: false });
+  assert.deepEqual(getFloorBossConfig(5, 'boss_3'), { floor: 5, bossId: 'boss_3', maxHp: 1100, armorThreshold: 715, slot2ColdGust: false });
+
+  for (let f = 6; f <= 10; f++) {
+    for (const bid of ['boss_1', 'boss_2', 'boss_3']) {
+      const prev = getFloorBossConfig(f - 1, bid);
+      const cur = getFloorBossConfig(f, bid);
+      assert.ok(cur.maxHp > prev.maxHp, `Floor ${f} ${bid} HP must scale`);
+      assert.equal(cur.armorThreshold, Math.round(cur.maxHp * 0.65));
+    }
+  }
+
+  // Upgrade resonance must NOT fire at effFloor <= 3, and MUST fire at effFloor >= 4
+  const form = ['story_08', 'story_09', 'story_10', 'story_11', 'story_07', 'story_04'];
+  const f3NoUpg = simulateBattle({ formation: form, bossId: 'boss_1', floor: 3, overrideBossHp: 2000, upgrades: {} });
+  const f3WithUpg = simulateBattle({ formation: form, bossId: 'boss_1', floor: 3, overrideBossHp: 2000, upgrades: { story_09: 1 } });
+  const f4NoUpg = simulateBattle({ formation: form, bossId: 'boss_1', floor: 4, overrideBossHp: 2000, upgrades: {} });
+  const f4WithUpg = simulateBattle({ formation: form, bossId: 'boss_1', floor: 4, overrideBossHp: 2000, upgrades: { story_09: 1 } });
+
+  // At F3, delta comes purely from +8 base dmg resonance OFF; at F4, +8 barrage per-hit resonance adds noticeably more barrage_hit dmg!
+  const f3BarrageDelta = f3WithUpg.dmgByType.barrage_hit - f3NoUpg.dmgByType.barrage_hit;
+  const f4BarrageDelta = f4WithUpg.dmgByType.barrage_hit - f4NoUpg.dmgByType.barrage_hit;
+  assert.equal(f3BarrageDelta, 0);
+  assert.ok(f4BarrageDelta > 0);
+
+  // Anti-repeat boss across 100 seeds
+  for (let s = 100001; s < 100101; s++) {
+    const rng = createPrng(s);
+    let prev = 'boss_3';
+    for (let fl = 4; fl <= 10; fl++) {
+      const nxt = rollNextBoss(fl, prev, rng);
+      assert.notEqual(nxt.bossId, prev, `Seed ${s} floor ${fl} repeated boss ${prev}`);
+      prev = nxt.bossId;
+    }
+  }
+});
+
+test('200-seed double consecutive defeat rollback invariance', () => {
+  for (let i = 0; i < 200; i++) {
+    const seed = 310000 + i * 17;
+    const rng = createPrng(seed);
+    const snap = createPostVictorySnapshot(
+      {
+        floor: 2 + (i % 3),
+        currentBoss: getFloorBossConfig(2 + (i % 3), 'boss_2'),
+        formation: ['story_08', 'story_09', 'story_10', 'story_04', 'story_02', 'story_01'],
+        upgrades: { story_08: 1 },
+        devices: ['dev_01', 'dev_02'],
+      },
+      rng
+    );
+    const after1 = applyPostFloorSupply(snap, {
+      cardAction: { type: 'upgrade', slotIndex: 2 },
+      deviceAction: { type: 'equip', newDeviceId: snap.lockedDeviceOffers[0], replaceSlot: 0 },
+    });
+    const prngA = createPrng(seed, 12345);
+    const rolled1 = rollbackRunToSupply(after1, prngA);
+    assert.equal(prngA.getState(), snap.postRollRngState);
+    assert.deepEqual(rolled1.devices, ['dev_01', 'dev_02']);
+    assert.deepEqual(rolled1.upgrades, { story_08: 1 });
+    assert.deepEqual(rolled1.lockedNextBoss, snap.lockedNextBoss);
+
+    const after2 = applyPostFloorSupply(snap, {
+      cardAction: { type: 'swap', slotIndex: 0, newCardId: snap.lockedCardOffers[1] },
+      deviceAction: { type: 'keep' },
+    });
+    assert.equal(after2.upgrades.story_08, undefined);
+    const prngB = createPrng(seed, 67890);
+    const rolled2 = rollbackRunToSupply(after2, prngB);
+    assert.equal(prngB.getState(), snap.postRollRngState);
+    assert.deepEqual(rolled2.formation, snap.formation);
+    assert.deepEqual(rolled2.upgrades, { story_08: 1 });
+    assert.deepEqual(rolled2.lockedNextBoss, snap.lockedNextBoss);
+  }
+});
+
+test('22:00 Flashback Cut-in boundary matrix: zero-trigger, story_32, shield reflect >0 vs 0, armor break & <=3 cap', () => {
+  // Zero-trigger fight: 6 normal un-upgraded cards vs tough high HP Boss 1 (<80/slot, no lethal, no high rarity, no upgrades)
+  const normalIds = BATTLE_CARDS.filter((c) => c.rarity === 'normal' && c.archetype === 'amp' && !c.mechanics.onMain?.highlightMult).slice(0, 6).map((c) => c.id);
+  const zeroFb = simulateBattle({
+    formation: normalIds,
+    bossId: 'boss_1',
+    floor: 1,
+    overrideBossHp: 5000,
+    upgrades: {},
+    devices: [],
+  });
+  assert.equal(zeroFb.flashbackEvents.length, 0, 'Zero-trigger fight must emit 0 flashbacks');
+
+  // Non-original-4 high rarity card (story_32)
+  const highStory32 = simulateBattle({
+    formation: ['story_08', 'story_32', 'story_04', 'story_02', 'story_01', 'story_05'],
+    bossId: 'boss_1',
+    floor: 1,
+    overrideBossHp: 3000,
+  });
+  const fb32 = highStory32.flashbackEvents.find((f) => f.cardId === 'story_32');
+  assert.ok(fb32, 'story_32 must trigger Flashback Cut-in');
+  assert.ok(fb32.triggers.includes('high_rarity_card'));
+  assert.ok(BATTLE_CARD_BY_ID.story_32.verbatim_quote.includes(fb32.verbatimSnippet));
+  assert.equal(fb32.danmaku3.length, 3);
+
+  // ★+8 upgraded normal card
+  const exclude = new Set([...BASE_4_CARDS, 'story_05']);
+  const upgCard = BATTLE_CARDS.find((c) => c.rarity === 'normal' && !exclude.has(c.id));
+  const upgFb = simulateBattle({
+    formation: [upgCard.id, 'story_08', 'story_04', 'story_02', 'story_01', 'story_05'],
+    bossId: 'boss_1',
+    floor: 1,
+    overrideBossHp: 3000,
+    upgrades: { [upgCard.id]: 1 },
+  });
+  const fbUpg = upgFb.flashbackEvents.find((f) => f.cardId === upgCard.id);
+  assert.ok(fbUpg && fbUpg.triggers.includes('upgraded_card'));
+
+  // Shield block WITH reflectDmg === 0 vs reflectDmg > 0
+  const zeroReflect = simulateBattle({
+    formation: ['story_08', 'story_04', 'story_03', 'story_02', 'story_01', 'story_05'],
+    bossId: 'boss_2',
+    floor: 1,
+    overrideBossHp: 3000,
+    devices: [],
+  });
+  assert.equal(
+    zeroReflect.flashbackEvents.some((f) => f.triggers.includes('guard_reflect_block')),
+    false,
+    'reflectDmg === 0 shield block must NOT emit guard_reflect_block'
+  );
+
+  const posReflect = simulateBattle({
+    formation: ['story_08', 'story_04', 'story_03', 'story_02', 'story_01', 'story_05'],
+    bossId: 'boss_2',
+    floor: 1,
+    overrideBossHp: 3000,
+    devices: ['dev_04'],
+  });
+  assert.equal(
+    posReflect.flashbackEvents.some((f) => f.triggers.includes('guard_reflect_block')),
+    true,
+    'reflectDmg > 0 shield block must emit guard_reflect_block'
+  );
+
+  // Armor shatter + lethal + >=80 + >3 qualifying triggers capped at <= 3
+  const highCards6 = BATTLE_CARDS.filter((c) => c.rarity === 'high').slice(0, 6).map((c) => c.id);
+  const capped = simulateBattle({
+    formation: highCards6,
+    bossId: 'boss_3',
+    floor: 1,
+  });
+  assert.equal(capped.flashbackEvents.length, 3, 'Must cap strictly at <= 3 flashbacks per battle');
+  const armorShatterFb = simulateBattle({
+    formation: ['story_01', 'story_03', 'story_18', 'story_20', 'story_19', 'story_04'],
+    bossId: 'boss_3',
+    devices: ['dev_04', 'dev_06'],
+  });
+  assert.ok(armorShatterFb.flashbackEvents.length <= 3);
 });
 

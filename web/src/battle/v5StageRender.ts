@@ -861,17 +861,19 @@ export function renderS3BattleScreen(params: {
         <div class="v5-s3-player-row">
           <div class="v5-s3-zx-pedestal">
             <div class="v5-s3-pedestal-ring is-player" aria-hidden="true"></div>
-            <img
-              class="v5-pixel-svg v5-s3-zx-sprite"
+            <div
+              class="v5-s3-zx-stack"
               data-v5-character="zhouxin"
               data-v5-zhouxin-pose="battle_idle"
               data-s3-zx-img
               data-asset-slot="avatarSlot"
-              src="${escapeHtml(getZhouxinUrl('battle_idle'))}"
-              alt="轴芯"
-              decoding="async"
-              draggable="false"
-            />
+              role="img"
+              aria-label="轴芯"
+            >
+              <img class="v5-pixel-svg v5-s3-zx-frame is-idle" src="${escapeHtml(getZhouxinUrl('battle_idle'))}" alt="轴芯" decoding="async" draggable="false" />
+              <img class="v5-pixel-svg v5-s3-zx-frame is-cast" src="${escapeHtml(getZhouxinUrl('battle_cast'))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
+              <img class="v5-pixel-svg v5-s3-zx-frame is-guard" src="${escapeHtml(getZhouxinUrl('battle_guard'))}" alt="" aria-hidden="true" decoding="async" draggable="false" />
+            </div>
           </div>
 
           <div class="v5-s3-telemetry">
@@ -1156,24 +1158,24 @@ export function renderS4SupplyScreen(params: {
         <button
           type="button"
           class="v5-seg-btn ${keepSelected ? 'is-active' : ''}"
-          style="flex:1;min-height:44px;font-size:10.5px;"
+          style="flex:1;min-width:110px;min-height:44px;padding:4px 8px;font-size:10.5px;white-space:nowrap;"
           data-v5-action="pick-keep-devices"
           aria-pressed="${keepSelected ? 'true' : 'false'}"
-        >✓ 保留现有 2 件外设</button>
+        >✓ 保留现有 2 件</button>
         ${
           equippedEquip
             ? `
               <button
                 type="button"
                 class="v5-seg-btn ${equippedEquip.replaceSlot === 0 ? 'is-active' : ''}"
-                style="min-height:44px;font-size:10.5px;"
+                style="min-width:62px;min-height:44px;padding:4px 8px;font-size:10.5px;white-space:nowrap;"
                 data-v5-action="pick-device-replace-slot"
                 data-replace-slot="0"
               >替换#1 ${escapeHtml(DEVICES[devices[0]].glyph)}</button>
               <button
                 type="button"
                 class="v5-seg-btn ${equippedEquip.replaceSlot === 1 ? 'is-active' : ''}"
-                style="min-height:44px;font-size:10.5px;"
+                style="min-width:62px;min-height:44px;padding:4px 8px;font-size:10.5px;white-space:nowrap;"
                 data-v5-action="pick-device-replace-slot"
                 data-replace-slot="1"
               >替换#2 ${escapeHtml(DEVICES[devices[1]].glyph)}</button>

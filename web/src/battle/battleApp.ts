@@ -79,7 +79,7 @@ interface S3DomRefs {
   armorTag: HTMLElement | null;
   warnLine: HTMLElement | null;
   bossImg: HTMLImageElement | null;
-  zxImg: HTMLImageElement | null;
+  zxImg: HTMLElement | null;
   moodEl: HTMLElement | null;
   comboEl: HTMLElement | null;
   shieldsEl: HTMLElement | null;
@@ -391,6 +391,10 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     const modalHost = shell.querySelector<HTMLElement>('[data-v5-modal-host]');
     if (modalHost) {
       modalHost.innerHTML = renderModal();
+      if (modal) {
+        const focusEl = modalHost.querySelector<HTMLElement>('[data-v5-action="close-modal"], button, a, input, textarea');
+        focusEl?.focus();
+      }
     }
     // Sync skin live if Cut-in Joi element exists
     if (s3Refs?.fbJoi) {
@@ -493,11 +497,10 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   }
 
   function setS3ZxPose(pose: 'battle_idle' | 'battle_cast' | 'battle_guard'): void {
-    const img = s3Refs?.zxImg;
-    if (!img) return;
-    if (img.dataset.v5ZhouxinPose !== pose) {
-      img.dataset.v5ZhouxinPose = pose;
-      img.src = getZhouxinUrl(pose);
+    const stack = s3Refs?.zxImg;
+    if (!stack) return;
+    if (stack.dataset.v5ZhouxinPose !== pose) {
+      stack.dataset.v5ZhouxinPose = pose;
     }
   }
 
@@ -823,7 +826,10 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         }
         if (s3Refs.fbJoi) {
           s3Refs.fbJoi.setAttribute('data-v5-character', 'joi');
-          s3Refs.fbJoi.src = getJoiSpriteUrl(profile.settings.skin, 'bust_happy');
+          if (s3Refs.fbJoi.dataset.loadedSkin !== profile.settings.skin) {
+            s3Refs.fbJoi.dataset.loadedSkin = profile.settings.skin;
+            s3Refs.fbJoi.src = getJoiSpriteUrl(profile.settings.skin, 'bust_happy');
+          }
         }
         if (s3Refs.fbTitle) {
           s3Refs.fbTitle.textContent = card ? `《${card.shortName}》 · ${card.roleLabel}` : ev.cardId;
@@ -987,9 +993,10 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     { signal }
   );
 
-  appRoot.addEventListener(
+  document.addEventListener(
     'keydown',
     (ev) => {
+      if (!appRoot.isConnected) return;
       if (ev.key === 'Escape') {
         if (modal) {
           ev.preventDefault();
@@ -1000,14 +1007,10 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
             modal = null;
             returnFocusSelector = null;
           }
-          if (game.phase === 'battle' && !atHome && !atCodex) {
-            renderModalOnly();
-            if (!modal && s3PausedByModal) {
-              s3PausedByModal = false;
-              if (!s3CutinActive && !s3VictoryToastShown) scheduleS3Next(100);
-            }
-          } else {
-            render();
+          renderModalOnly();
+          if (!modal && game.phase === 'battle' && !atHome && !atCodex && s3PausedByModal) {
+            s3PausedByModal = false;
+            if (!s3CutinActive && !s3VictoryToastShown) scheduleS3Next(100);
           }
           if (!modal) focusSelector(prevFocus);
           return;
@@ -1142,6 +1145,9 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       if (!actionEl) return;
       const action = actionEl.dataset.v5Action || '';
       const inS3Battle = game.phase === 'battle' && !atHome && !atCodex;
+      const syncModalOnly = () => {
+        renderModalOnly();
+      };
       const syncUi = () => {
         if (inS3Battle) renderModalOnly();
         else render();
@@ -1155,14 +1161,10 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         const prev = returnFocusSelector;
         modal = null;
         returnFocusSelector = null;
-        if (inS3Battle) {
-          renderModalOnly();
-          if (s3PausedByModal) {
-            s3PausedByModal = false;
-            if (!s3CutinActive && !s3VictoryToastShown) scheduleS3Next(100);
-          }
-        } else {
-          render();
+        renderModalOnly();
+        if (inS3Battle && s3PausedByModal) {
+          s3PausedByModal = false;
+          if (!s3CutinActive && !s3VictoryToastShown) scheduleS3Next(100);
         }
         focusSelector(prev);
         return;
@@ -1178,7 +1180,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           s3PausedByModal = true;
         }
         modal = { kind: 'settings' };
-        syncUi();
+        syncModalOnly();
         return;
       }
 
@@ -1187,7 +1189,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         const fk = actionEl.dataset.focusKey;
         returnFocusSelector = fk ? `[data-focus-key="${fk}"]` : null;
         modal = { kind: 'howto' };
-        syncUi();
+        syncModalOnly();
         return;
       }
 
@@ -1203,7 +1205,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           s3PausedByModal = true;
         }
         modal = { kind: 'boss_intel', bossId, floor };
-        syncUi();
+        syncModalOnly();
         return;
       }
 
@@ -1218,7 +1220,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
           cardId: cid,
           allowSwapSelect: actionEl.dataset.allowSwapSelect === 'true',
         };
-        syncUi();
+        syncModalOnly();
         return;
       }
 

@@ -1,5 +1,16 @@
 /* 《轴伊模拟器》v5.0 全屏 100dvh 120fps 纯 SVG 舞台样式表 */
 
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  background: #05050b;
+}
+
 .battle-root-mode {
   margin: 0;
   padding: 0;
@@ -99,11 +110,11 @@
 @keyframes v5CameraPushIn {
   from {
     opacity: 0.25;
-    transform: translate3d(0, 8px, 0) scale(0.975);
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -911,7 +922,9 @@
   justify-content: space-between;
   gap: 4px;
   text-align: left;
-  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  contain: layout style paint;
+  will-change: transform, opacity;
+  transition: transform 0.14s ease, opacity 0.14s ease;
 }
 
 .v5-workshop-card[data-route='barrage'] { border-color: rgba(56, 189, 248, 0.55); }
@@ -1107,21 +1120,23 @@
 .v5-codex-card[data-route='guard'] { border-color: rgba(52, 211, 153, 0.48); }
 
 .v5-filter-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
   gap: 4px;
-  flex-wrap: wrap;
   flex-shrink: 0;
 }
 
 .v5-filter-pill {
+  min-width: 44px;
   min-height: 44px;
-  padding: 4px 8px;
+  padding: 4px 2px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.88);
   border: 1px solid rgba(100, 116, 139, 0.4);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   color: #cbd5e1;
+  white-space: nowrap;
 }
 
 .v5-filter-pill.is-active {
@@ -1138,9 +1153,11 @@
 .v5-s3-round-pill {
   flex: 1 1 auto;
   min-width: 0;
+  height: 44px;
   padding: 4px 8px;
   font-size: 10.5px;
   justify-content: center;
+  contain: strict;
 }
 
 .v5-s3-controls {
@@ -1410,19 +1427,21 @@
 }
 
 .v5-s3-dm-pill {
-  min-height: 15px;
+  width: 100%;
+  height: 16px;
   padding: 1px 8px;
   border-radius: 999px;
   background: rgba(15, 23, 46, 0.72);
   border: 1px solid rgba(148, 163, 184, 0.26);
   font-size: 10px;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 14px;
   color: #e0f2fe;
   opacity: 0;
   transform: translate3d(12px, 0, 0);
   transition: opacity 0.16s ease, transform 0.16s ease;
   word-break: break-word;
+  contain: strict;
 }
 
 .v5-s3-dm-pill[data-active='true'] {
@@ -1451,21 +1470,35 @@
   contain: strict;
 }
 
-.v5-s3-zx-sprite {
+.v5-s3-zx-stack {
   position: relative;
   z-index: 2;
   width: 84px;
   height: 76px;
-  object-fit: contain;
+  contain: strict;
   will-change: transform;
   transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.v5-s3-zx-sprite[data-v5-zhouxin-pose='battle_cast'] {
+.v5-s3-zx-frame {
+  position: absolute;
+  inset: 0;
+  width: 84px;
+  height: 76px;
+  object-fit: contain;
+  opacity: 0;
+  will-change: opacity;
+}
+
+.v5-s3-zx-stack[data-v5-zhouxin-pose='battle_idle'] .is-idle { opacity: 1; }
+.v5-s3-zx-stack[data-v5-zhouxin-pose='battle_cast'] .is-cast { opacity: 1; }
+.v5-s3-zx-stack[data-v5-zhouxin-pose='battle_guard'] .is-guard { opacity: 1; }
+
+.v5-s3-zx-stack[data-v5-zhouxin-pose='battle_cast'] {
   transform: translate3d(5px, -4px, 0) scale(1.06);
 }
 
-.v5-s3-zx-sprite[data-v5-zhouxin-pose='battle_guard'] {
+.v5-s3-zx-stack[data-v5-zhouxin-pose='battle_guard'] {
   transform: translate3d(-2px, -2px, 0) scale(1.03);
 }
 
@@ -1479,6 +1512,7 @@
 }
 
 .v5-s3-stat-pill {
+  width: 100%;
   height: 24px;
   padding: 0 7px;
   border-radius: 8px;
@@ -1490,6 +1524,7 @@
   font-size: 10px;
   color: #cbd5e1;
   white-space: nowrap;
+  contain: strict;
 }
 
 .v5-s3-stat-pill strong {
@@ -1563,7 +1598,10 @@
 
 .v5-s3-dmg-pill {
   position: relative;
-  padding: 5px 12px;
+  width: 96px;
+  height: 30px;
+  line-height: 28px;
+  text-align: center;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.88);
   border: 1.5px solid #fde047;
@@ -1572,6 +1610,7 @@
   color: #fef08a;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
   opacity: 0;
+  contain: strict;
   will-change: transform, opacity;
 }
 
@@ -1843,15 +1882,22 @@
 }
 
 .v5-modal-host {
-  position: relative;
+  position: absolute;
+  inset: 0;
   z-index: 50;
+  pointer-events: none;
+}
+
+.v5-modal-host > * {
+  pointer-events: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .v5-s3-dmg-pill,
   .v5-s3-hp-fill,
   .v5-s3-boss-sprite,
-  .v5-s3-zx-sprite,
+  .v5-s3-zx-stack,
+  .v5-s3-zx-frame,
   .v5-s3-flashback-overlay,
   .v5-s3-victory-toast,
   .v5-s3-slot {
@@ -1863,7 +1909,8 @@
 .battle-shell[data-v5-reduced-motion='true'] .v5-s3-dmg-pill,
 .battle-shell[data-v5-reduced-motion='true'] .v5-s3-hp-fill,
 .battle-shell[data-v5-reduced-motion='true'] .v5-s3-boss-sprite,
-.battle-shell[data-v5-reduced-motion='true'] .v5-s3-zx-sprite,
+.battle-shell[data-v5-reduced-motion='true'] .v5-s3-zx-stack,
+.battle-shell[data-v5-reduced-motion='true'] .v5-s3-zx-frame,
 .battle-shell[data-v5-reduced-motion='true'] .v5-s3-flashback-overlay,
 .battle-shell[data-v5-reduced-motion='true'] .v5-s3-victory-toast,
 .battle-shell[data-v5-reduced-motion='true'] .v5-s3-slot {
@@ -1893,7 +1940,8 @@
     height: 68px;
   }
   .v5-s3-boss-sprite,
-  .v5-s3-zx-sprite {
+  .v5-s3-zx-stack,
+  .v5-s3-zx-frame {
     width: 72px;
     height: 64px;
   }

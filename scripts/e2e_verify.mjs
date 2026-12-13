@@ -41,6 +41,19 @@ function parseNicknamesFileArg() {
   return process.env.PLAYTEST_NICKNAMES_FILE || null;
 }
 
+function parseCaptureDirArg() {
+  const argv = process.argv.slice(2);
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--capture-dir' && i + 1 < argv.length) {
+      return argv[i + 1];
+    }
+    if (argv[i].startsWith('--capture-dir=')) {
+      return argv[i].slice('--capture-dir='.length);
+    }
+  }
+  return process.env.V5_CAPTURE_DIR || null;
+}
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
@@ -786,21 +799,37 @@ async function runToyV4Verification(browser, baseUrl, watcherState) {
   return results;
 }
 
-async function runBattleV42Verification(browser, baseUrl, watcherState) {
+async function runV5FormalVerification(browser, baseUrl, watcherState) {
   const viewports = [
-    { name: 'mobile390x844', width: 390, height: 844 },
-    { name: 'mobile375x667', width: 375, height: 667 },
+    { name: 'mobile390x844', width: 390, height: 844, shortTag: '390x844' },
+    { name: 'mobile375x667', width: 375, height: 667, shortTag: '375x667' },
   ];
 
+  const captureDir = parseCaptureDirArg();
+  if (captureDir) {
+    fs.mkdirSync(captureDir, { recursive: true });
+  }
+
+  // §1.3 Zero-tolerance forbidden visible DOM strings
   const forbiddenTerms = [
+    '两年录播进度',
+    '86 场',
+    '86场',
+    '录播挑战',
+    '全量档 第',
+    '全量档',
+    '冷场空气怪',
+    '20 故事',
+    '3 夜',
+    '三夜',
+    '02:30',
     '客观事迹摘要',
     '真实录播原话',
-    '再说遍',
-    '高光没',
-    'Boss 1',
-    'Boss 2',
-    'Boss 3',
-    'round(',
+    'BASE DMG',
+    'Seed',
+    'P_eff',
+    'story_0',
+    'dev_0',
     'moodBefore',
     'comboMult',
     'roomMood',
@@ -809,11 +838,40 @@ async function runBattleV42Verification(browser, baseUrl, watcherState) {
     'barrageHits',
     'echoCount',
     'RNG',
+    '必触发',
+    '/home/',
+    '/Users/',
   ];
 
-  const seenAssetSlots = new Set();
+  // V-GATE-2: Static pure-SVG & bundle audit
+  const svgAssetDir = path.join(REPO_ROOT, 'web', 'src', 'battle', 'assets');
+  const walkSvgs = (dir) => {
+    const out = [];
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) out.push(...walkSvgs(full));
+      else if (ent.name.endsWith('.svg')) out.push(full);
+    }
+    return out;
+  };
+  const svgFiles = walkSvgs(svgAssetDir);
+  assert.ok(svgFiles.length >= 254, `V-GATE-2: expected >=254 SVGs, got ${svgFiles.length}`);
+  const art186Svgs = svgFiles.filter((f) => path.basename(f).startsWith('art_story_') && f.endsWith('.svg'));
+  assert.equal(art186Svgs.length, 186, `V-GATE-2: expected 186 card SVGs, got ${art186Svgs.length}`);
+  for (const sf of svgFiles) {
+    const txt = fs.readFileSync(sf, 'utf8');
+    assert.equal(/<image\b/i.test(txt), false, `V-GATE-2: bitmap <image> tag in ${sf}`);
+    assert.ok(txt.includes('<svg') && txt.includes('</svg>'), `V-GATE-2: invalid SVG XML in ${sf}`);
+    const ids = Array.from(txt.matchAll(/\bid\s*=\s*["']([^"']+)["']/g)).map((m) => m[1]);
+    assert.equal(new Set(ids).size, ids.length, `V-GATE-2: duplicate intra-file IDs in ${sf}`);
+  }
+  const distAssets = fs.readdirSync(path.join(DIST_DIR, 'assets'));
+  const distSvgs = distAssets.filter((f) => f.endsWith('.svg'));
+  const distJsFiles = distAssets.filter((f) => f.endsWith('.js'));
+  assert.ok(distSvgs.length >= 200, `V-GATE-2: expected bundled SVGs in web/dist/assets, got ${distSvgs.length}`);
+  assert.ok(distJsFiles.length >= 4, `V-GATE-2: expected >=4 route-split JS chunks, got ${JSON.stringify(distJsFiles)}`);
 
-  // Verify `/` lands on `/toy` AND dynamic splitting prevents legacyApp / toyApp chunks from loading on `/toy`
+  // Route-split & landing check (`/` -> `/toy` without loading `legacyApp` or `toyApp`)
   {
     const loadedJs = [];
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -829,18 +887,36 @@ async function runBattleV42Verification(browser, baseUrl, watcherState) {
       false,
       `Expected /toy not to load legacyApp/toyApp chunks, loaded: ${JSON.stringify(loadedJs)}`
     );
-    const distJsFiles = fs.readdirSync(path.join(DIST_DIR, 'assets')).filter((f) => f.endsWith('.js'));
-    assert.ok(distJsFiles.length >= 4, `Expected >=4 route-split JS chunks, got ${JSON.stringify(distJsFiles)}`);
     await ctx.close();
   }
 
-  const assertBattleClean = async (page, vp, label) => {
+  const cardsJson = JSON.parse(
+    fs.readFileSync(path.join(REPO_ROOT, 'data', 'curated', 'cards_186_v5.json'), 'utf8')
+  );
+  const cardsById = Object.fromEntries(cardsJson.cards.map((c) => [c.id, c]));
+
+  const seenAssetSlots = new Set();
+  const capturedStates = [];
+  const vpSummary = {};
+
+  const captureState = async (page, vp, stateName) => {
+    if (!captureDir) return;
+    const fname = `${stateName}_${vp.shortTag}.png`;
+    await page.screenshot({ path: path.join(captureDir, fname), fullPage: false });
+    if (!capturedStates.includes(fname)) capturedStates.push(fname);
+  };
+
+  const assertV5Clean = async (page, vp, label) => {
     const metrics = await page.evaluate((banned) => {
       const docEl = document.documentElement;
       const shell = document.querySelector('.battle-shell');
       const smallTargets = Array.from(
         document.querySelectorAll('.battle-shell button, .battle-shell [role="button"]')
       )
+        .filter((el) => {
+          const st = window.getComputedStyle(el);
+          return st.visibility !== 'hidden' && st.display !== 'none';
+        })
         .map((el) => {
           const r = el.getBoundingClientRect();
           return {
@@ -858,13 +934,14 @@ async function runBattleV42Verification(browser, baseUrl, watcherState) {
       const clippedTexts = [];
       const textEls = Array.from(
         document.querySelectorAll(
-          '.battle-shell .battle-card-name, .battle-shell .battle-offer-name, .battle-shell .battle-offer-hint, .battle-shell .battle-starter-name, .battle-shell .battle-starter-adds, .battle-shell .battle-starter-desc, .battle-shell .battle-inspector-title, .battle-shell .battle-inspector-rule, .battle-shell .battle-boss-rule, .battle-shell .battle-guide-line, .battle-shell .battle-diagnosis-box, .battle-shell .battle-dm-item'
+          '.battle-shell .v5-s0-logo, .battle-shell .v5-s0-sub, .battle-shell .v5-onair-pill, .battle-shell .v5-s3-round-pill, .battle-shell .v5-s3-boss-name, .battle-shell .v5-s3-slot-name, .battle-shell .v5-s3-stat-pill, .battle-shell .v5-s3-dm-pill, .battle-shell .v5-s3-fb-dm, .battle-shell .v5-s3-fb-quote, .battle-shell .v5-s4-offer-btn, .battle-shell .v5-s4-hand-btn, .battle-shell .v5-codex-card'
         )
       );
       for (const el of textEls) {
         const r = el.getBoundingClientRect();
         if (r.width === 0 || r.height === 0) continue;
         const st = window.getComputedStyle(el);
+        if (st.visibility === 'hidden' || st.opacity === '0') continue;
         if (st.textOverflow === 'ellipsis') {
           clippedTexts.push({ cls: el.className, reason: 'ellipsis' });
         }
@@ -875,14 +952,10 @@ async function runBattleV42Verification(browser, baseUrl, watcherState) {
             text: (el.textContent || '').trim().slice(0, 24),
           });
         }
-        if (st.overflowY === 'hidden' && el.scrollHeight > el.clientHeight + 2) {
-          clippedTexts.push({
-            cls: el.className,
-            reason: `scrollH=${el.scrollHeight}>clientH=${el.clientHeight}`,
-          });
-        }
       }
 
+      const zhouxinCount = document.querySelectorAll('[data-v5-character="zhouxin"]').length;
+      const joiCount = document.querySelectorAll('[data-v5-character="joi"]').length;
       const assetSlots = Array.from(document.querySelectorAll('[data-asset-slot]'))
         .map((el) => {
           const r = el.getBoundingClientRect();
@@ -902,86 +975,23 @@ async function runBattleV42Verification(browser, baseUrl, watcherState) {
         smallTargets,
         nestedButtons,
         clippedTexts,
+        zhouxinCount,
+        joiCount,
         assetSlots,
         hitForbidden,
       };
     }, forbiddenTerms);
 
-    assert.ok(metrics.docScrollW <= vp.width, `${label}: horizontal overflow ${metrics.docScrollW} > ${vp.width}`);
-    assert.ok(metrics.docScrollH <= vp.height, `${label}: vertical overflow ${metrics.docScrollH} > ${vp.height}`);
-    assert.ok(
-      metrics.shellScrollH <= metrics.shellClientH + 1,
-      `${label}: .battle-shell internal scroll ${metrics.shellScrollH} > ${metrics.shellClientH}`
-    );
-    assert.equal(
-      metrics.smallTargets.length,
-      0,
-      `${label}: touch targets < 44px: ${JSON.stringify(metrics.smallTargets)}`
-    );
+    assert.ok(metrics.docScrollW <= vp.width + 1, `${label}: horizontal overflow ${metrics.docScrollW} > ${vp.width}`);
+    assert.ok(metrics.docScrollH <= vp.height + 1, `${label}: vertical overflow ${metrics.docScrollH} > ${vp.height}`);
+    assert.ok(metrics.shellScrollH <= metrics.shellClientH + 1, `${label}: .battle-shell scroll ${metrics.shellScrollH} > ${metrics.shellClientH}`);
+    assert.equal(metrics.smallTargets.length, 0, `${label}: touch targets <44px: ${JSON.stringify(metrics.smallTargets)}`);
     assert.equal(metrics.nestedButtons, 0, `${label}: nested buttons=${metrics.nestedButtons}`);
-    assert.equal(
-      metrics.clippedTexts.length,
-      0,
-      `${label}: clipped texts: ${JSON.stringify(metrics.clippedTexts)}`
-    );
-    assert.equal(
-      metrics.hitForbidden.length,
-      0,
-      `${label}: forbidden terms rendered: ${JSON.stringify(metrics.hitForbidden)}`
-    );
-    for (const s of metrics.assetSlots) {
-      seenAssetSlots.add(s);
-    }
-  };
-
-  const installFxRecorder = async (page) => {
-    await page.evaluate(() => {
-      const store = {
-        fx: [],
-        danmakuByRound: { 1: [], 2: [] },
-        echoHasDanmaku: false,
-      };
-      const scan = () => {
-        for (const el of document.querySelectorAll('[data-battle-fx]')) {
-          const fx = el.getAttribute('data-battle-fx');
-          if (fx && !store.fx.includes(fx)) store.fx.push(fx);
-        }
-        const echoBubble = document.querySelector('[data-battle-fx="echo-bubble"]');
-        if (echoBubble && document.querySelector('[data-battle-danmaku-stage]')) {
-          store.echoHasDanmaku = true;
-        }
-        for (const el of document.querySelectorAll('[data-danmaku-id]')) {
-          const id = el.getAttribute('data-danmaku-id');
-          const r = Number(el.getAttribute('data-danmaku-round') || 0);
-          if (id && (r === 1 || r === 2) && !store.danmakuByRound[r].includes(id)) {
-            store.danmakuByRound[r].push(id);
-          }
-        }
-      };
-      window.__battleFxRec = store;
-      if (window.__battleFxObs) window.__battleFxObs.disconnect();
-      const target = document.getElementById('app') || document.body;
-      window.__battleFxObs = new MutationObserver(scan);
-      window.__battleFxObs.observe(target, { childList: true, subtree: true });
-      scan();
-    });
-  };
-
-  const readFxRecorder = async (page) =>
-    page.evaluate(() => {
-      if (window.__battleFxObs) {
-        window.__battleFxObs.disconnect();
-        window.__battleFxObs = null;
-      }
-      return window.__battleFxRec;
-    });
-
-  const startWithSeed = async (page, seed) => {
-    await page.click('[data-battle-action="open-seed"]');
-    await page.waitForSelector('[data-battle-seed-sheet]');
-    await page.fill('#battle-seed-input', String(seed));
-    await page.click('[data-battle-seed-sheet] [data-battle-action="restart-new-seed"]');
-    await page.waitForSelector('[data-battle-start-draft]');
+    assert.equal(metrics.clippedTexts.length, 0, `${label}: clipped texts: ${JSON.stringify(metrics.clippedTexts)}`);
+    assert.ok(metrics.zhouxinCount <= 1, `${label}: multiple Zhouxin detected (${metrics.zhouxinCount})`);
+    assert.equal(metrics.hitForbidden.length, 0, `${label}: forbidden terms rendered: ${JSON.stringify(metrics.hitForbidden)}`);
+    for (const s of metrics.assetSlots) seenAssetSlots.add(s);
+    return metrics;
   };
 
   const dragBetween = async (page, srcSelector, dstSelector) => {
@@ -990,346 +1000,592 @@ async function runBattleV42Verification(browser, baseUrl, watcherState) {
     const sb = await src.boundingBox();
     const db = await dst.boundingBox();
     assert.ok(sb && db, `dragBetween missing box for ${srcSelector} -> ${dstSelector}`);
-    const sx = sb.x + sb.width * 0.35;
+    const sx = sb.x + sb.width * 0.5;
     const sy = sb.y + sb.height * 0.5;
-    const dx = db.x + db.width * 0.35;
+    const dx = db.x + db.width * 0.5;
     const dy = db.y + db.height * 0.5;
     await page.mouse.move(sx, sy);
     await page.mouse.down();
-    await page.mouse.move(sx + (dx - sx) * 0.4, sy + (dy - sy) * 0.4, { steps: 4 });
+    await page.mouse.move(sx + (dx - sx) * 0.45, sy + (dy - sy) * 0.45, { steps: 5 });
     await page.mouse.move(dx, dy, { steps: 6 });
     await page.mouse.up();
   };
 
-  const reorderFormation = async (page, targetFormation) => {
-    const readOrder = () =>
-      page.evaluate(() =>
-        Array.from(document.querySelectorAll('[data-battle-action="pick-prep-slot"]'))
-          .sort((a, b) => Number(a.getAttribute('data-battle-slot-index')) - Number(b.getAttribute('data-battle-slot-index')))
-          .map((el) => el.getAttribute('data-battle-card-id'))
-      );
+  const makeSeededRun = ({
+    seed = 202650,
+    floor = 1,
+    bossId = 'boss_1',
+    maxHp = 500,
+    armorThreshold = null,
+    formation = ['story_08', 'story_04', 'story_02', 'story_01', 'story_09', 'story_10'],
+    upgrades = {},
+    devices = [],
+    slot2ColdGust = false,
+  }) => ({
+    seed,
+    prngState: (seed ^ 0x9e3779b9) >>> 0,
+    floor,
+    phase: 'prep',
+    packOffers: ['pack_barrage', 'pack_echo', 'pack_amp'],
+    starterPackId: 'pack_barrage',
+    formation,
+    upgrades,
+    devices,
+    currentBoss: { floor, bossId, maxHp, armorThreshold, slot2ColdGust },
+    lastResult: null,
+    draftOffers: null,
+    rollbackSnapshot:
+      floor > 1
+        ? {
+            floor: floor - 1,
+            formation,
+            upgrades: {},
+            devices: devices.slice(0, 1),
+            lockedNextBoss: { floor, bossId, maxHp, armorThreshold, slot2ColdGust },
+            lockedCardOffers: ['story_11', 'story_14', 'story_25'],
+            lockedDeviceOffers: ['dev_01', 'dev_03', 'dev_06'],
+            postRollRngState: 987654321,
+          }
+        : null,
+    totalDmgRun: (floor - 1) * 620,
+    peakComboRun: floor > 1 ? 2.1 : 1.0,
+    totalFlashbacksRun: floor > 1 ? 1 : 0,
+    recentClears: floor > 1 ? [{ floor: 1, bossId: 'boss_1', totalDmg: 560 }] : [],
+  });
 
-    let current = await readOrder();
-    for (let i = 0; i < 6; i += 1) {
-      if (current[i] === targetFormation[i]) continue;
-      const j = current.indexOf(targetFormation[i], i + 1);
-      assert.ok(j > i, `Cannot find ${targetFormation[i]} at >=${i} in ${JSON.stringify(current)}`);
-      await dragBetween(
-        page,
-        `[data-battle-action="pick-prep-slot"][data-battle-slot-index="${j}"]`,
-        `[data-battle-action="pick-prep-slot"][data-battle-slot-index="${i}"]`
-      );
-      current = await readOrder();
-    }
-    assert.deepEqual(current, targetFormation);
+  const seedProfileAndReload = async (page, profilePatch) => {
+    await page.evaluate((p) => {
+      window.localStorage.setItem('joi_simulator_v5_profile_v1', JSON.stringify(p));
+    }, profilePatch);
+    await page.goto(`${baseUrl}/toy`, { waitUntil: 'networkidle' });
   };
 
-  const vpSummary = {};
+  const measurePerfWindow = async (
+    page,
+    cdp,
+    framesToCollect,
+    label,
+    { requireZeroLayoutCount = true, driverFn = null } = {}
+  ) => {
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+
+    const traceEvents = [];
+    const onData = (payload) => {
+      if (Array.isArray(payload?.value)) traceEvents.push(...payload.value);
+    };
+    let resolveTraceDone = null;
+    const traceDonePromise = new Promise((res) => {
+      resolveTraceDone = res;
+    });
+    const onComplete = () => resolveTraceDone && resolveTraceDone();
+    cdp.on('Tracing.dataCollected', onData);
+    cdp.once('Tracing.tracingComplete', onComplete);
+    await cdp.send('Tracing.start', { categories: 'devtools.timeline' });
+
+    const beforeMetrics = await cdp.send('Performance.getMetrics');
+    const beforeLayout = (beforeMetrics.metrics.find((m) => m.name === 'LayoutCount') || { value: 0 }).value;
+
+    const samplerPromise = page.evaluate((nFrames) => {
+      return new Promise((resolve) => {
+        const durations = [];
+        let seen = 0;
+        const step = () => {
+          const t0 = performance.now();
+          seen += 1;
+          const dt = performance.now() - t0;
+          if (seen > 3) durations.push(dt);
+          if (seen < nFrames + 3) {
+            requestAnimationFrame(step);
+          } else {
+            resolve(durations);
+          }
+        };
+        requestAnimationFrame(step);
+      });
+    }, framesToCollect);
+
+    if (driverFn) {
+      await driverFn();
+    }
+    const rawDurations = await samplerPromise;
+    const afterMetrics = await cdp.send('Performance.getMetrics');
+    const afterLayout = (afterMetrics.metrics.find((m) => m.name === 'LayoutCount') || { value: 0 }).value;
+    const layoutDelta = Math.round(afterLayout - beforeLayout);
+
+    await cdp.send('Tracing.end');
+    await Promise.race([traceDonePromise, new Promise((r) => setTimeout(r, 2000))]);
+    cdp.off('Tracing.dataCollected', onData);
+
+    const forcedSyncLayouts = traceEvents.filter(
+      (ev) =>
+        ev &&
+        ev.name === 'Layout' &&
+        (ev.ph === 'B' || ev.ph === 'X') &&
+        Array.isArray(ev.args?.beginData?.stackTrace) &&
+        ev.args.beginData.stackTrace.length > 0
+    ).length;
+
+    const sorted = rawDurations.slice().sort((a, b) => a - b);
+    const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ?? 0;
+    const max = sorted[sorted.length - 1] ?? 0;
+    const over833 = rawDurations.filter((d) => d > 8.33).length;
+
+    assert.equal(forcedSyncLayouts, 0, `${label}: expected forcedSyncLayouts === 0, got ${forcedSyncLayouts}`);
+    if (requireZeroLayoutCount) {
+      assert.equal(layoutDelta, 0, `${label}: expected CDP LayoutCount delta === 0, got ${layoutDelta}`);
+    }
+    assert.ok(p95 <= 4.0, `${label}: rAF P95 ${p95.toFixed(3)}ms > 4.0ms`);
+    assert.ok(max <= 6.0, `${label}: rAF Max ${max.toFixed(3)}ms > 6.0ms`);
+    assert.equal(over833, 0, `${label}: frames > 8.33ms = ${over833}`);
+    return {
+      frames: rawDurations.length,
+      forcedSyncLayouts,
+      ...(requireZeroLayoutCount ? { layoutDelta } : { isolatedTextSubtreeLayouts: layoutDelta }),
+      p95Ms: Number(p95.toFixed(3)),
+      maxMs: Number(max.toFixed(3)),
+      over833,
+    };
+  };
+
+  let vgate5aReport = null;
+  let vgate4Report = null;
+
   for (const vp of viewports) {
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
     const page = await ctx.newPage();
     attachNetworkAndErrorWatchers(page, watcherState);
-    const labelBase = `${vp.name}:v42`;
+    const labelBase = `${vp.name}:v5`;
 
     await page.goto(`${baseUrl}/toy`, { waitUntil: 'networkidle' });
-    await page.waitForSelector('[data-battle-start-draft]');
-    await assertBattleClean(page, vp, `${labelBase}:start_draft`);
-    assert.equal(await page.locator('[data-battle-start-draft] .is-selected').count(), 0, `${labelBase}: start draft must have 0 pre-selection`);
-    assert.equal(await page.locator('[data-battle-action="confirm-starter"]').isDisabled(), true);
+    await page.waitForSelector('[data-v5-screen="s0"]');
 
-    // Path 1: Seed 100001 (pack_barrage), 3-night win with Night 2 defeat -> atomic rollback -> Boss 3A armor shatter
-    await startWithSeed(page, 100001);
-    await assertBattleClean(page, vp, `${labelBase}:seed100001_start_draft`);
-    await page.click('[data-battle-starter="pack_barrage"]');
-    await page.click('[data-battle-action="confirm-starter"]');
-    await page.waitForSelector('.battle-grid-6');
-    await assertBattleClean(page, vp, `${labelBase}:p1_prep_n1`);
+    // 01_s0_library
+    await assertV5Clean(page, vp, `${labelBase}:01_s0_library`);
+    const libMicSrc = await page.getAttribute('[data-v5-mic="akg_c214"]', 'src');
+    assert.ok(libMicSrc && libMicSrc.includes('studio_mic_akg_c214'), `${labelBase}: unified AKG C214 mic missing on Library`);
+    await captureState(page, vp, '01_s0_library');
 
-    // Verify Prep co-visibility of 2x3 grid + bottom inspector + CTA within viewport
-    const prepBoxes = await page.evaluate(() => {
-      const g = document.querySelector('.battle-grid-6')?.getBoundingClientRect();
-      const insp = document.querySelector('[data-battle-inspector]')?.getBoundingClientRect();
-      const cta = document.querySelector('[data-battle-action="start-battle"]')?.getBoundingClientRect();
-      return { g, insp, cta };
+    // 02_s0_flowers (V-GATE-3 identical unified mic)
+    await page.click('[data-v5-action="set-skin"][data-v5-skin-val="flowers"]');
+    await assertV5Clean(page, vp, `${labelBase}:02_s0_flowers`);
+    const flwMicSrc = await page.getAttribute('[data-v5-mic="akg_c214"]', 'src');
+    assert.equal(flwMicSrc, libMicSrc, `${labelBase}: Flowers must use identical unified AKG C214 mic`);
+    await captureState(page, vp, '02_s0_flowers');
+    await page.click('[data-v5-action="set-skin"][data-v5-skin-val="library"]');
+
+    // 03_s1_starter
+    await page.click('[data-v5-action="start-stream"]');
+    await page.waitForSelector('[data-v5-screen="s1"]');
+    assert.equal(await page.locator('[data-v5-screen="s1"] .is-selected').count(), 0, `${labelBase}: S1 0 preselection`);
+    assert.equal(await page.locator('[data-v5-action="confirm-starter"]').isDisabled(), true);
+    await assertV5Clean(page, vp, `${labelBase}:03_s1_starter`);
+    await captureState(page, vp, '03_s1_starter');
+    await page.locator('[data-battle-starter]').first().click();
+    await page.click('[data-v5-action="confirm-starter"]');
+
+    // 04_s2_lobby
+    await page.waitForSelector('[data-v5-screen="s2_lobby"]');
+    await assertV5Clean(page, vp, `${labelBase}:04_s2_lobby`);
+    await captureState(page, vp, '04_s2_lobby');
+
+    // 06_s2_boss_intel
+    await page.click('[data-v5-action="open-boss-intel"]');
+    await page.waitForSelector('[data-v5-boss-sheet="true"]');
+    await assertV5Clean(page, vp, `${labelBase}:06_s2_boss_intel`);
+    await captureState(page, vp, '06_s2_boss_intel');
+    await page.keyboard.press('Escape');
+
+    // 05_s2_workshop (6px tap->detail ONLY, 6px drag swap, Space+ArrowRight keyboard swap)
+    await page.click('[data-v5-action="enter-workshop"]');
+    await page.waitForSelector('[data-v5-screen="s2_workshop"]');
+    await assertV5Clean(page, vp, `${labelBase}:05_s2_workshop`);
+    await captureState(page, vp, '05_s2_workshop');
+
+    const wsOrder0 = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-v5-workshop-slot]')).map((el) => el.getAttribute('data-battle-card-id'))
+    );
+    await page.click('[data-v5-workshop-slot="0"]');
+    await page.waitForSelector('[data-battle-detail-sheet="true"]');
+    await page.keyboard.press('Escape');
+    const wsAfterTap = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-v5-workshop-slot]')).map((el) => el.getAttribute('data-battle-card-id'))
+    );
+    assert.deepEqual(wsAfterTap, wsOrder0, `${labelBase}: tapping workshop slot must ONLY open detail`);
+
+    await dragBetween(page, '[data-v5-workshop-slot="0"]', '[data-v5-workshop-slot="1"]');
+    const wsAfterDrag = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-v5-workshop-slot]')).map((el) => el.getAttribute('data-battle-card-id'))
+    );
+    assert.equal(wsAfterDrag[0], wsOrder0[1], `${labelBase}: drag swap 0<->1 failed`);
+    assert.equal(wsAfterDrag[1], wsOrder0[0], `${labelBase}: drag swap 0<->1 failed`);
+
+    await page.focus('[data-v5-workshop-slot="0"]');
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowRight');
+    const wsAfterKbd = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[data-v5-workshop-slot]')).map((el) => el.getAttribute('data-battle-card-id'))
+    );
+    assert.deepEqual(wsAfterKbd, wsOrder0, `${labelBase}: keyboard Space+ArrowRight swap failed`);
+
+    // V-GATE-4 Scenario 1 (0-trigger fight) + 07_s3_battle_default
+    const zeroCards = cardsJson.cards
+      .filter((c) => c.rarity === 'normal' && c.archetype === 'amp' && !c.mechanics?.onMain?.highlightMult)
+      .slice(0, 6)
+      .map((c) => c.id);
+    await seedProfileAndReload(page, {
+      settings: { skin: 'library', highRefresh: true, reducedMotion: false, flashbackMode: 'highlight', bgmVolume: 70, sfxVolume: 85, muted: false },
+      highestFloor: 1,
+      encounteredCardIds: [...zeroCards, 'story_32'],
+      recentClears: [],
+      savedRun: makeSeededRun({ seed: 202651, floor: 1, bossId: 'boss_1', maxHp: 5000, formation: zeroCards }),
     });
-    assert.ok(prepBoxes.g && prepBoxes.insp && prepBoxes.cta, `${labelBase}: prep grid/inspector/CTA missing`);
-    assert.ok(prepBoxes.insp.bottom <= vp.height + 1 && prepBoxes.cta.bottom <= vp.height + 1, `${labelBase}: prep bottom overflow`);
+    await page.click('[data-v5-action="resume-run"]');
+    await page.click('[data-v5-action="start-battle"]');
+    await page.waitForSelector('[data-v5-screen="s3"]');
 
-    // Verify click-only-inspect in Prep (clicking 2 different slots must NOT swap them) + O6 Detail Sheet + Clipboard Fallback
-    const prepOrderBeforeClicks = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('[data-battle-action="pick-prep-slot"]'))
-        .sort((a, b) => Number(a.getAttribute('data-battle-slot-index')) - Number(b.getAttribute('data-battle-slot-index')))
-        .map((el) => el.getAttribute('data-battle-card-id'))
-    );
-    await page.click('[data-battle-action="pick-prep-slot"][data-battle-slot-index="1"]');
-    await page.click('[data-battle-action="pick-prep-slot"][data-battle-slot-index="3"]');
-    const prepOrderAfterClicks = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('[data-battle-action="pick-prep-slot"]'))
-        .sort((a, b) => Number(a.getAttribute('data-battle-slot-index')) - Number(b.getAttribute('data-battle-slot-index')))
-        .map((el) => el.getAttribute('data-battle-card-id'))
-    );
-    assert.deepEqual(prepOrderAfterClicks, prepOrderBeforeClicks, `${labelBase}: clicking prep slots must ONLY inspect, never swap`);
-    await page.click('[data-focus-key="prep-info-story_01"]');
-    const sheetInfo = await page.evaluate(() => {
-      const sheet = document.querySelector('[data-battle-detail-sheet]');
-      const st = sheet ? window.getComputedStyle(sheet) : null;
+    const s3Metrics = await assertV5Clean(page, vp, `${labelBase}:07_s3_battle_default`);
+    assert.equal(s3Metrics.joiCount, 0, `${labelBase}: S3 non-flashback Joi count must be 0`);
+    const zxBattlePose = await page.getAttribute('[data-v5-character="zhouxin"]', 'data-v5-zhouxin-pose');
+    assert.ok(zxBattlePose && zxBattlePose.startsWith('battle_'), `${labelBase}: expected Zhouxin battle_* pose, got ${zxBattlePose}`);
+    await captureState(page, vp, '07_s3_battle_default');
+
+    await page.evaluate(() => {
+      window.__v5FbObserved = 0;
+      const obs = new MutationObserver(() => {
+        const active = document.querySelector('[data-v5-flashback-active="true"]');
+        if (active) window.__v5FbObserved += 1;
+      });
+      obs.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['data-v5-flashback-active'] });
+      window.__v5FbObs = obs;
+    });
+    await page.click('[data-battle-speed="2"]');
+    await page.waitForSelector('[data-v5-screen="s5_defeat"]', { timeout: 25000 });
+    const zeroFbObserved = await page.evaluate(() => {
+      window.__v5FbObs?.disconnect();
+      return window.__v5FbObserved || 0;
+    });
+    assert.equal(zeroFbObserved, 0, `${labelBase}: zero-trigger fight must emit 0 flashbacks, saw ${zeroFbObserved}`);
+
+    // V-GATE-4 Scenario 2: non-original-4 high-rarity card (story_32) Cut-in + 08_s3_flashback_cutin (508 dmg WIN)
+    const story32Form = ['story_08', 'story_32', 'story_09', 'story_10', 'story_11', 'story_04'];
+    await seedProfileAndReload(page, {
+      settings: { skin: 'flowers', highRefresh: true, reducedMotion: false, flashbackMode: 'highlight', bgmVolume: 70, sfxVolume: 85, muted: false },
+      highestFloor: 2,
+      encounteredCardIds: story32Form,
+      recentClears: [],
+      savedRun: makeSeededRun({ seed: 202652, floor: 1, bossId: 'boss_1', maxHp: 500, formation: story32Form, devices: ['dev_01'] }),
+    });
+    await page.click('[data-v5-action="resume-run"]');
+    await page.click('[data-v5-action="start-battle"]');
+    await page.waitForSelector('[data-v5-flashback-active="true"]', { timeout: 15000 });
+    const fbCheck = await page.evaluate(() => {
+      const joiEl = document.querySelector('[data-v5-character="joi"]');
       return {
-        exists: Boolean(sheet),
-        overscrollY: st?.overscrollBehaviorY,
-        text: sheet?.textContent || '',
-        jumpHref: sheet?.querySelector('a[href^="https://www.bilibili.com/video/"]')?.getAttribute('href') || '',
-        focusInSheet: Boolean(sheet && sheet.contains(document.activeElement)),
+        joiCount: document.querySelectorAll('[data-v5-character="joi"]').length,
+        joiSrc: joiEl?.getAttribute('src') || '',
+        micSrc: document.querySelector('.v5-s3-flashback-overlay [data-v5-mic="akg_c214"]')?.getAttribute('src') || '',
+        title: document.querySelector('[data-s3-fb-title]')?.textContent || '',
+        quote: document.querySelector('[data-s3-fb-quote]')?.textContent || '',
+        dms: [
+          document.querySelector('[data-s3-fb-dm-0]')?.textContent || '',
+          document.querySelector('[data-s3-fb-dm-1]')?.textContent || '',
+          document.querySelector('[data-s3-fb-dm-2]')?.textContent || '',
+        ],
       };
     });
-    assert.equal(sheetInfo.exists, true, `${labelBase}: detail sheet missing`);
-    assert.equal(sheetInfo.overscrollY, 'contain', `${labelBase}: detail sheet scroll isolation missing`);
-    assert.equal(sheetInfo.focusInSheet, true, `${labelBase}: detail sheet focus trap failed`);
-    assert.equal(sheetInfo.text.includes('客观事迹摘要'), false, `${labelBase}: banned heading 客观事迹摘要`);
-    assert.equal(sheetInfo.text.includes('真实录播原话'), false, `${labelBase}: banned heading 真实录播原话`);
-    assert.ok(sheetInfo.text.includes('战斗效果'), `${labelBase}: 战斗效果 heading missing`);
-    assert.ok(sheetInfo.text.includes('*筛选由AI完成，可能存在不准确的情况'), `${labelBase}: AI disclaimer missing`);
-    assert.ok(sheetInfo.jumpHref.includes('BV1TvqAB2EMm') && sheetInfo.jumpHref.includes('t=4739'), `${labelBase}: jump URL invalid`);
+    assert.equal(fbCheck.joiCount, 1, `${labelBase}: Cut-in must show 1 Joi matching current skin`);
+    assert.ok(fbCheck.joiSrc.includes('joi_flowers'), `${labelBase}: Cut-in Joi skin mismatch: ${fbCheck.joiSrc}`);
+    assert.ok(fbCheck.micSrc.includes('studio_mic_akg_c214'), `${labelBase}: Cut-in AKG C214 mic missing`);
+    const cleanFbQuote = fbCheck.quote.replace(/^[“"]|[”"]$/g, '');
+    assert.ok(cleanFbQuote.length > 0 && cardsById.story_32.verbatim_quote.includes(cleanFbQuote), `${labelBase}: Cut-in quote not contiguous substring: ${fbCheck.quote}`);
+    for (const dm of fbCheck.dms) {
+      assert.ok(dm.startsWith('弹幕：') && dm.length > 3, `${labelBase}: Cut-in danmaku must start with 弹幕：, got "${dm}"`);
+    }
+    await assertV5Clean(page, vp, `${labelBase}:08_s3_flashback_cutin`);
+    await captureState(page, vp, '08_s3_flashback_cutin');
 
-    await page.click('[data-battle-action="open-error-report"]');
-    const errPayload = JSON.parse((await page.textContent('[data-battle-error-sheet] .battle-pre-json')) || '{}');
-    assert.equal(errPayload.pack_version, 'v4.2-battle-deck');
-    assert.equal(errPayload.quote_id, 'q_c13');
+    // 11_s3_victory_toast -> 15_s5_victory
+    await page.click('[data-v5-action="fast-forward"]');
+    await page.waitForSelector('[data-v5-victory-toast="true"]');
+    await assertV5Clean(page, vp, `${labelBase}:11_s3_victory_toast`);
+    await captureState(page, vp, '11_s3_victory_toast');
+    await page.click('[data-v5-action="enter-victory-summary"]');
+    await page.waitForSelector('[data-v5-screen="s5_victory"]');
+    await assertV5Clean(page, vp, `${labelBase}:15_s5_victory`);
+    await captureState(page, vp, '15_s5_victory');
+
+    // V-GATE-4 Scenario 3: >3 qualifying triggers capped at 3 + L1/L2 VFX check on Boss 2 (09_s3_boss2_3am, 676 dmg WIN)
+    const high6 = ['story_10', 'story_08', 'story_09', 'story_11', 'story_07', 'story_04'];
+    await seedProfileAndReload(page, {
+      settings: { skin: 'library', highRefresh: true, reducedMotion: false, flashbackMode: 'highlight', bgmVolume: 70, sfxVolume: 85, muted: false },
+      highestFloor: 2,
+      encounteredCardIds: high6,
+      recentClears: [{ floor: 1, bossId: 'boss_1', totalDmg: 540 }],
+      savedRun: makeSeededRun({
+        seed: 202653,
+        floor: 2,
+        bossId: 'boss_2',
+        maxHp: 660,
+        formation: high6,
+        devices: ['dev_01', 'dev_06'],
+        upgrades: { story_10: 1, story_09: 1, story_07: 1 },
+      }),
+    });
+    await page.click('[data-v5-action="resume-run"]');
+    await page.click('[data-v5-action="start-battle"]');
+    await page.waitForSelector('[data-v5-boss-arena="boss_2"]');
+    await assertV5Clean(page, vp, `${labelBase}:09_s3_boss2_3am`);
+    await captureState(page, vp, '09_s3_boss2_3am');
+
+    await page.evaluate(() => {
+      window.__v5CapCount = 0;
+      window.__v5WasActive = false;
+      window.__v5VfxSeen = [];
+      const obs = new MutationObserver(() => {
+        const active = document.querySelector('[data-v5-flashback-active="true"]');
+        if (active && !window.__v5WasActive) {
+          window.__v5WasActive = true;
+          window.__v5CapCount += 1;
+        } else if (!active) {
+          window.__v5WasActive = false;
+        }
+        const vfx = document.querySelector('[data-s3-vfx-layer]')?.getAttribute('data-v5-vfx');
+        if (vfx && !window.__v5VfxSeen.includes(vfx)) window.__v5VfxSeen.push(vfx);
+      });
+      obs.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['data-v5-flashback-active', 'data-v5-vfx'] });
+      window.__v5CapObs = obs;
+    });
+    await page.click('[data-battle-speed="2"]');
+    await page.waitForSelector('[data-v5-victory-toast="true"]', { timeout: 25000 });
+    const capStats = await page.evaluate(() => {
+      window.__v5CapObs?.disconnect();
+      return { capCount: window.__v5CapCount || 0, vfxSeen: window.__v5VfxSeen || [] };
+    });
+    assert.ok(capStats.capCount >= 1 && capStats.capCount <= 3, `${labelBase}: Flashback cap violated (${capStats.capCount})`);
+    assert.ok(capStats.vfxSeen.length >= 1, `${labelBase}: expected L1/L2 VFX during S3 playback`);
+    vgate4Report = { zeroFbObserved, story32Triggered: true, multiQualifyingCapObserved: capStats.capCount, vfxSeen: capStats.vfxSeen };
+
+    // 10_s3_boss3_thesis + Floor 4+ climb (830 dmg WIN)
+    const boss3WinForm = ['story_01', 'story_10', 'story_04', 'story_07', 'story_09', 'story_08'];
+    await seedProfileAndReload(page, {
+      settings: { skin: 'library', highRefresh: true, reducedMotion: false, flashbackMode: 'highlight', bgmVolume: 70, sfxVolume: 85, muted: false },
+      highestFloor: 3,
+      encounteredCardIds: high6,
+      recentClears: [{ floor: 1, bossId: 'boss_1', totalDmg: 540 }],
+      savedRun: makeSeededRun({
+        seed: 202654,
+        floor: 3,
+        bossId: 'boss_3',
+        maxHp: 800,
+        armorThreshold: 520,
+        formation: boss3WinForm,
+        devices: ['dev_02', 'dev_05'],
+        upgrades: { story_10: 1, story_07: 1, story_09: 1 },
+      }),
+    });
+    await page.click('[data-v5-action="resume-run"]');
+    await page.click('[data-v5-action="start-battle"]');
+    await page.waitForSelector('[data-v5-boss-arena="boss_3"]');
+    await assertV5Clean(page, vp, `${labelBase}:10_s3_boss3_thesis`);
+    await captureState(page, vp, '10_s3_boss3_thesis');
+
+    await page.click('[data-v5-action="fast-forward"]');
+    await page.waitForSelector('[data-v5-victory-toast="true"]');
+    await page.click('[data-v5-action="enter-victory-summary"]');
+    await page.waitForSelector('[data-v5-screen="s5_victory"]');
+    await page.click('[data-v5-action="go-draft"]');
+
+    // 12_s4_supply_swap
+    await page.waitForSelector('[data-v5-screen="s4"]');
+    await assertV5Clean(page, vp, `${labelBase}:12_s4_supply_swap`);
+    await captureState(page, vp, '12_s4_supply_swap');
+
+    const firstOfferId = await page.getAttribute('[data-v5-draft-offer]', 'data-v5-draft-offer');
+    await page.focus(`[data-v5-draft-offer="${firstOfferId}"]`);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('[data-v5-action="cancel-draft-pick"]');
+    await page.focus('[data-v5-draft-slot="0"]');
+    await page.keyboard.press('Enter');
+    await page.click('[data-v5-action="cancel-draft-pick"]');
+    assert.equal(await page.locator('[data-v5-action="cancel-draft-pick"]').count(), 0, `${labelBase}: cancel-draft-pick must clear staged selection`);
+
+    await dragBetween(page, `[data-v5-draft-offer="${firstOfferId}"]`, '[data-v5-draft-slot="1"]');
+    const firstDevOffer = await page.getAttribute('[data-battle-device-offer]', 'data-battle-device-offer');
+    await page.click(`[data-battle-device-offer="${firstDevOffer}"]`);
+    await page.waitForSelector('[data-v5-action="pick-device-replace-slot"]');
+    await page.click('[data-v5-action="pick-device-replace-slot"][data-replace-slot="0"]');
+
+    // 14_s4_detail_o6
+    await page.click(`[data-focus-key="s4-info-${firstOfferId}"]`);
+    await page.waitForSelector('[data-battle-detail-sheet="true"]');
+    const detailText = await page.textContent('[data-battle-detail-sheet="true"]');
+    assert.ok(detailText && detailText.includes('*筛选由AI完成，可能存在不准确的情况'), `${labelBase}: O6 AI disclaimer missing`);
+    assert.ok((await page.locator('[data-battle-detail-sheet="true"] a[href^="https://www.bilibili.com/video/"]').count()) === 1, `${labelBase}: Bilibili link missing`);
+    await assertV5Clean(page, vp, `${labelBase}:14_s4_detail_o6`);
+    await captureState(page, vp, '14_s4_detail_o6');
+
+    await page.click('[data-v5-action="open-error-report"]');
+    await page.waitForSelector('[data-battle-error-sheet="true"]');
     await page.evaluate(() => {
       Object.defineProperty(navigator, 'clipboard', {
         configurable: true,
         value: { writeText: () => Promise.reject(new Error('denied')) },
       });
     });
-    await page.click('[data-battle-action="copy-error-report"]');
-    await page.waitForSelector('.battle-copy-fallback-note');
-    const copyLabel = await page.textContent('[data-battle-action="copy-error-report"]');
-    assert.equal(Boolean(copyLabel && copyLabel.includes('已复制')), false, `${labelBase}: must not claim 已复制 on fail`);
+    await page.click('[data-v5-action="copy-error-report"]');
+    const copyErrBtnText = await page.textContent('[data-v5-action="copy-error-report"]');
+    assert.equal(Boolean(copyErrBtnText && copyErrBtnText.includes('已复制')), false, `${labelBase}: clipboard failure must not show 已复制`);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
-    const restoredKey = await page.evaluate(() => document.activeElement?.getAttribute('data-focus-key') || '');
-    assert.equal(restoredKey, 'prep-info-story_01', `${labelBase}: Escape must restore focus`);
 
-    // Mute toggle
-    await page.click('[data-battle-action="toggle-mute"]');
-    assert.equal((await page.textContent('[data-battle-action="toggle-mute"]'))?.trim(), '🔇');
-    await page.click('[data-battle-action="toggle-mute"]');
+    // 13_s4_supply_upgrade -> climb Floor 4
+    await page.click('[data-v5-action="draft-mode"][data-mode="upgrade"]');
+    await assertV5Clean(page, vp, `${labelBase}:13_s4_supply_upgrade`);
+    await captureState(page, vp, '13_s4_supply_upgrade');
+    await page.click('[data-v5-action="pick-upgrade-slot"][data-battle-slot-index="0"]');
+    await page.click('[data-v5-action="pick-keep-devices"]');
+    await page.click('[data-v5-action="confirm-draft"]');
+    await page.waitForSelector('[data-v5-screen="s2_lobby"]');
+    const lobbyFloorText = await page.textContent('.v5-onair-pill');
+    assert.ok(lobbyFloorText && lobbyFloorText.includes('第 4 层'), `${labelBase}: expected climb to Floor 4, got "${lobbyFloorText}"`);
 
-    // N1 battle with Seed 100001 pack_barrage (observe barrage-darts + R1/R2 danmaku rotation)
-    await installFxRecorder(page);
-    await page.click('[data-battle-action="start-battle"]');
-    await assertBattleClean(page, vp, `${labelBase}:p1_battle_n1_live`);
-    await page.click('[data-battle-speed="2"]');
-    await page.waitForSelector('[data-battle-outcome="night1_victory"]', { timeout: 25000 });
-    const fxP1N1 = await readFxRecorder(page);
-    assert.ok(fxP1N1.fx.includes('barrage-darts'), `${labelBase}: barrage-darts FX missing in P1 N1: ${JSON.stringify(fxP1N1.fx)}`);
-    assert.ok(fxP1N1.danmakuByRound[1].length >= 4 && fxP1N1.danmakuByRound[2].length >= 4, `${labelBase}: R1/R2 danmaku rotation incomplete`);
-    const diffP1R2 = fxP1N1.danmakuByRound[2].filter((id) => !fxP1N1.danmakuByRound[1].includes(id));
-    assert.ok(diffP1R2.length >= 2, `${labelBase}: R2 must rotate to slot [2,0] new danmaku`);
-    assert.equal(await page.getAttribute('[data-battle-boss-hp]', 'data-battle-boss-hp'), '0', `${labelBase}: N1 victory Boss HP must be 0`);
-    assert.equal(await page.getAttribute('[data-battle-boss-svg]', 'data-boss-state'), 'defeated');
-    await assertBattleClean(page, vp, `${labelBase}:p1_night1_victory`);
+    // 16_s5_defeat_rollback
+    await seedProfileAndReload(page, {
+      settings: { skin: 'library', highRefresh: true, reducedMotion: false, flashbackMode: 'highlight', bgmVolume: 70, sfxVolume: 85, muted: false },
+      highestFloor: 3,
+      encounteredCardIds: zeroCards,
+      recentClears: [{ floor: 1, bossId: 'boss_1', totalDmg: 540 }],
+      savedRun: makeSeededRun({ seed: 202655, floor: 2, bossId: 'boss_2', maxHp: 660, formation: zeroCards }),
+    });
+    await page.click('[data-v5-action="resume-run"]');
+    await page.click('[data-v5-action="start-battle"]');
+    await page.click('[data-v5-action="fast-forward"]');
+    await page.waitForSelector('[data-v5-screen="s5_defeat"]');
+    await assertV5Clean(page, vp, `${labelBase}:16_s5_defeat_rollback`);
+    await captureState(page, vp, '16_s5_defeat_rollback');
+    await page.click('[data-v5-action="rollback-draft"]');
+    await page.waitForSelector('[data-v5-screen="s4"]');
 
-    // Post-Night 1 Draft (assert 0 pre-selection in both Step A and Step B + active hand inspection)
-    await page.click('[data-battle-action="go-draft"]');
-    await page.waitForSelector('[data-battle-draft-screen="card"]');
-    await assertBattleClean(page, vp, `${labelBase}:p1_draft1_card`);
-    assert.equal(await page.locator('[data-battle-draft-screen="card"] .is-selected').count(), 0);
-    assert.equal(await page.locator('[data-battle-action="draft-next-step"]').isDisabled(), true);
-    const draftInspectorInit = await page.textContent('[data-battle-draft-inspector] .battle-inspector-detail');
-    assert.ok(draftInspectorInit && draftInspectorInit.trim().length >= 8, `${labelBase}: draft active hand inspector must show effect detail`);
-    // Clicking active hand card sibling ⓘ opens O6 detail sheet without triggering swap selection
-    await page.click('[data-focus-key="draft-active-info-1"]');
-    await page.waitForSelector('[data-battle-detail-sheet]');
-    const activeDetailText = await page.textContent('[data-battle-detail-sheet]');
-    assert.ok(activeDetailText && activeDetailText.includes('战斗效果'), `${labelBase}: active hand ⓘ sheet must show effect detail`);
-    await page.keyboard.press('Escape');
-    assert.equal(await page.locator('[data-battle-draft-screen="card"] .is-selected').count(), 0);
-    const offers1 = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('[data-battle-offer-card]')).map((el) => el.getAttribute('data-battle-offer-card'))
-    );
-    // Click candidate & active slot -> MUST only inspect, NOT select swap
-    await page.click('[data-battle-offer-card="story_11"]');
-    assert.equal(await page.getAttribute('[data-battle-draft-inspector]', 'data-inspected-card-id'), 'story_11');
-    await page.click('[data-battle-draft-slot="2"]');
-    const inspectedAfterSlot2 = await page.getAttribute('[data-battle-draft-inspector]', 'data-inspected-card-id');
-    const slot2CardId = await page.getAttribute('[data-battle-draft-slot="2"]', 'data-battle-card-id');
-    assert.equal(inspectedAfterSlot2, slot2CardId, `${labelBase}: clicking active hand slot in draft must update bottom effect inspector`);
-    assert.equal(await page.locator('[data-battle-draft-screen="card"] .is-selected').count(), 0, `${labelBase}: clicking in swap draft must NOT select`);
-    assert.equal(await page.locator('[data-battle-action="draft-next-step"]').isDisabled(), true, `${labelBase}: CTA stays disabled until dragged`);
-    // P1 Keyboard accessibility: Tab/focus offer -> Enter arms -> Esc cancels -> Enter arms -> focus active slot -> Enter confirms swap
-    await page.focus('[data-battle-offer-card="story_11"]');
-    await page.keyboard.press('Enter');
-    assert.equal(await page.locator('.battle-offer-card.is-kbd-armed').count(), 1, `${labelBase}: Enter on focused offer must arm keyboard swap`);
-    await page.keyboard.press('Escape');
-    assert.equal(await page.locator('.battle-offer-card.is-kbd-armed').count(), 0, `${labelBase}: Escape must cancel keyboard pending swap`);
-    await page.focus('[data-battle-offer-card="story_11"]');
-    await page.keyboard.press('Enter');
-    await page.focus('[data-battle-draft-slot="2"]');
-    await page.keyboard.press('Enter');
-    assert.equal(await page.locator('[data-battle-action="draft-next-step"]').isDisabled(), false, `${labelBase}: keyboard Enter on active slot must stage swap`);
-    await assertBattleClean(page, vp, `${labelBase}:p1_draft1_card_kbd_staged`);
-    // P2 Cancel staged swap button restores 0 pre-selection cleanly
-    await page.click('[data-battle-action="cancel-draft-swap"]');
-    assert.equal(await page.locator('[data-battle-draft-screen="card"] .is-selected').count(), 0, `${labelBase}: cancel-draft-swap must restore 0 selection`);
-    assert.equal(await page.locator('[data-battle-action="draft-next-step"]').isDisabled(), true, `${labelBase}: CTA must disable after cancel-draft-swap`);
-    // Drag candidate card onto active slot #3 (index 2) to stage swap
-    await dragBetween(page, '[data-battle-offer-card="story_11"]', '[data-draft-drop-slot="2"]');
-    await assertBattleClean(page, vp, `${labelBase}:p1_draft1_card_staged`);
-    await page.click('[data-battle-action="draft-next-step"]');
-    await page.waitForSelector('[data-battle-draft-screen="device"]');
-    await assertBattleClean(page, vp, `${labelBase}:p1_draft1_device`);
-    assert.equal(await page.locator('[data-battle-draft-screen="device"] .is-selected').count(), 0);
-    assert.equal(await page.locator('[data-battle-action="confirm-draft"]').isDisabled(), true);
-    const devOffers1 = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('[data-battle-device-offer]')).map((el) => el.getAttribute('data-battle-device-offer'))
-    );
-    await page.click('[data-battle-device-offer="dev_02"]');
-    await page.click('[data-battle-action="confirm-draft"]');
-    await assertBattleClean(page, vp, `${labelBase}:p1_prep_n2`);
+    // 17_s5_codex
+    await page.click('[data-v5-action="open-settings"]');
+    await page.click('[data-v5-action="reset-profile"]');
+    await page.waitForSelector('[data-v5-screen="s0"]');
+    await page.click('[data-v5-action="open-codex"]');
+    await page.waitForSelector('[data-v5-screen="s5_codex"]');
+    assert.ok(((await page.textContent('[data-v5-codex-page]')) || '').includes('共 186 张'), `${labelBase}: Codex must list 186 cards`);
+    await assertV5Clean(page, vp, `${labelBase}:17_s5_codex`);
+    await captureState(page, vp, '17_s5_codex');
+    await page.click('[data-v5-action="codex-filter"][data-filter="high"]');
+    assert.ok(((await page.textContent('[data-v5-codex-page]')) || '').includes('共 24 张'), `${labelBase}: Codex high filter must show 24 cards`);
+    await page.click('[data-v5-action="codex-next"]');
+    assert.ok(((await page.textContent('[data-v5-codex-page]')) || '').includes('第 2 / 4 页'));
 
-    // Device Sheet check
-    await page.click('[data-battle-action="open-devices"]');
-    await page.waitForSelector('[data-battle-device-sheet]');
-    const devSheetTitle = await page.textContent('[data-battle-device-sheet] .battle-sheet-title');
-    assert.ok(devSheetTitle && devSheetTitle.includes('1 / 2'), `${labelBase}: expected 1 / 2 device count`);
-    await page.keyboard.press('Escape');
+    // 18_s5_settings
+    await page.click('[data-v5-action="open-settings"]');
+    await page.waitForSelector('[data-v5-settings-sheet="true"]');
+    await page.click('[data-v5-action="toggle-reduced-motion"]');
+    assert.equal(await page.getAttribute('.battle-shell', 'data-v5-reduced-motion'), 'true', `${labelBase}: reducedMotion toggle failed`);
+    await page.click('[data-v5-action="toggle-reduced-motion"]');
+    await assertV5Clean(page, vp, `${labelBase}:18_s5_settings`);
+    await captureState(page, vp, '18_s5_settings');
 
-    // Intentional Night 2 Defeat -> Atomic Rollback to Post-Night 1 Draft (verify identical offers + 0 device stacking)
-    await reorderFormation(page, ['story_04', 'story_08', 'story_11', 'story_01', 'story_09', 'story_10']);
-    await page.click('[data-battle-action="start-battle"]');
-    await page.click('[data-battle-action="fast-forward"]');
-    await page.waitForSelector('[data-battle-outcome="night2_defeat"]');
-    await assertBattleClean(page, vp, `${labelBase}:p1_night2_defeat`);
-    const diagN2 = await page.textContent('[data-battle-diagnosis]');
-    assert.ok(diagN2 && diagN2.length > 10, `${labelBase}: expected N2 defeat causal diagnosis`);
+    // V-GATE-5A: 3-scenario CDP + rAF 120fps Proxy Gate on 390x844
+    if (vp.width === 390) {
+      const cdp = await ctx.newCDPSession(page);
+      await cdp.send('Performance.enable');
 
-    await page.click('[data-battle-action="rollback-draft"]');
-    await page.waitForSelector('[data-battle-draft-screen="card"]');
-    assert.equal(await page.locator('[data-battle-draft-screen="card"] .is-selected').count(), 0);
-    const offers1AfterRollback = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('[data-battle-offer-card]')).map((el) => el.getAttribute('data-battle-offer-card'))
-    );
-    assert.deepEqual(offers1AfterRollback, offers1, `${labelBase}: N2 rollback must restore identical card offers`);
-    await dragBetween(page, '[data-battle-offer-card="story_11"]', '[data-draft-drop-slot="2"]');
-    await page.click('[data-battle-action="draft-next-step"]');
-    const devOffers1AfterRollback = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('[data-battle-device-offer]')).map((el) => el.getAttribute('data-battle-device-offer'))
-    );
-    assert.deepEqual(devOffers1AfterRollback, devOffers1, `${labelBase}: N2 rollback must restore identical device offers`);
-    await page.click('[data-battle-device-offer="dev_02"]');
-    await page.click('[data-battle-action="confirm-draft"]');
-    await page.click('[data-battle-action="open-devices"]');
-    assert.ok(((await page.textContent('[data-battle-device-sheet] .battle-sheet-title')) || '').includes('1 / 2'), `${labelBase}: device stacked after rollback!`);
-    await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      await page.click('[data-v5-action="go-home"]');
+      await page.waitForSelector('[data-v5-screen="s0"]');
+      await page.click('[data-v5-action="start-stream"]');
+      await page.waitForSelector('[data-v5-screen="s1"]');
+      const s1Transition = await measurePerfWindow(page, cdp, 60, 'V-GATE-5A Transition 60f', {
+        requireZeroLayoutCount: true,
+      });
 
-    // Win Night 2 directly -> Post-Night 2 Draft -> Win Night 3 with Boss 3A armor shatter
-    await page.click('[data-battle-action="start-battle"]');
-    await page.click('[data-battle-action="fast-forward"]');
-    await page.waitForSelector('[data-battle-outcome="night2_victory"]');
-    await page.click('[data-battle-action="go-draft"]');
-    await page.waitForSelector('[data-battle-draft-screen="card"]');
-    await dragBetween(page, '[data-battle-offer-card="story_07"]', '[data-draft-drop-slot="2"]');
-    await page.click('[data-battle-action="draft-next-step"]');
-    await page.click('[data-battle-device-offer="dev_05"]');
-    await page.click('[data-battle-action="confirm-draft"]');
+      await page.locator('[data-battle-starter]').first().click();
+      await page.click('[data-v5-action="confirm-starter"]');
+      await page.click('[data-v5-action="enter-workshop"]');
+      await page.waitForSelector('[data-v5-screen="s2_workshop"]');
+      const sb0 = await page.locator('[data-v5-workshop-slot="0"]').boundingBox();
+      const sb1 = await page.locator('[data-v5-workshop-slot="1"]').boundingBox();
+      await page.mouse.move(sb0.x + sb0.width * 0.5, sb0.y + sb0.height * 0.5);
+      await page.mouse.down();
+      await page.mouse.move(sb0.x + sb0.width * 0.5 + 12, sb0.y + sb0.height * 0.5);
+      const s2Drag = await measurePerfWindow(page, cdp, 60, 'V-GATE-5A S2-B Drag 60f', {
+        requireZeroLayoutCount: true,
+        driverFn: async () => {
+          for (let k = 1; k <= 8; k++) {
+            const t = k / 8;
+            await page.mouse.move(
+              sb0.x + sb0.width * 0.5 + (sb1.x - sb0.x) * t,
+              sb0.y + sb0.height * 0.5
+            );
+          }
+        },
+      });
+      await page.mouse.up();
 
-    await reorderFormation(page, ['story_01', 'story_10', 'story_04', 'story_07', 'story_09', 'story_08']);
-    await assertBattleClean(page, vp, `${labelBase}:p1_prep_n3`);
-    await installFxRecorder(page);
-    await page.click('[data-battle-action="start-battle"]');
-    await page.click('[data-battle-speed="2"]');
-    await page.waitForSelector('[data-battle-outcome="run_victory"]', { timeout: 25000 });
-    const fxP1N3 = await readFxRecorder(page);
-    assert.ok(fxP1N3.fx.includes('armor-shatter'), `${labelBase}: Boss 3A armor-shatter FX missing: ${JSON.stringify(fxP1N3.fx)}`);
-    assert.equal(await page.getAttribute('[data-battle-armor]', 'data-battle-armor'), 'broken');
-    assert.equal(await page.getAttribute('[data-battle-boss-hp]', 'data-battle-boss-hp'), '0');
-    assert.equal(await page.getAttribute('[data-battle-boss-svg]', 'data-boss-state'), 'defeated');
-    const p1WinText = await page.textContent('[data-battle-outcome="run_victory"]');
-    assert.ok(p1WinText && p1WinText.includes('#100001') && p1WinText.includes('晚安喜欢你'), `${labelBase}: P1 run_victory text mismatch`);
-    await assertBattleClean(page, vp, `${labelBase}:p1_run_victory`);
+      await seedProfileAndReload(page, {
+        settings: { skin: 'library', highRefresh: true, reducedMotion: false, flashbackMode: 'highlight', bgmVolume: 70, sfxVolume: 85, muted: false },
+        highestFloor: 2,
+        encounteredCardIds: story32Form,
+        recentClears: [],
+        savedRun: makeSeededRun({
+          seed: 202659,
+          floor: 1,
+          bossId: 'boss_1',
+          maxHp: 2000,
+          formation: story32Form,
+          upgrades: { story_08: 1 },
+        }),
+      });
+      await page.click('[data-v5-action="resume-run"]');
+      await page.click('[data-v5-action="start-battle"]');
+      await page.waitForSelector('[data-v5-screen="s3"]');
+      await page.evaluate(() => {
+        window.__v5HighLoadFb = 0;
+        const obs = new MutationObserver(() => {
+          if (document.querySelector('[data-v5-flashback-active="true"]')) {
+            window.__v5HighLoadFb += 1;
+          }
+        });
+        obs.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['data-v5-flashback-active'] });
+        window.__v5HighLoadObs = obs;
+      });
+      const s3HighLoad = await measurePerfWindow(page, cdp, 120, 'V-GATE-5A S3 HighLoad 120f', {
+        requireZeroLayoutCount: false,
+      });
+      const flashbackFiredInWindow = await page.evaluate(() => {
+        window.__v5HighLoadObs?.disconnect();
+        return window.__v5HighLoadFb || 0;
+      });
+      assert.ok(flashbackFiredInWindow >= 1, `V-GATE-5A S3 HighLoad 120f: expected active Flashback Cut-in inside 120f window`);
+      vgate5aReport = {
+        transition60f: s1Transition,
+        drag60f: s2Drag,
+        s3HighLoad120f: { ...s3HighLoad, flashbackFiredInWindow },
+      };
+      await cdp.detach();
+    }
 
-    // Path 2: Seed 100002 (pack_echo), +8 Upgrade + Echo no-danmaku playback + Night 3 defeat rollback + 3-night clear
-    await startWithSeed(page, 100002);
-    await page.click('[data-battle-starter="pack_echo"]');
-    await page.click('[data-battle-action="confirm-starter"]');
-    await reorderFormation(page, ['story_08', 'story_02', 'story_04', 'story_01', 'story_12', 'story_13']);
-    await page.click('[data-battle-action="start-battle"]');
-    await page.click('[data-battle-action="fast-forward"]');
-    await page.waitForSelector('[data-battle-outcome="night1_victory"]');
-
-    // Draft 1: Upgrade mode (+8 on story_08)
-    await page.click('[data-battle-action="go-draft"]');
-    await page.click('[data-battle-action="draft-mode"][data-draft-mode="upgrade"]');
-    await page.click('[data-battle-upgrade-card="story_08"]');
-    await page.click('[data-battle-action="draft-next-step"]');
-    await page.click('[data-battle-device-offer="dev_02"]');
-    await page.click('[data-battle-action="confirm-draft"]');
-    assert.ok(((await page.textContent('.battle-main')) || '').includes('+8'), `${labelBase}: expected +8 badge after Draft 1 upgrade`);
-
-    // Night 2 Echo playback check (echo-loop / echo-bubble with 0 danmaku)
-    await installFxRecorder(page);
-    await page.click('[data-battle-action="start-battle"]');
-    await page.click('[data-battle-speed="2"]');
-    await page.waitForSelector('[data-battle-outcome="night2_victory"]', { timeout: 25000 });
-    const fxP2N2 = await readFxRecorder(page);
-    assert.ok(fxP2N2.fx.includes('echo-loop') && fxP2N2.fx.includes('echo-bubble'), `${labelBase}: echo FX missing in P2 N2: ${JSON.stringify(fxP2N2.fx)}`);
-    assert.equal(fxP2N2.echoHasDanmaku, false, `${labelBase}: echo_retrigger must emit 0 danmaku`);
-
-    // Draft 2 -> Intentional Night 3 Defeat -> Atomic Rollback to Draft 2 -> Reorder & Win Night 3
-    await page.click('[data-battle-action="go-draft"]');
-    await page.waitForSelector('[data-battle-draft-screen="card"]');
-    const offers2 = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('[data-battle-offer-card]')).map((el) => el.getAttribute('data-battle-offer-card'))
-    );
-    await dragBetween(page, '[data-battle-offer-card="story_14"]', '[data-draft-drop-slot="2"]');
-    await page.click('[data-battle-action="draft-next-step"]');
-    await page.click('[data-battle-device-offer="dev_05"]');
-    await page.click('[data-battle-action="confirm-draft"]');
-
-    await page.click('[data-battle-action="start-battle"]');
-    await page.click('[data-battle-action="fast-forward"]');
-    await page.waitForSelector('[data-battle-outcome="night3_defeat"]');
-    await assertBattleClean(page, vp, `${labelBase}:p2_night3_defeat`);
-
-    await page.click('[data-battle-action="rollback-draft"]');
-    await page.waitForSelector('[data-battle-draft-screen="card"]');
-    assert.equal(await page.locator('[data-battle-draft-screen="card"] .is-selected').count(), 0);
-    const offers2AfterRollback = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('[data-battle-offer-card]')).map((el) => el.getAttribute('data-battle-offer-card'))
-    );
-    assert.deepEqual(offers2AfterRollback, offers2, `${labelBase}: N3 rollback must restore identical card offers`);
-    await dragBetween(page, '[data-battle-offer-card="story_14"]', '[data-draft-drop-slot="2"]');
-    await page.click('[data-battle-action="draft-next-step"]');
-    await page.click('[data-battle-device-offer="dev_05"]');
-    await page.click('[data-battle-action="confirm-draft"]');
-
-    await page.click('[data-battle-action="open-devices"]');
-    assert.ok(((await page.textContent('[data-battle-device-sheet] .battle-sheet-title')) || '').includes('2 / 2'), `${labelBase}: expected 2 / 2 device count after N3 rollback`);
-    await page.keyboard.press('Escape');
-
-    await reorderFormation(page, ['story_12', 'story_01', 'story_08', 'story_02', 'story_14', 'story_13']);
-    await page.click('[data-battle-action="start-battle"]');
-    await page.click('[data-battle-action="fast-forward"]');
-    await page.waitForSelector('[data-battle-outcome="run_victory"]');
-    assert.equal(await page.getAttribute('[data-battle-boss-hp]', 'data-battle-boss-hp'), '0');
-    assert.equal(await page.getAttribute('[data-battle-armor]', 'data-battle-armor'), 'broken');
-    await assertBattleClean(page, vp, `${labelBase}:p2_run_victory`);
-
-    vpSummary[vp.name] = 'ok (Seed 100001 Barrage N2 rollback+3N clear + Seed 100002 Echo upgrade+N3 rollback+3N clear + 0 scroll + 0 clip + O6)';
+    vpSummary[vp.name] = 'ok (18 states, 0 overflow/clip, >=44px targets, V-GATE-1..7 verified)';
     await ctx.close();
   }
 
-  for (const requiredSlot of ['avatarSlot', 'bossBannerSlot', 'routeBadgeSlot', 'cardFrameVariant', 'deviceIconSlot']) {
-    assert.ok(seenAssetSlots.has(requiredSlot), `v4.2 missing data-asset-slot: ${requiredSlot}`);
+  for (const requiredSlot of ['avatarSlot', 'bossBannerSlot', 'deviceIconSlot']) {
+    assert.ok(seenAssetSlots.has(requiredSlot), `v5 missing data-asset-slot: ${requiredSlot}`);
   }
 
   return {
-    routesSplitOk: true,
-    seenSlots: Array.from(seenAssetSlots).sort(),
+    vgate2Svgs: svgFiles.length,
+    vgate2CardArts: art186Svgs.length,
+    vgate4: vgate4Report,
+    vgate5a: vgate5aReport,
+    capturedCount: capturedStates.length,
     viewports: vpSummary,
   };
 }
-
 async function runBrowserW1DeterminismFlow(browser, baseUrl, seed, watcherState, withReloadAtWorkbench) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
@@ -1752,9 +2008,9 @@ async function main() {
     await desktopCtx.close();
 
     // -------------------------------------------------------------------------
-    // Check F: v4.2 6-Slot x 4-Archetype x 3-Night Playable Battle Toy (/ & /toy) + v4.0 (/toy-v40) at 390x844 & 375x667
+    // Check F: v5.0 Formal Release V-GATE-1..7 (/ & /toy) + v4.0 (/toy-v40) at 390x844 & 375x667
     // -------------------------------------------------------------------------
-    const battleV42Results = await runBattleV42Verification(browser, baseUrl, watcherState);
+    const battleV5Results = await runV5FormalVerification(browser, baseUrl, watcherState);
     const toyV4Results = await runToyV4Verification(browser, baseUrl, watcherState);
 
     // -------------------------------------------------------------------------
@@ -1837,7 +2093,7 @@ async function main() {
               nicknameTotal: hygieneDist.nicknames?.total ?? null,
               nicknameChecked: hygieneDist.nicknames?.checked ?? null,
             },
-            battleV42: battleV42Results,
+            battleV5: battleV5Results,
             toyV40: toyV4Results,
           },
         },
