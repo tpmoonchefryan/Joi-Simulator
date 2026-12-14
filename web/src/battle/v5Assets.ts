@@ -98,6 +98,8 @@ export function getBossSpriteUrl(bossId: BossId): string {
       return requireAssetUrl('./assets/bosses/boss2_3am_sleep_god.svg');
     case 'boss_3':
       return requireAssetUrl('./assets/bosses/boss3_thesis_golem.svg');
+    default:
+      return requireAssetUrl(`./assets/bosses/${bossId}.svg`);
   }
 }
 

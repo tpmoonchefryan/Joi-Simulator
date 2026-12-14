@@ -808,8 +808,21 @@ export function createS3VfxController(
     playBossDisruption(bossId, kind, _reflectDmg, speedFactor) {
       vfxLayer.dataset.v5BossVfx = `${bossId}-${kind}`;
       if (!bossWaveEl || getReducedMotion()) return;
-      const color =
-        bossId === 'boss_1' ? '#7DD3FC' : bossId === 'boss_2' ? '#C084FC' : '#F59E0B';
+      const BOSS_WAVE_COLORS: Record<BossId, string> = {
+        boss_1: '#7DD3FC',
+        boss_2: '#C084FC',
+        boss_3: '#F59E0B',
+        boss_4: '#FBBF24',
+        boss_5: '#38BDF8',
+        boss_6: '#F43F5E',
+        boss_7: '#FB923C',
+        boss_8: '#34D399',
+        boss_9: '#A78BFA',
+        boss_10: '#EC4899',
+        boss_11: '#818CF8',
+        boss_12: '#F59E0B',
+      };
+      const color = BOSS_WAVE_COLORS[bossId];
       bossWaveEl.style.setProperty('--boss-wave-color', color);
       const dur = Math.max(160, Math.round(310 * speedFactor));
       const endStop = kind === 'blocked' ? 'translate3d(-112px, 108px, 0) scale(0.75)' : 'translate3d(-168px, 162px, 0) scale(1.25)';

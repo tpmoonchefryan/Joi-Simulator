@@ -6,11 +6,15 @@ import { fileURLToPath } from 'node:url';
 
 import {
   ALL_BATTLE_CARD_IDS,
+  ALL_BOSS_IDS,
   ALL_DEVICE_IDS,
   BASE_4_CARDS,
   BATTLE_CARD_BY_ID,
   BATTLE_CARDS,
   BOSSES,
+  DEEP_BOSS_IDS,
+  MID_BOSS_IDS,
+  SHALLOW_BOSS_IDS,
   STARTER_PACKS,
   extractVerbatimSnippet,
   getFloorBossConfig,
@@ -56,7 +60,11 @@ test('186 cards, 558 unique XML danmaku, O6 permissions, and 4 starter packs are
   assert.equal(BATTLE_CARDS.length, 186);
   assert.equal(ALL_BATTLE_CARD_IDS.length, 186);
   assert.equal(new Set(ALL_BATTLE_CARD_IDS).size, 186);
-  assert.equal(ALL_DEVICE_IDS.length, 6);
+  assert.equal(ALL_DEVICE_IDS.length, 24);
+  assert.equal(ALL_BOSS_IDS.length, 12);
+  assert.equal(SHALLOW_BOSS_IDS.length, 4);
+  assert.equal(MID_BOSS_IDS.length, 4);
+  assert.equal(DEEP_BOSS_IDS.length, 4);
   assert.deepEqual(BASE_4_CARDS, ['story_08', 'story_04', 'story_02', 'story_01']);
 
   assert.equal(BATTLE_CARD_BY_ID.story_08.quote_id, 'q_c03');
@@ -478,7 +486,17 @@ test('Mulberry32 PRNG, Smart Draft 186, full-slot 2/2 devices, P1-2 swap clear &
   // Double consecutive defeat + JSON serialization reload must keep exact locked offers & 0 stacking!
   let losingF2 = null;
   for (const p of permutations(run.formation)) {
-    if (!simulateBattle({ formation: p, bossId: 'boss_2', devices: run.devices, upgrades: run.upgrades }).win) {
+    if (
+      !simulateBattle({
+        formation: p,
+        bossId: run.currentBoss.bossId,
+        floor: run.floor,
+        devices: run.devices,
+        upgrades: run.upgrades,
+        overrideBossHp: run.currentBoss.maxHp,
+        overrideArmorThreshold: run.currentBoss.armorThreshold,
+      }).win
+    ) {
       losingF2 = p;
       break;
     }
@@ -510,9 +528,29 @@ test('Mulberry32 PRNG, Smart Draft 186, full-slot 2/2 devices, P1-2 swap clear &
 
   // Beat Floor 2 -> Supply -> Swap out upgCard (P1-2 delete check) + equip 2nd device -> Beat/Test 2/2 full-slot replace
   let bestF2 = run.formation;
-  if (!simulateBattle({ formation: bestF2, bossId: 'boss_2', devices: run.devices, upgrades: run.upgrades }).win) {
+  if (
+    !simulateBattle({
+      formation: bestF2,
+      bossId: run.currentBoss.bossId,
+      floor: run.floor,
+      devices: run.devices,
+      upgrades: run.upgrades,
+      overrideBossHp: run.currentBoss.maxHp,
+      overrideArmorThreshold: run.currentBoss.armorThreshold,
+    }).win
+  ) {
     for (const p of permutations(run.formation)) {
-      if (simulateBattle({ formation: p, bossId: 'boss_2', devices: run.devices, upgrades: run.upgrades }).win) {
+      if (
+        simulateBattle({
+          formation: p,
+          bossId: run.currentBoss.bossId,
+          floor: run.floor,
+          devices: run.devices,
+          upgrades: run.upgrades,
+          overrideBossHp: run.currentBoss.maxHp,
+          overrideArmorThreshold: run.currentBoss.armorThreshold,
+        }).win
+      ) {
         bestF2 = p;
         break;
       }
@@ -604,8 +642,8 @@ test('Floor 4+ calibrated curves, resonance separation, and anti-repeat boss acr
   assert.deepEqual(getFloorBossConfig(5, 'boss_2'), { floor: 5, bossId: 'boss_2', maxHp: 1220, armorThreshold: 793, slot2ColdGust: false });
   assert.deepEqual(getFloorBossConfig(5, 'boss_3'), { floor: 5, bossId: 'boss_3', maxHp: 1100, armorThreshold: 715, slot2ColdGust: false });
 
-  for (let f = 6; f <= 10; f++) {
-    for (const bid of ['boss_1', 'boss_2', 'boss_3']) {
+  for (let f = 6; f <= 12; f++) {
+    for (const bid of ALL_BOSS_IDS) {
       const prev = getFloorBossConfig(f - 1, bid);
       const cur = getFloorBossConfig(f, bid);
       assert.ok(cur.maxHp > prev.maxHp, `Floor ${f} ${bid} HP must scale`);
@@ -626,13 +664,18 @@ test('Floor 4+ calibrated curves, resonance separation, and anti-repeat boss acr
   assert.equal(f3BarrageDelta, 0);
   assert.ok(f4BarrageDelta > 0);
 
-  // Anti-repeat boss across 100 seeds
+  // Tiered progression & anti-repeat boss across 100 seeds (F1–2 Shallow, F3 Deep, F4–6 Mid, F7–12 All 12)
   for (let s = 100001; s < 100101; s++) {
     const rng = createPrng(s);
-    let prev = 'boss_3';
-    for (let fl = 4; fl <= 10; fl++) {
+    let prev = rollNextBoss(1, 'boss_3', rng).bossId;
+    assert.ok(SHALLOW_BOSS_IDS.includes(prev));
+    for (let fl = 2; fl <= 12; fl++) {
       const nxt = rollNextBoss(fl, prev, rng);
       assert.notEqual(nxt.bossId, prev, `Seed ${s} floor ${fl} repeated boss ${prev}`);
+      if (fl <= 2) assert.ok(SHALLOW_BOSS_IDS.includes(nxt.bossId));
+      else if (fl === 3) assert.ok(DEEP_BOSS_IDS.includes(nxt.bossId));
+      else if (fl <= 6) assert.ok(MID_BOSS_IDS.includes(nxt.bossId));
+      else assert.ok(ALL_BOSS_IDS.includes(nxt.bossId));
       prev = nxt.bossId;
     }
   }
@@ -812,5 +855,39 @@ test('v5 V-GATE-8: moveRunSlot ordered shift, 186/186 unique per-card VFX profil
   assert.equal(visualTuples.size, 186, `Expected 186 unique pure visual VFX tuples, got ${visualTuples.size}`);
   assert.ok(motifs.size >= 40, `Expected >=40 distinct story-prop motifs across 186 cards, got ${motifs.size}`);
   assert.equal(patterns.size, 10, `Expected all 10 distinct SVG weapon paths across 186 cards, got ${patterns.size}`);
+});
+
+test('INIT-009 expansion: all 12 Boss SVGs + 24 Device SVGs pure & all 24 devices/12 bosses execute cleanly', () => {
+  const hereDir = path.dirname(fileURLToPath(import.meta.url));
+  for (const bid of ALL_BOSS_IDS) {
+    const file =
+      bid === 'boss_1'
+        ? 'boss1_monday8am_cold_air.svg'
+        : bid === 'boss_2'
+          ? 'boss2_3am_sleep_god.svg'
+          : bid === 'boss_3'
+            ? 'boss3_thesis_golem.svg'
+            : `${bid}.svg`;
+    const p = path.join(hereDir, 'assets', 'bosses', file);
+    assert.ok(fs.existsSync(p), `Missing boss SVG: ${p}`);
+    const txt = fs.readFileSync(p, 'utf8');
+    assert.equal(/<image\b/i.test(txt), false, `Boss SVG must contain 0 <image>: ${p}`);
+
+    const form = ['story_08', 'story_09', 'story_10', 'story_11', 'story_07', 'story_04'];
+    const refFloor = BOSSES[bid].tier === 'mid' ? 4 : BOSSES[bid].tier === 'deep' ? 3 : BOSSES[bid].night;
+    const refCfg = getFloorBossConfig(refFloor, bid);
+    assert.equal(BOSSES[bid].maxHp, refCfg.maxHp, `${bid} static maxHp must match refFloor ${refFloor}`);
+    assert.equal(BOSSES[bid].armorThreshold, refCfg.armorThreshold, `${bid} static armorThreshold must match refFloor ${refFloor}`);
+    const res = simulateBattle({ formation: form, bossId: bid, floor: refFloor, overrideBossHp: 4000, noEarlyStop: true });
+    assert.ok(res.totalDmg > 0, `${bid} simulated 0 damage`);
+    assert.ok(getDefeatCausalDiagnosis({ ...res, win: false, remainingHp: 120 }).length > 6);
+  }
+
+  for (const did of ALL_DEVICE_IDS) {
+    const p = path.join(hereDir, 'assets', 'device_icons', `${did}.svg`);
+    assert.ok(fs.existsSync(p), `Missing device SVG: ${p}`);
+    const txt = fs.readFileSync(p, 'utf8');
+    assert.equal(/<image\b/i.test(txt), false, `Device SVG must contain 0 <image>: ${p}`);
+  }
 });
 

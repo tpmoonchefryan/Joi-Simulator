@@ -577,7 +577,7 @@ const PROTAGONIST_PEDESTAL_SVG = renderSteppedPixelPedestalSvg(104, 396, 70, 18,
   stud: '#FFCE65',
 });
 
-function renderBoss1CommuterPlatformSvg(): string {
+function renderBoss1CommuterPlatformSvg(bossId: BossId = 'boss_1'): string {
   // Stepped dawn sky dither strip around y=148..154
   const dither: string[] = [];
   for (let x = 0; x < 390; x += 6) {
@@ -652,7 +652,7 @@ function renderBoss1CommuterPlatformSvg(): string {
     stud: '#BAE6FD',
   });
 
-  return `<svg class="v5-s3-arena-svg is-pixel is-boss_1" viewBox="0 28 390 424" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
+  return `<svg class="v5-s3-arena-svg is-pixel is-${bossId}" viewBox="0 28 390 424" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
     <!-- Cold 08:00 dawn sky scan bands -->
     <rect x="0" y="28" width="390" height="86" fill="#081022" />
     <rect x="0" y="114" width="390" height="66" fill="#0D1B36" />
@@ -686,7 +686,7 @@ function renderBoss1CommuterPlatformSvg(): string {
   </svg>`;
 }
 
-function renderBoss2BedroomSvg(): string {
+function renderBoss2BedroomSvg(bossId: BossId = 'boss_2'): string {
   // Subtle vertical pixel wallpaper stripes on dark 3AM bedroom wall
   const stripes: string[] = [];
   for (let x = 12; x < 390; x += 22) {
@@ -711,7 +711,7 @@ function renderBoss2BedroomSvg(): string {
     stud: '#DDD6FE',
   });
 
-  return `<svg class="v5-s3-arena-svg is-pixel is-boss_2" viewBox="0 28 390 424" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
+  return `<svg class="v5-s3-arena-svg is-pixel is-${bossId}" viewBox="0 28 390 424" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
     <!-- 03:00 AM insomnia bedroom walls -->
     <rect x="0" y="28" width="390" height="110" fill="#08061A" />
     <rect x="0" y="138" width="390" height="82" fill="#110E2C" />
@@ -768,7 +768,7 @@ function renderBoss2BedroomSvg(): string {
   </svg>`;
 }
 
-function renderBoss3AuditoriumSvg(): string {
+function renderBoss3AuditoriumSvg(bossId: BossId = 'boss_3'): string {
   // Acoustic vertical wood slats along seminar wall
   const slats: string[] = [];
   for (let sx = 6; sx < 390; sx += 12) {
@@ -797,7 +797,7 @@ function renderBoss3AuditoriumSvg(): string {
     stud: '#FEF08A',
   });
 
-  return `<svg class="v5-s3-arena-svg is-pixel is-boss_3" viewBox="0 28 390 424" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
+  return `<svg class="v5-s3-arena-svg is-pixel is-${bossId}" viewBox="0 28 390 424" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
     <!-- THU 14:00 seminar defense hall wall -->
     <rect x="0" y="28" width="390" height="148" fill="#100B20" />
     <rect x="0" y="176" width="390" height="104" fill="#1A1332" />
@@ -846,12 +846,22 @@ function renderBoss3AuditoriumSvg(): string {
 }
 
 /**
- * Render 3 distinct pure-pixel reality battlegrounds for S3 (zero ellipse, zero blur).
+ * Render 3 distinct pure-pixel reality battlegrounds for S3 across all 12 bosses (zero ellipse, zero blur).
  */
 export function renderS3PixelRealityArenaSvg(bossId: BossId): string {
-  if (bossId === 'boss_2') return renderBoss2BedroomSvg();
-  if (bossId === 'boss_3') return renderBoss3AuditoriumSvg();
-  return renderBoss1CommuterPlatformSvg();
+  if (bossId === 'boss_2' || bossId === 'boss_6' || bossId === 'boss_9' || bossId === 'boss_11') {
+    return renderBoss2BedroomSvg(bossId);
+  }
+  if (
+    bossId === 'boss_3' ||
+    bossId === 'boss_7' ||
+    bossId === 'boss_8' ||
+    bossId === 'boss_10' ||
+    bossId === 'boss_12'
+  ) {
+    return renderBoss3AuditoriumSvg(bossId);
+  }
+  return renderBoss1CommuterPlatformSvg(bossId);
 }
 
 /**

@@ -1,5 +1,7 @@
 import { escapeHtml } from '../assets/assetRegistry.ts';
 import {
+  ALL_BOSS_IDS,
+  ALL_DEVICE_IDS,
   ARCHETYPE_META,
   BATTLE_CARD_BY_ID,
   BATTLE_DISCLAIMER_NOTE,
@@ -118,6 +120,24 @@ const DEVICE_SHORT_NAME: Record<DeviceId, string> = {
   dev_04: '笑声按钮',
   dev_05: '备用电池',
   dev_06: '静音弹幕',
+  dev_07: '青轴键盘',
+  dev_08: '双屏提词',
+  dev_09: '深夜美式',
+  dev_10: '双卡磁带',
+  dev_11: '星光书签',
+  dev_12: '监听耳机',
+  dev_13: '暖橘夜灯',
+  dev_14: '干花香薰',
+  dev_15: '场记打板',
+  dev_16: '保温吨桶',
+  dev_17: '橘子抱枕',
+  dev_18: '防喷滤网',
+  dev_19: '霓虹灯牌',
+  dev_20: '降噪耳塞',
+  dev_21: '感谢明信片',
+  dev_22: '招财橘猫',
+  dev_23: '补光环灯',
+  dev_24: '满电光棒',
 };
 
 const DEVICE_COMPACT_RULE: Record<DeviceId, string> = {
@@ -127,6 +147,24 @@ const DEVICE_COMPACT_RULE: Record<DeviceId, string> = {
   dev_04: '开局+1盾 · 消盾反震15穿甲',
   dev_05: '#1/#6基础伤+6 · 复发继承',
   dev_06: '2流派+4伤 · 4同流#6×1.25',
+  dev_07: '第1轮弹幕+1 · 首波+6穿甲',
+  dev_08: '每6发弹幕 · +0.25×与+5蓄力',
+  dev_09: '#1破冰/暖场 · 追射2发穿甲弹',
+  dev_10: '每轮首复×1.25 · 蓄力+6',
+  dev_11: '被复发回忆 · 本场基础伤+6',
+  dev_12: '复发附加35% · 蓄力池直伤',
+  dev_13: '第1轮升倍/升温 · 额外+0.15×',
+  dev_14: '蓄力注能+2 · 溢出转2×穿甲',
+  dev_15: '第2轮#5/#6 · ×1.18高光+16',
+  dev_16: '水瓶盾溢出 · 每层+18穿甲',
+  dev_17: '盾挡干扰后 · 下槽基础伤+14',
+  dev_18: '转入第2轮 · 每余1盾+0.2×',
+  dev_19: '全队基础+3 · 免冷压与#1+0.2×',
+  dev_20: '首次无盾遇袭 · 免控并+0.2×',
+  dev_21: '每1珍藏/★卡 · 全队基础伤+3',
+  dev_22: '首破甲或高光 · 追加28穿甲',
+  dev_23: '已强化★+8卡 · 基础额外+10',
+  dev_24: '#6高倍/高连携 · 爆发24穿甲',
 };
 
 const DEVICE_EXPANDED_RULE: Record<DeviceId, string> = {
@@ -136,6 +174,24 @@ const DEVICE_EXPANDED_RULE: Record<DeviceId, string> = {
   dev_04: '开局自带 1 层水瓶盾；每次消盾追加 +15 穿甲反震伤',
   dev_05: '#1 与 #6 号位基础伤 +6；回响复发 #1 时完整继承',
   dev_06: '2 流派各≥2 张全队 +4；同流派≥4 张时 #6 全伤 ×1.25',
+  dev_07: '第 1 轮每次发射弹幕数量 +1；首波弹幕每发 +6 穿甲伤',
+  dev_08: '累计弹幕每跨过 6 的倍数，倍率 +0.25× 并蓄力 +5',
+  dev_09: '每轮第 1 槽破冰或暖场时，额外追射 2 发穿甲弹幕',
+  dev_10: '每轮首次回响复发 ×1.25，并向蓄力伤害池注入 +6',
+  dev_11: '任意槽位每被复发 1 次，本场基础伤永久 +6（主攻同享）',
+  dev_12: '每次回响复发附加当前蓄力池 35%（向上取整）伤害',
+  dev_13: '第 1 轮每次升温或升倍时，额外 +0.15× 心理连击倍率',
+  dev_14: '每次蓄力注能 +2；溢出 30 上限部分转为 2 倍穿甲伤',
+  dev_15: '第 2 轮 #5/#6 号位主攻 ×1.18；高光时再追加 +16 穿甲',
+  dev_16: '水瓶盾超出 5 层上限时，每溢出 1 层转为 +18 穿甲冲锋',
+  dev_17: '水瓶盾每次成功抵挡干扰后，下一槽位基础伤额外 +14',
+  dev_18: '第 1 轮转入第 2 轮时，每保留 1 盾令倍率 +0.2×',
+  dev_19: '全队基础伤 +3；首槽免疫早八冷压且出手后 +0.2×',
+  dev_20: '首次无盾遭遇首领干扰时免除惩罚并 +0.2×（限 1 次）',
+  dev_21: '每携带 1 张珍藏 ★ 或 ★+8 回忆全队基础 +3（至多 +12）',
+  dev_22: '单场首次触发高光一击或击破护甲线时，追加 +28 穿甲',
+  dev_23: '所有已强化（★+8）回忆基础伤额外 +10（复发完整继承）',
+  dev_24: '#6 号位结束时若倍率 ≥×2.0 或连携 ≥6，爆发 +24 穿甲',
 };
 
 const DEVICE_SYNERGY_TIP: Record<DeviceId, string> = {
@@ -145,6 +201,24 @@ const DEVICE_SYNERGY_TIP: Record<DeviceId, string> = {
   dev_04: '克制高干扰首领，既提供开局容错水瓶盾，也让护盾反震与爆盾流稳定输出穿甲伤。',
   dev_05: '将高基础或关键连携回忆放在 #1 与 #6 号位收益最大，前位被复发时加成照常生效。',
   dev_06: '「4+2」双流派阵型可同时吃满全队 +4 与 6 号位 ×1.25 双重加成，主爆发放 #6 最稳妥。',
+  dev_07: '让前轮弹幕阵瞬间爆发并压低早高峰/红点首领节奏，配直连麦极易第 1 轮刷屏。',
+  dev_08: '中长盘弹幕池引擎核心，既抬心理倍率又喂养蓄力，适合弹幕+高光混编阵。',
+  dev_09: '把破冰弹幕/破冰盾置于 #1 号位可稳吃 2 发穿甲弹，开局直接撬动现实护甲线。',
+  dev_10: '适合第 2–4 号位率先发起复发的主核回响流，每轮都能多攒一截蓄力池。',
+  dev_11: '多张回响重复触发同一张核心卡时收益滚雪球，后程越复发基础越高。',
+  dev_12: '搭配带蓄力池的混编回响队极强，每次复发都能把蓄力池白嫖转成复发爆发。',
+  dev_13: '第 1 轮轻松叠高心理倍率，即使不带传统盾挡也能抢在第 2 轮先手高光。',
+  dev_14: '完美解决蓄力池 30 上限溢出浪费，溢出直接变穿甲直伤砸向重甲首领。',
+  dev_15: '高光爆发卡（或高基础大卡）放第 5、第 6 号位即可稳定吃满 ×1.18 与穿甲追击。',
+  dev_16: '多盾卡高频叠加也不怕满 5 层溢出，直接把多余水瓶盾变成穿甲冲锋。',
+  dev_17: '面临干扰密集首领时把主力核心摆在干扰槽之后一格，稳吃 +14 基础顺风反击。',
+  dev_18: '若第 1 轮末尾保住多层水瓶盾未消耗，进入第 2 轮直接以高倍起跑收割。',
+  dev_19: '彻底解放首槽选牌限制，不怕早八冷气压且稳定带起全队前期输出。',
+  dev_20: '不走盾反流时的优质保险件，关键回合无盾也不会被哈欠波/账单打断节奏。',
+  dev_21: '中后期高罕珍藏卡和 ★+8 强化卡越多收益越高，适合所有流派。',
+  dev_22: '无论是蓄力高光还是穿甲破甲线都能第一时间追加 +28 穿甲补刀。',
+  dev_23: '越常去补给里选择「永久强化 ★+8」收益越大，与回响反复复发强化槽极配。',
+  dev_24: '只需阵型成型达到倍率 ≥×2.0 或累计连携 ≥6 次，每轮 6 号位稳打一发穿甲收尾。',
 };
 
 function renderDeviceEffectSummary(deviceId: DeviceId): string {
@@ -158,7 +232,140 @@ const DEVICE_PIXEL_TAG: Record<DeviceId, { text: string; route: Archetype | null
   dev_04: { text: '盾反专精', route: 'guard' },
   dev_05: { text: '首尾强化', route: null },
   dev_06: { text: '双流协同', route: null },
+  dev_07: { text: '首轮连弹', route: 'barrage' },
+  dev_08: { text: '弹蓄联动', route: 'barrage' },
+  dev_09: { text: '破冰追弹', route: 'barrage' },
+  dev_10: { text: '首复重击', route: 'echo' },
+  dev_11: { text: '复发成长', route: 'echo' },
+  dev_12: { text: '蓄力桥接', route: 'echo' },
+  dev_13: { text: '稳态叠倍', route: 'amp' },
+  dev_14: { text: '溢蓄穿甲', route: 'amp' },
+  dev_15: { text: '尾槽终拍', route: 'amp' },
+  dev_16: { text: '溢盾冲锋', route: 'guard' },
+  dev_17: { text: '挡后反击', route: 'guard' },
+  dev_18: { text: '留盾升倍', route: 'guard' },
+  dev_19: { text: '暖开免疫', route: null },
+  dev_20: { text: '免控保险', route: null },
+  dev_21: { text: '珍藏增幅', route: null },
+  dev_22: { text: '破甲追击', route: null },
+  dev_23: { text: '强化共鸣', route: null },
+  dev_24: { text: '终结应援', route: null },
 };
+
+const BOSS_STAGE_META: Record<
+  BossId,
+  { clock: string; dotClass: '' | 'is-lav' | 'is-amber'; warnBanner: string; tierBadge: string }
+> = {
+  boss_1: {
+    clock: 'MON 08:00',
+    dotClass: '',
+    warnBanner: '早八低气压 · 首槽破冰升温可解',
+    tierBadge: '浅层 · 第1-2层',
+  },
+  boss_2: {
+    clock: '03:00 AM',
+    dotClass: 'is-lav',
+    warnBanner: '哈欠波 · 3号位后无盾折半',
+    tierBadge: '浅层 · 第1-2层',
+  },
+  boss_3: {
+    clock: 'THU 14:00',
+    dotClass: 'is-amber',
+    warnBanner: '催稿追问 · 4号位后留盾防减伤',
+    tierBadge: '深层 · 第3/7+层',
+  },
+  boss_4: {
+    clock: '08:15 AM',
+    dotClass: '',
+    warnBanner: '早高峰挤压 · 前3槽打满3发弹幕解围',
+    tierBadge: '浅层 · 第1-2层',
+  },
+  boss_5: {
+    clock: '18:30 PM',
+    dotClass: '',
+    warnBanner: '骤雨倾盆 · 4号位后有盾反赚+8蓄力',
+    tierBadge: '浅层 · 第1-2层',
+  },
+  boss_6: {
+    clock: '21:45 PM',
+    dotClass: 'is-lav',
+    warnBanner: '99+红点 · 前3槽弹幕或回响可清',
+    tierBadge: '中层 · 第4-6层',
+  },
+  boss_7: {
+    clock: 'FRI 17:55',
+    dotClass: 'is-amber',
+    warnBanner: '返工长卷 · 2号位触发回响免改稿',
+    tierBadge: '中层 · 第4-6层',
+  },
+  boss_8: {
+    clock: 'DAY 30TH',
+    dotClass: 'is-amber',
+    warnBanner: '重甲账单 · 4号位后留盾保蓄力池',
+    tierBadge: '中层 · 第4-6层',
+  },
+  boss_9: {
+    clock: '00:05 AM',
+    dotClass: 'is-lav',
+    warnBanner: '缓冲转圈 · 3号位后备盾防断流',
+    tierBadge: '中层 · 第4-6层',
+  },
+  boss_10: {
+    clock: '19:30 PM',
+    dotClass: 'is-amber',
+    warnBanner: '圆桌目光 · 交替流派排阵免递减',
+    tierBadge: '深层 · 第3/7+层',
+  },
+  boss_11: {
+    clock: 'SUN 23:00',
+    dotClass: 'is-lav',
+    warnBanner: '周一倒计时 · 4号位达×1.8或留盾',
+    tierBadge: '深层 · 第3/7+层',
+  },
+  boss_12: {
+    clock: 'Q4 REVIEW',
+    dotClass: 'is-amber',
+    warnBanner: '末槽终审 · 第5槽前破甲或留盾护#6',
+    tierBadge: '深层 · 第3/7+层',
+  },
+};
+
+function isBossCounterReady(
+  bossId: BossId,
+  formation?: readonly BattleCardId[],
+  devices: readonly DeviceId[] = []
+): boolean {
+  const slot0 = formation?.[0] ? BATTLE_CARD_BY_ID[formation[0]] : null;
+  const hasShield = Boolean(
+    formation?.some((cid) => Boolean(BATTLE_CARD_BY_ID[cid]?.mechanics.stateEffect?.shieldGain))
+  ) || devices.includes('dev_04') || devices.includes('dev_20');
+  if (bossId === 'boss_1') {
+    return Boolean(slot0 && (slot0.isIcebreak || slot0.mechanics.onMain?.quietBonusDmg)) || devices.includes('dev_19');
+  }
+  if (bossId === 'boss_4') {
+    const frontBarrage = (formation || []).slice(0, 3).some((cid) => Boolean(BATTLE_CARD_BY_ID[cid]?.mechanics.barrageEffect));
+    return frontBarrage || devices.includes('dev_07') || devices.includes('dev_09');
+  }
+  if (bossId === 'boss_6') {
+    return (formation || []).slice(0, 3).some((cid) => {
+      const m = BATTLE_CARD_BY_ID[cid]?.mechanics;
+      return Boolean(m?.barrageEffect || m?.echoEffect?.target);
+    });
+  }
+  if (bossId === 'boss_7') {
+    return Boolean(formation?.[1] && BATTLE_CARD_BY_ID[formation[1]]?.mechanics.echoEffect?.target) || hasShield;
+  }
+  if (bossId === 'boss_10') {
+    if (!formation || formation.length < 2) return false;
+    for (let i = 1; i < formation.length; i += 1) {
+      if (BATTLE_CARD_BY_ID[formation[i]]?.archetype === BATTLE_CARD_BY_ID[formation[i - 1]]?.archetype) {
+        return false;
+      }
+    }
+    return true;
+  }
+  return hasShield;
+}
 
 function getCardCompactActionLabel(card: BattleCardDef): string {
   if (card.isIcebreak && card.mechanics.barrageEffect?.shots) return '破冰+弹';
@@ -971,8 +1178,8 @@ export function renderS3BattleScreen(params: {
     isEntering,
   } = params;
   const boss = BOSSES[bossId];
-  const clockChip =
-    bossId === 'boss_1' ? 'MON 08:00' : bossId === 'boss_2' ? '03:00 AM' : 'THU 14:00';
+  const bossMeta = BOSS_STAGE_META[bossId];
+  const clockChip = bossMeta.clock;
   const armorPct = armorThreshold !== null ? Math.round((armorThreshold / maxHp) * 100) : null;
 
   const firstCard = BATTLE_CARD_BY_ID[formation[0]];
@@ -1054,7 +1261,7 @@ export function renderS3BattleScreen(params: {
 
         <header class="v5-topbar v5-s3-topbar is-pixel">
           <div class="v5-s3-clock-pill is-pixel">
-            <span class="v5-clock-dot is-pixel ${bossId === 'boss_2' ? 'is-lav' : bossId === 'boss_3' ? 'is-amber' : ''}" aria-hidden="true"></span>
+            <span class="v5-clock-dot is-pixel ${bossMeta.dotClass}" aria-hidden="true"></span>
             <span>${clockChip}</span>
           </div>
           <div class="v5-onair-pill v5-s3-round-pill is-pixel" data-s3-round-pill>第 ${floor} 层 · 第 1 / 2 轮</div>
@@ -1092,7 +1299,7 @@ export function renderS3BattleScreen(params: {
             ${armorPct !== null ? `<div class="v5-s3-armor-tick" style="left:${armorPct}%;" aria-hidden="true"></div>` : ''}
           </div>
           <div class="v5-s3-warn-line" data-s3-boss-warn data-s3-armor-tag data-active="true">
-            ${armorThreshold !== null ? `◆ 护甲线 >${armorThreshold} · 穿甲直伤` : bossId === 'boss_2' ? '☾ 哈欠波 · 3号位后无盾折半' : '✦ 早八低气压 · 破冰升温可解'}
+            ${armorThreshold !== null ? `◆ 护甲线 >${armorThreshold} · ${bossMeta.warnBanner}` : `✦ ${bossMeta.warnBanner}`}
           </div>
         </div>
 
@@ -1523,7 +1730,12 @@ export function renderS4SupplyScreen(params: {
       const dev = DEVICES[did];
       const tag = DEVICE_PIXEL_TAG[did];
       const isSel = equippedEquip?.deviceId === did;
-      const isCounter = nextBoss.bossId === 'boss_2' && dev.id === 'dev_04';
+      const isCounter =
+        (nextBoss.bossId === 'boss_2' && dev.id === 'dev_04') ||
+        (BOSSES[nextBoss.bossId].disruptionSlot !== null && (dev.id === 'dev_04' || dev.id === 'dev_17' || dev.id === 'dev_20')) ||
+        (nextBoss.bossId === 'boss_1' && dev.id === 'dev_19') ||
+        (nextBoss.bossId === 'boss_4' && dev.archetype === 'barrage');
+      const counterLabel = nextBoss.bossId === 'boss_2' && dev.id === 'dev_04' ? '✦ 克制睡神' : '✦ 对策外设';
       const cleanName = dev.name.replace(/（.*）/, '');
       const tagGlyphHtml = tag.route ? renderRoutePixelGlyphSvg(tag.route) : renderMixerPixelIconSvg(skin);
       const infoBtnHtml = `
@@ -1546,7 +1758,7 @@ export function renderS4SupplyScreen(params: {
               data-battle-device-offer="${escapeHtml(did)}"
               aria-pressed="${isSel ? 'true' : 'false'}"
             >
-              ${isCounter ? '<span class="v5-s4-dev-pill-badge is-pixel is-cyan">✦ 克制睡神</span>' : ''}
+              ${isCounter ? `<span class="v5-s4-dev-pill-badge is-pixel is-cyan">${counterLabel}</span>` : ''}
               <span class="v5-s4-dev-exp-tag is-pixel">${tagGlyphHtml}<span>${escapeHtml(tag.text)}</span></span>
               <span class="v5-s4-dev-exp-icon-box is-pixel">${renderDeviceSprite(did, 'v5-s4-dev-exp-svg')}</span>
               <strong class="v5-s4-dev-exp-name">${escapeHtml(cleanName)}</strong>
@@ -2112,20 +2324,28 @@ export function renderS5CodexScreen(params: {
   } else {
     bodyHtml = `
       <div class="v5-codex-list">
-        ${(['boss_1', 'boss_2', 'boss_3'] as BossId[])
-          .map((bid) => {
-            const b = BOSSES[bid];
-            return `
-              <div class="v5-codex-list-card is-pixel">
-                <div class="v5-codex-boss-frame is-pixel"><img class="v5-pixel-svg v5-codex-boss-svg" src="${escapeHtml(getBossSpriteUrl(bid))}" alt="${escapeHtml(b.name)}" decoding="async" draggable="false" /></div>
-                <div class="v5-codex-list-copy">
-                  <strong class="v5-codex-dev-title"><span>《${escapeHtml(b.name)}》</span><span class="v5-rule-pill is-pixel is-blue">基础 ${b.maxHp} HP</span></strong>
+        ${ALL_BOSS_IDS.map((bid) => {
+          const b = BOSSES[bid];
+          const bMeta = BOSS_STAGE_META[bid];
+          const bFloor = b.tier === 'mid' ? 4 : b.tier === 'deep' ? 3 : b.night;
+          const bCfg = getFloorBossConfig(bFloor, bid);
+          return `
+              <button
+                type="button"
+                class="v5-codex-list-card is-pixel is-btn"
+                data-v5-action="open-boss-intel"
+                data-boss-id="${escapeHtml(bid)}"
+                data-floor="${bFloor}"
+                data-focus-key="codex-boss-${escapeHtml(bid)}"
+              >
+                <span class="v5-codex-boss-frame is-pixel"><img class="v5-pixel-svg v5-codex-boss-svg" src="${escapeHtml(getBossSpriteUrl(bid))}" alt="${escapeHtml(b.name)}" decoding="async" draggable="false" /></span>
+                <span class="v5-codex-list-copy">
+                  <strong class="v5-codex-dev-title"><span>《${escapeHtml(b.name)}》</span><span class="v5-rule-pill is-pixel is-blue">${escapeHtml(bMeta.tierBadge)} · ${bCfg.maxHp} HP ⓘ</span></strong>
                   <span>${escapeHtml(b.passiveRule.replace(/[❄️💧]/gu, ''))}</span>
-                </div>
-              </div>
+                </span>
+              </button>
             `;
-          })
-          .join('')}
+        }).join('')}
       </div>
     `;
   }
@@ -2145,13 +2365,13 @@ export function renderS5CodexScreen(params: {
         </div>
         <div class="v5-codex-hero-sub">实战已邂逅 ${encounteredSet.size} 张随机回忆卡（图鉴度 ${pct}%）</div>
         ${renderSegmentedPixelBarHtml(Math.max(0.08, encounteredSet.size / Math.max(1, allCardsCount)), 12, skin, 'gold')}
-        <div class="v5-codex-hero-foot is-pixel"><span class="v5-codex-foot-item">${renderHeadsetPixelIconSvg(skin)}<span>演播间外设 6 / 6</span></span><span>·</span><span class="v5-codex-foot-item">${renderTrophyTowerPixelIconSvg()}<span>现实爬塔最高纪录：第 ${highestFloor} 层</span></span></div>
+        <div class="v5-codex-hero-foot is-pixel"><span class="v5-codex-foot-item">${renderHeadsetPixelIconSvg(skin)}<span>演播间外设 ${ALL_DEVICE_IDS.length} / ${ALL_DEVICE_IDS.length} · 首领 ${ALL_BOSS_IDS.length}</span></span><span>·</span><span class="v5-codex-foot-item">${renderTrophyTowerPixelIconSvg()}<span>最高第 ${highestFloor} 层</span></span></div>
       </div>
 
       <div class="v5-codex-tabs is-pixel is-${skin}">
-        <button type="button" class="v5-s4-tab-btn is-pixel ${codexTab === 'cards' ? 'is-active' : ''}" data-v5-action="codex-tab" data-tab="cards">${renderCardDeckPixelIconSvg(skin)}<span>真实回忆 (${encounteredSet.size}/${allCardsCount})</span></button>
-        <button type="button" class="v5-s4-tab-btn is-pixel ${codexTab === 'devices' ? 'is-active' : ''}" data-v5-action="codex-tab" data-tab="devices">${renderHeadsetPixelIconSvg(skin)}<span>外设 (6/6)</span></button>
-        <button type="button" class="v5-s4-tab-btn is-pixel ${codexTab === 'bosses' ? 'is-active' : ''}" data-v5-action="codex-tab" data-tab="bosses">${renderBossCrownPixelIconSvg()}<span>现实首领</span></button>
+        <button type="button" class="v5-s4-tab-btn is-pixel ${codexTab === 'cards' ? 'is-active' : ''}" data-v5-action="codex-tab" data-tab="cards">${renderCardDeckPixelIconSvg(skin)}<span>回忆 (${encounteredSet.size}/${allCardsCount})</span></button>
+        <button type="button" class="v5-s4-tab-btn is-pixel ${codexTab === 'devices' ? 'is-active' : ''}" data-v5-action="codex-tab" data-tab="devices">${renderHeadsetPixelIconSvg(skin)}<span>外设 (${ALL_DEVICE_IDS.length})</span></button>
+        <button type="button" class="v5-s4-tab-btn is-pixel ${codexTab === 'bosses' ? 'is-active' : ''}" data-v5-action="codex-tab" data-tab="bosses">${renderBossCrownPixelIconSvg()}<span>首领 (${ALL_BOSS_IDS.length})</span></button>
       </div>
 
       ${bodyHtml}
@@ -2487,12 +2707,9 @@ export function renderBossIntelModal(
   devices: readonly DeviceId[] = []
 ): string {
   const boss = BOSSES[bossId];
+  const bMeta = BOSS_STAGE_META[bossId];
   const cfg = getFloorBossConfig(floor, bossId);
-  const slot0Card = formation && formation[0] ? BATTLE_CARD_BY_ID[formation[0]] : null;
-  const counterOk =
-    bossId === 'boss_1'
-      ? Boolean(slot0Card && (slot0Card.isIcebreak || slot0Card.mechanics.onMain?.quietBonusDmg))
-      : Boolean(formation?.some((cid) => Boolean(BATTLE_CARD_BY_ID[cid]?.mechanics.stateEffect?.shieldGain)));
+  const counterOk = isBossCounterReady(bossId, formation, devices);
 
   return `
     <div class="battle-sheet-backdrop" data-v5-action="close-modal-backdrop">
@@ -2511,6 +2728,7 @@ export function renderBossIntelModal(
 
         <div class="v5-boss-modal-name">${escapeHtml(boss.name)}</div>
         <div class="v5-boss-stat-pills">
+          <span class="v5-boss-stat-chip is-pixel is-slate">${escapeHtml(bMeta.tierBadge)}</span>
           <span class="v5-boss-stat-chip is-pixel is-blue">血量 ${cfg.maxHp}</span>
           <span class="v5-boss-stat-chip is-pixel is-purple">限制 2 轮</span>
           <span class="v5-boss-stat-chip is-pixel is-slate">护甲：${cfg.armorThreshold !== null ? `>${cfg.armorThreshold}` : '无'}</span>
@@ -2521,10 +2739,21 @@ export function renderBossIntelModal(
           <div>${escapeHtml(boss.passiveRule.replace(/[❄️💧]/gu, ''))}</div>
         </div>
 
+        ${
+          !formation || formation.length === 0
+            ? `
+        <div class="v5-boss-counter-box is-pixel is-ok">
+          <strong>✦ 针对策略与破局建议</strong>
+          <div>${escapeHtml(boss.prepHint.replace(/[❄️💧]/gu, ''))}</div>
+        </div>
+        `
+            : `
         <div class="v5-boss-counter-box is-pixel ${counterOk ? 'is-ok' : 'is-warn'}">
           <strong>${counterOk ? '✓ 当前排阵已具备克制手段' : '⚠ 当前排阵尚缺针对组件'}</strong>
           <div>${escapeHtml(boss.prepHint.replace(/[❄️💧]/gu, ''))}</div>
         </div>
+        `
+        }
 
         ${
           devices.length > 0

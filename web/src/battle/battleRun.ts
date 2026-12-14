@@ -1,10 +1,15 @@
 import {
   ALL_BATTLE_CARD_IDS,
+  ALL_BOSS_IDS,
   ALL_DEVICE_IDS,
   ALL_STARTER_PACK_IDS,
   ARCHETYPES,
   BASE_4_CARDS,
   BATTLE_CARD_BY_ID,
+  DEEP_BOSS_IDS,
+  DEVICES,
+  MID_BOSS_IDS,
+  SHALLOW_BOSS_IDS,
   STARTER_PACKS,
   getFloorBossConfig,
 } from './battleData.ts';
@@ -52,6 +57,7 @@ export interface PostFloorSupplyChoice {
 
 export interface ImmutableSupplySnapshot {
   readonly floor: number;
+  readonly clearedBossId?: BossId;
   readonly formation: Formation;
   readonly upgrades: Readonly<Record<string, number>>;
   readonly devices: readonly DeviceId[];
@@ -216,37 +222,57 @@ export function rollSmartDraft186(
 }
 
 /**
- * Picks 3 unowned devices out of 6 (or remaining if >=4 owned).
+ * Picks 3 unowned devices out of 24 with archetype + hybrid smart weighting (consumes 1 PRNG call per slot).
  */
 export function rollDeviceOffers(
   ownedDevices: readonly DeviceId[],
-  prng: TowerPrng
+  prng: TowerPrng,
+  dominantArch?: Archetype
 ): DeviceId[] {
   const owned = new Set(ownedDevices);
   const rem = ALL_DEVICE_IDS.filter((d) => !owned.has(d));
   const out: DeviceId[] = [];
+  const pickOne = (filterFn: (d: DeviceId) => boolean) => {
+    const candidates = rem.filter(filterFn);
+    const pool = candidates.length > 0 ? candidates : rem;
+    if (pool.length === 0) return;
+    const chosen = prng.pick(pool);
+    out.push(chosen);
+    const rmIdx = rem.indexOf(chosen);
+    if (rmIdx >= 0) rem.splice(rmIdx, 1);
+  };
+  if (dominantArch) {
+    pickOne((d) => DEVICES[d].archetype === dominantArch);
+    pickOne((d) => DEVICES[d].archetype === 'hybrid');
+  }
   while (out.length < 3 && rem.length > 0) {
-    const idx = Math.floor(prng.next() * rem.length);
-    out.push(rem.splice(idx, 1)[0]);
+    pickOne(() => true);
   }
   return out;
 }
 
-const BOSS_POOL: readonly BossId[] = ['boss_1', 'boss_2', 'boss_3'] as const;
-
 /**
- * Floors 1..3 fixed (`boss_1` -> `boss_2` -> `boss_3`); Floor 4+ non-repeating random boss.
+ * Tiered reality boss progression:
+ * - F1–F2: Shallow daily bosses (non-repeating)
+ * - F3: Deep pinnacle guardian boss (non-repeating)
+ * - F4–F6: Mid-tier high-pressure bosses (non-repeating)
+ * - F7+: Full 12-boss non-repeating pool
  */
 export function rollNextBoss(
   nextFloor: number,
   prevBossId: BossId,
   prng: TowerPrng
 ): FloorBossConfig {
-  if (nextFloor === 1) return getFloorBossConfig(1, 'boss_1');
-  if (nextFloor === 2) return getFloorBossConfig(2, 'boss_2');
-  if (nextFloor === 3) return getFloorBossConfig(3, 'boss_3');
-  const candidates = BOSS_POOL.filter((b) => b !== prevBossId);
-  const chosen = prng.pick(candidates);
+  const tierPool =
+    nextFloor <= 2
+      ? SHALLOW_BOSS_IDS
+      : nextFloor === 3
+        ? DEEP_BOSS_IDS
+        : nextFloor <= 6
+          ? MID_BOSS_IDS
+          : ALL_BOSS_IDS;
+  const nonRepeat = tierPool.filter((b) => b !== prevBossId);
+  const chosen = prng.pick(nonRepeat.length > 0 ? nonRepeat : tierPool);
   return getFloorBossConfig(nextFloor, chosen);
 }
 
@@ -260,17 +286,18 @@ export function createPostVictorySnapshot(
 ): ImmutableSupplySnapshot {
   const nextFloor = runState.floor + 1;
   const lockedNextBoss = rollNextBoss(nextFloor, runState.currentBoss.bossId, prng);
-  const { offers: lockedCardOffers } = rollSmartDraft186(
+  const { dominantArch, offers: lockedCardOffers } = rollSmartDraft186(
     runState.formation,
     runState.floor,
     prng
   );
-  const lockedDeviceOffers = rollDeviceOffers(runState.devices, prng);
+  const lockedDeviceOffers = rollDeviceOffers(runState.devices, prng, dominantArch);
   const postRollRngState = prng.getState();
 
   return deepFreeze(
     cloneValue({
       floor: runState.floor,
+      clearedBossId: runState.currentBoss.bossId,
       formation: [...runState.formation] as Formation,
       upgrades: { ...runState.upgrades },
       devices: [...runState.devices],
@@ -368,6 +395,7 @@ export function createNewRun(rawSeed?: number): BattleRunState {
   const seed = normalizeSeed(rawSeed);
   const prng = createPrng(seed);
   const packOffers = rollStarterPackOffers(prng);
+  const firstBoss = rollNextBoss(1, 'boss_3', prng);
 
   return {
     seed,
@@ -376,7 +404,7 @@ export function createNewRun(rawSeed?: number): BattleRunState {
     floor: 1,
     chosenPackId: null,
     packOffers,
-    currentBoss: getFloorBossConfig(1, 'boss_1'),
+    currentBoss: firstBoss,
     formation: [
       BASE_4_CARDS[0],
       BASE_4_CARDS[1],
@@ -421,7 +449,7 @@ export function chooseStarterPack(
     chosenPackId: packId,
     phase: 'prep',
     floor: 1,
-    currentBoss: getFloorBossConfig(1, 'boss_1'),
+    currentBoss: cloneValue(state.currentBoss),
     formation,
     upgrades: {},
     devices: [],
@@ -617,7 +645,12 @@ export function rollbackToPreviousDraft(state: BattleRunState): BattleRunState {
     formation: [...snap.formation] as Formation,
     upgrades: { ...snap.upgrades },
     devices: [...snap.devices],
-    currentBoss: getFloorBossConfig(snap.floor, snap.floor === 1 ? 'boss_1' : snap.floor === 2 ? 'boss_2' : snap.floor === 3 ? 'boss_3' : state.recentClears.find((c) => c.floor === snap.floor)?.bossId || 'boss_1'),
+    currentBoss: getFloorBossConfig(
+      snap.floor,
+      snap.clearedBossId ??
+        state.recentClears.find((c) => c.floor === snap.floor)?.bossId ??
+        (snap.floor === 1 ? 'boss_1' : snap.floor === 2 ? 'boss_2' : 'boss_3')
+    ),
     rollbackSnapshot: snap,
     draftOffers: {
       dominantArch,

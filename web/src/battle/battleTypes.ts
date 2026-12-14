@@ -12,9 +12,47 @@ export type BattleCardId = string;
 
 export type StarterPackId = 'pack_barrage' | 'pack_echo' | 'pack_amp' | 'pack_guard';
 
-export type DeviceId = 'dev_01' | 'dev_02' | 'dev_03' | 'dev_04' | 'dev_05' | 'dev_06';
+export type DeviceId =
+  | 'dev_01'
+  | 'dev_02'
+  | 'dev_03'
+  | 'dev_04'
+  | 'dev_05'
+  | 'dev_06'
+  | 'dev_07'
+  | 'dev_08'
+  | 'dev_09'
+  | 'dev_10'
+  | 'dev_11'
+  | 'dev_12'
+  | 'dev_13'
+  | 'dev_14'
+  | 'dev_15'
+  | 'dev_16'
+  | 'dev_17'
+  | 'dev_18'
+  | 'dev_19'
+  | 'dev_20'
+  | 'dev_21'
+  | 'dev_22'
+  | 'dev_23'
+  | 'dev_24';
 
-export type BossId = 'boss_1' | 'boss_2' | 'boss_3';
+export type BossId =
+  | 'boss_1'
+  | 'boss_2'
+  | 'boss_3'
+  | 'boss_4'
+  | 'boss_5'
+  | 'boss_6'
+  | 'boss_7'
+  | 'boss_8'
+  | 'boss_9'
+  | 'boss_10'
+  | 'boss_11'
+  | 'boss_12';
+
+export type BossTier = 'shallow' | 'mid' | 'deep';
 
 export type RoomMood = 'quiet' | 'warm' | 'hyped';
 
@@ -151,6 +189,7 @@ export interface DeviceDef {
 
 export interface BossDef {
   id: BossId;
+  tier: BossTier;
   night: 1 | 2 | 3;
   name: string;
   maxHp: number;
@@ -159,7 +198,7 @@ export interface BossDef {
   passiveTitle: string;
   passiveRule: string;
   prepHint: string;
-  disruptionSlot: 3 | 4 | null;
+  disruptionSlot: 2 | 3 | 4 | 5 | null;
   disruptionName: string | null;
 }
 
@@ -342,14 +381,14 @@ export type BattleEvent =
   | {
       type: 'boss_warning';
       round: 1 | 2;
-      slot: 2 | 3 | 4;
+      slot: 2 | 3 | 4 | 5;
       bossId: BossId;
       text: string;
     }
   | {
       type: 'boss_shield_block';
       round: 1 | 2;
-      slot: 2 | 3 | 4;
+      slot: 2 | 3 | 4 | 5;
       bossId: BossId;
       reflectDmg: number;
       comboAfter: number;
@@ -359,7 +398,7 @@ export type BattleEvent =
   | {
       type: 'boss_disruption_hit';
       round: 1 | 2;
-      slot: 2 | 3 | 4;
+      slot: 2 | 3 | 4 | 5;
       bossId: BossId;
       moodAfter: RoomMood;
       comboAfter: number;

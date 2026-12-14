@@ -478,12 +478,18 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     if (modal.kind === 'settings') return renderSettingsDrawer(profile);
     if (modal.kind === 'howto') return renderHowtoModal(profile.settings.skin);
     if (modal.kind === 'boss_intel') {
-      return renderBossIntelModal(modal.bossId, modal.floor, game.formation, profile.settings.skin, game.devices);
+      return renderBossIntelModal(
+        modal.bossId,
+        modal.floor,
+        atCodex ? [] : game.formation,
+        profile.settings.skin,
+        atCodex ? [] : game.devices
+      );
     }
     if (modal.kind === 'device_detail') {
       return renderDeviceDetailModal({
         deviceId: modal.deviceId,
-        equippedDevices: game.devices,
+        equippedDevices: atCodex ? [] : game.devices,
         skin: profile.settings.skin,
       });
     }

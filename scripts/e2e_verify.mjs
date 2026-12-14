@@ -891,7 +891,7 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     return out;
   };
   const svgFiles = walkSvgs(svgAssetDir);
-  assert.ok(svgFiles.length >= 254, `V-GATE-2: expected >=254 SVGs, got ${svgFiles.length}`);
+  assert.ok(svgFiles.length >= 281, `V-GATE-2: expected >=281 SVGs, got ${svgFiles.length}`);
   const art186Svgs = svgFiles.filter((f) => path.basename(f).startsWith('art_story_') && f.endsWith('.svg'));
   assert.equal(art186Svgs.length, 186, `V-GATE-2: expected 186 card SVGs, got ${art186Svgs.length}`);
   for (const sf of svgFiles) {
@@ -2132,6 +2132,8 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     await captureState(page, vp, '17_s5_codex');
     if (vp.width === 390) {
       await page.click('[data-v5-action="codex-tab"][data-tab="devices"]');
+      const devCount = await page.locator('.v5-codex-list .v5-codex-list-card').count();
+      assert.equal(devCount, 24, `${labelBase}: Codex devices tab must render all 24 devices, got ${devCount}`);
       const devEmojis = await page.evaluate(
         (emojis) => emojis.filter((e) => (document.querySelector('[data-v5-screen="s5_codex"]')?.textContent || '').includes(e)),
         s5BannedEmojis
@@ -2151,11 +2153,18 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
       await captureState(page, vp, '17b_s5_codex_devices');
 
       await page.click('[data-v5-action="codex-tab"][data-tab="bosses"]');
+      const bossCount = await page.locator('.v5-codex-list .v5-codex-list-card').count();
+      assert.equal(bossCount, 12, `${labelBase}: Codex bosses tab must render all 12 bosses, got ${bossCount}`);
       const bossEmojis = await page.evaluate(
         (emojis) => emojis.filter((e) => (document.querySelector('[data-v5-screen="s5_codex"]')?.textContent || '').includes(e)),
         s5BannedEmojis
       );
       assert.equal(bossEmojis.length, 0, `${labelBase}: Codex bosses tab contains unpixelized emojis: ${JSON.stringify(bossEmojis)}`);
+      await page.click('[data-focus-key="codex-boss-boss_4"]');
+      await page.waitForSelector('[data-v5-boss-sheet="true"]');
+      await page.keyboard.press('Escape');
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-focus-key') || ''), 'codex-boss-boss_4');
+      await page.evaluate(() => document.activeElement?.blur?.());
       await assertV5Clean(page, vp, `${labelBase}:17c_s5_codex_bosses`);
       await captureState(page, vp, '17c_s5_codex_bosses');
 
@@ -2201,6 +2210,41 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
       await assertV5Clean(page, vp, `${labelBase}:18b_s5_settings_flowers`);
       await captureState(page, vp, '18b_s5_settings_flowers');
       await page.click('[data-v5-action="set-skin"][data-v5-skin-val="library"]');
+
+      // Verify new INIT-009 Boss (boss_4) & new Devices (dev_07, dev_19) in live S3 combat UI on 390x844
+      await seedProfileAndReload(page, {
+        settings: { skin: 'library', highRefresh: true, reducedMotion: false, flashbackMode: 'highlight', bgmVolume: 70, sfxVolume: 85, muted: false },
+        highestFloor: 3,
+        encounteredCardIds: ['story_08', 'story_09', 'story_10', 'story_11', 'story_07', 'story_04'],
+        recentClears: [{ floor: 1, bossId: 'boss_1', totalDmg: 540 }],
+        savedRun: makeSeededRun({
+          seed: 202699,
+          floor: 4,
+          bossId: 'boss_4',
+          maxHp: 1070,
+          armorThreshold: 696,
+          formation: ['story_08', 'story_09', 'story_10', 'story_11', 'story_07', 'story_04'],
+          devices: ['dev_07', 'dev_19'],
+        }),
+      });
+      await page.click('[data-v5-action="resume-run"]');
+      await page.waitForSelector('[data-v5-screen="s2_lobby"]');
+      await page.click('[data-v5-action="start-battle"]');
+      await page.waitForSelector('[data-v5-boss-arena="boss_4"]');
+      assert.ok(
+        (await page.locator('.v5-s3-arena-svg.is-pixel.is-boss_4').count()) === 1,
+        `${labelBase}: expected pixel boss_4 arena SVG`
+      );
+      await page.click('[data-v5-action="toggle-pause"]');
+      await assertV5Clean(page, vp, `${labelBase}:09b_s3_new_boss_devices`);
+      await captureState(page, vp, '09b_s3_new_boss_devices');
+      await seedProfileAndReload(page, {
+        settings: { skin: 'library', highRefresh: true, reducedMotion: false, flashbackMode: 'highlight', bgmVolume: 70, sfxVolume: 85, muted: false },
+        highestFloor: 3,
+        encounteredCardIds: ['story_08', 'story_09', 'story_10', 'story_11', 'story_07', 'story_04'],
+        recentClears: [{ floor: 1, bossId: 'boss_1', totalDmg: 540 }],
+        savedRun: null,
+      });
     }
 
     // V-GATE-5A: 3-scenario CDP + rAF 120fps Proxy Gate on 390x844
@@ -2208,8 +2252,6 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
       const cdp = await ctx.newCDPSession(page);
       await cdp.send('Performance.enable');
 
-      await page.keyboard.press('Escape');
-      await page.click('[data-v5-action="go-home"]');
       await page.waitForSelector('[data-v5-screen="s0"]');
       await page.click('[data-v5-action="start-stream"]');
       await page.waitForSelector('[data-v5-screen="s1"]');
