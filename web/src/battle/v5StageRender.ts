@@ -2306,6 +2306,7 @@ export function renderS5CodexScreen(params: {
               <button
                 type="button"
                 class="v5-codex-list-card is-pixel is-btn"
+                data-route="${escapeHtml(pTag.route || 'hybrid')}"
                 data-v5-action="open-device-detail"
                 data-device-id="${escapeHtml(did)}"
                 data-focus-key="codex-dev-${escapeHtml(did)}"
@@ -2333,6 +2334,7 @@ export function renderS5CodexScreen(params: {
               <button
                 type="button"
                 class="v5-codex-list-card is-pixel is-btn"
+                data-boss-tier="${escapeHtml(b.tier)}"
                 data-v5-action="open-boss-intel"
                 data-boss-id="${escapeHtml(bid)}"
                 data-floor="${bFloor}"
@@ -2340,7 +2342,7 @@ export function renderS5CodexScreen(params: {
               >
                 <span class="v5-codex-boss-frame is-pixel"><img class="v5-pixel-svg v5-codex-boss-svg" src="${escapeHtml(getBossSpriteUrl(bid))}" alt="${escapeHtml(b.name)}" decoding="async" draggable="false" /></span>
                 <span class="v5-codex-list-copy">
-                  <strong class="v5-codex-dev-title"><span>《${escapeHtml(b.name)}》</span><span class="v5-rule-pill is-pixel is-blue">${escapeHtml(bMeta.tierBadge)} · ${bCfg.maxHp} HP ⓘ</span></strong>
+                  <strong class="v5-codex-dev-title"><span>《${escapeHtml(b.name)}》</span><span class="v5-rule-pill is-pixel is-tier-pill" data-boss-tier="${escapeHtml(b.tier)}">${escapeHtml(bMeta.tierBadge)} · ${bCfg.maxHp} HP ⓘ</span></strong>
                   <span>${escapeHtml(b.passiveRule.replace(/[❄️💧]/gu, ''))}</span>
                 </span>
               </button>
@@ -2634,7 +2636,7 @@ export function renderDeviceDetailModal(params: {
 
   return `
     <div class="battle-sheet-backdrop" data-v5-action="close-modal-backdrop">
-      <div class="battle-sheet v5-device-sheet is-pixel is-${skin}" role="dialog" aria-modal="true" data-v5-device-sheet="true">
+      <div class="battle-sheet v5-device-sheet is-pixel is-${skin}" data-route="${escapeHtml(tag.route || 'hybrid')}" role="dialog" aria-modal="true" data-v5-device-sheet="true">
         <div class="battle-sheet-header">
           <div class="v5-device-modal-head">
             <div class="v5-device-modal-icon is-pixel">${renderDeviceSprite(params.deviceId, 'v5-device-modal-svg')}</div>
@@ -2713,7 +2715,7 @@ export function renderBossIntelModal(
 
   return `
     <div class="battle-sheet-backdrop" data-v5-action="close-modal-backdrop">
-      <div class="battle-sheet v5-boss-intel-modal is-pixel is-${skin}" role="dialog" aria-modal="true" data-v5-boss-sheet="true">
+      <div class="battle-sheet v5-boss-intel-modal is-pixel is-${skin}" data-boss-tier="${escapeHtml(boss.tier)}" role="dialog" aria-modal="true" data-v5-boss-sheet="true">
         <div class="battle-sheet-header">
           <div class="v5-boss-modal-head-left">
             <div class="battle-sheet-title">✴ 本场首领情报档案</div>
@@ -2728,7 +2730,7 @@ export function renderBossIntelModal(
 
         <div class="v5-boss-modal-name">${escapeHtml(boss.name)}</div>
         <div class="v5-boss-stat-pills">
-          <span class="v5-boss-stat-chip is-pixel is-slate">${escapeHtml(bMeta.tierBadge)}</span>
+          <span class="v5-boss-stat-chip is-pixel is-tier-pill" data-boss-tier="${escapeHtml(boss.tier)}">${escapeHtml(bMeta.tierBadge)}</span>
           <span class="v5-boss-stat-chip is-pixel is-blue">血量 ${cfg.maxHp}</span>
           <span class="v5-boss-stat-chip is-pixel is-purple">限制 2 轮</span>
           <span class="v5-boss-stat-chip is-pixel is-slate">护甲：${cfg.armorThreshold !== null ? `>${cfg.armorThreshold}` : '无'}</span>

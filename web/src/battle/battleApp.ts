@@ -10,7 +10,7 @@ import {
   STARTER_PACKS,
 } from './battleData.ts';
 import { getDefeatCausalDiagnosis } from './battleEngine.ts';
-import { BattleAudioSynth } from './battleAudio.ts';
+import { BattleAudioSynth, type BgmSceneId } from './battleAudio.ts';
 import {
   applyDraftReward,
   chooseStarterPack,
@@ -209,6 +209,28 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   let s3ActiveCardId: BattleCardId | null = null;
   let s3Refs: S3DomRefs | null = null;
   let s3PausedByModal = false;
+
+  const resolveTargetBgmScene = (): BgmSceneId => {
+    if (atCodex) return 'codex_archive';
+    if (atHome) return profile.settings.skin === 'flowers' ? 's0_flowers' : 's0_library';
+    if (game.phase === 'start_draft' || game.phase === 'prep') return 'prep_groove';
+    if (game.phase === 'battle') {
+      const tier = BOSSES[game.currentBoss.bossId]?.tier ?? 'shallow';
+      return tier === 'deep' ? 'battle_deep' : tier === 'mid' ? 'battle_mid' : 'battle_shallow';
+    }
+    if (game.phase === 'post_floor_supply') return 'supply_2200';
+    if (game.phase === 'floor_victory') return 'victory_afterglow';
+    return 'defeat_reflect';
+  };
+
+  const syncBgmScene = (shellEl?: HTMLElement | null) => {
+    const scene = resolveTargetBgmScene();
+    audio.setBgmScene(scene);
+    const sh = shellEl || appRoot.querySelector<HTMLElement>('.battle-shell');
+    if (sh) {
+      sh.dataset.v5BgmScene = scene;
+    }
+  };
 
   const clearS0EasterTimers = () => {
     if (idleEasterTimerId !== null) {
@@ -525,6 +547,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
     shell.dataset.v5Skin = s.skin;
     shell.dataset.v5ReducedMotion = s.reducedMotion ? 'true' : 'false';
     shell.dataset.v5AssetCount = String(ASSET_REGISTRY_COUNTS.cardArts186);
+    syncBgmScene(shell);
     return shell;
   }
 
@@ -861,9 +884,10 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         break;
       }
       case 'slot_start': {
-        audio.playSlotActivate();
         const activeIdx = ev.slot - 1;
         const slotCard = BATTLE_CARD_BY_ID[ev.cardId];
+        if (slotCard) audio.playCardCast(slotCard, activeIdx);
+        else audio.playSlotActivate();
         s3ActiveCardId = ev.cardId;
         s3Refs?.slots.forEach((el, idx) => {
           el.classList.toggle('is-active', idx === activeIdx);
@@ -904,6 +928,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         break;
       }
       case 'boss1_suppress': {
+        audio.playBossSuppress();
         setS3BossPose('telegraphed');
         if (s3Refs?.warnLine) {
           s3Refs.warnLine.textContent = '✦ 早八冷气压压制：首槽基础 ×0.7';
@@ -916,7 +941,11 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
       case 'main_attack': {
         const card = BATTLE_CARD_BY_ID[ev.cardId];
-        audio.playHit(ev.highlight);
+        if (card) {
+          audio.playCardAttack(card, { dmg: ev.dmg, highlight: ev.highlight, suppressed: Boolean(ev.suppressed) });
+        } else {
+          audio.playHit(ev.highlight);
+        }
         setS3ZxPose('battle_cast');
         setS3BossPose(ev.bossHpAfter <= 0 ? 'defeated' : 'hit');
         updateS3Hp(ev.bossHpAfter);
@@ -964,7 +993,12 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
       case 'barrage_hit': {
         const bCard = BATTLE_CARD_BY_ID[ev.cardId];
-        audio.playBarrageVolley();
+        audio.playBarrageVolley({
+          hitsCount: ev.hitsCount,
+          barrageTotal: ev.barrageHitsTotal,
+          fromDevice02: Boolean(ev.fromDevice02),
+          cardId: ev.cardId,
+        });
         setS3ZxPose('battle_cast');
         setS3BossPose(ev.bossHpAfter <= 0 ? 'defeated' : 'hit');
         updateS3Hp(ev.bossHpAfter);
@@ -996,7 +1030,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
       case 'guard_pierce': {
         const gCard = s3ActiveCardId ? BATTLE_CARD_BY_ID[s3ActiveCardId] : undefined;
-        audio.playHit(false);
+        audio.playGuardPierce(ev.dmg);
         setS3ZxPose('battle_guard');
         setS3BossPose(ev.bossHpAfter <= 0 ? 'defeated' : 'hit');
         updateS3Hp(ev.bossHpAfter);
@@ -1007,7 +1041,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
       case 'guard_burst': {
         const gCard = s3ActiveCardId ? BATTLE_CARD_BY_ID[s3ActiveCardId] : undefined;
-        audio.playFinisherDouble();
+        audio.playGuardBurst(ev.consumedStacks);
         setS3ZxPose('battle_cast');
         setS3BossPose(ev.bossHpAfter <= 0 ? 'defeated' : 'hit');
         updateS3Hp(ev.bossHpAfter);
@@ -1050,7 +1084,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         break;
       }
       case 'boss_warning': {
-        audio.playBossWarning();
+        audio.playBossWarning(ev.bossId);
         setS3BossPose('telegraphed');
         if (s3Refs?.warnLine) {
           s3Refs.warnLine.textContent = ev.text;
@@ -1079,7 +1113,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         break;
       }
       case 'boss_disruption_hit': {
-        audio.playBossDisruptionHit();
+        audio.playBossDisruptionHit(ev.bossId);
         if (s3Refs?.moodEl) s3Refs.moodEl.textContent = MOOD_LABEL[ev.moodAfter];
         if (s3Refs?.comboEl) s3Refs.comboEl.textContent = `×${ev.comboAfter.toFixed(2)}`;
         if (s3Refs?.warnLine) {
@@ -1204,7 +1238,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
   }
 
   function stepWorkshopFocus(delta: -1 | 1): void {
-    audio.playTap();
+    audio.playCarouselStep();
     workshopFocusIdx = (workshopFocusIdx + (delta > 0 ? 1 : 5)) % 6;
     render();
     if (!profile.settings.reducedMotion) {
@@ -1548,7 +1582,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       if (action === 'close-modal-backdrop' && target !== actionEl) return;
 
       if (action === 'close-modal' || action === 'close-modal-backdrop') {
-        audio.playTap();
+        audio.playModalClose();
         const prev = returnFocusSelector;
         modal = null;
         returnFocusSelector = null;
@@ -1562,7 +1596,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'open-settings') {
-        audio.playTap();
+        audio.playModalOpen();
         const fk = actionEl.dataset.focusKey;
         returnFocusSelector = fk ? `[data-focus-key="${fk}"]` : null;
         if (inS3Battle && !s3Paused && playbackTimerId !== null) {
@@ -1576,7 +1610,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'open-howto') {
-        audio.playTap();
+        audio.playModalOpen();
         const fk = actionEl.dataset.focusKey;
         returnFocusSelector = fk ? `[data-focus-key="${fk}"]` : null;
         modal = { kind: 'howto' };
@@ -1585,7 +1619,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'open-boss-intel') {
-        audio.playTap();
+        audio.playModalOpen();
         const fk = actionEl.dataset.focusKey;
         returnFocusSelector = fk ? `[data-focus-key="${fk}"]` : null;
         const bossId = (actionEl.dataset.bossId || 'boss_1') as BossId;
@@ -1601,7 +1635,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'open-detail') {
-        audio.playTap();
+        audio.playModalOpen();
         const cid = actionEl.dataset.cardId;
         if (!cid || !BATTLE_CARD_BY_ID[cid]) return;
         const fk = actionEl.dataset.focusKey;
@@ -1616,7 +1650,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'open-device-detail') {
-        audio.playTap();
+        audio.playModalOpen();
         const did = (actionEl.dataset.deviceId || '') as DeviceId;
         if (!did || !DEVICES[did]) return;
         const fk = actionEl.dataset.focusKey;
@@ -1694,7 +1728,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'set-skin') {
-        audio.playTap();
+        audio.playTabSwitch();
         const nextSkin = actionEl.dataset.v5SkinVal === 'flowers' ? 'flowers' : 'library';
         profile = { ...profile, settings: { ...profile.settings, skin: nextSkin } };
         saveV5Profile(profile);
@@ -1781,7 +1815,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'codex-tab') {
-        audio.playTap();
+        audio.playTabSwitch();
         const t = actionEl.dataset.tab;
         codexTab = t === 'devices' ? 'devices' : t === 'bosses' ? 'bosses' : 'cards';
         codexPage = 0;
@@ -1791,7 +1825,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'codex-filter') {
-        audio.playTap();
+        audio.playTabSwitch();
         const f = actionEl.dataset.filter || 'all';
         if (f === 'all' || f === 'barrage' || f === 'echo' || f === 'amp' || f === 'guard' || f === 'high') {
           codexFilter = f;
@@ -1803,7 +1837,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'codex-prev') {
-        audio.playTap();
+        audio.playCarouselStep();
         codexPage = Math.max(0, codexPage - 1);
         render();
         motionDirector?.animateSubtreeCards(appRoot, '.v5-codex-card', 'slide-right');
@@ -1811,7 +1845,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'codex-next') {
-        audio.playTap();
+        audio.playCarouselStep();
         const maxPage = Math.max(0, Math.ceil(getFilteredCodexCards().length / 9) - 1);
         codexPage = Math.min(maxPage, codexPage + 1);
         render();
@@ -1871,7 +1905,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       if (action === 'pick-starter') {
         const pid = (actionEl.dataset.battleStarter || '') as StarterPackId;
         if (!STARTER_PACKS[pid]) return;
-        audio.playTap();
+        audio.playCassetteSelect();
         const nextSel = selectedStarterPackId === pid ? null : pid;
         selectedStarterPackId = nextSel;
         render();
@@ -2105,7 +2139,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'draft-mode') {
-        audio.playTap();
+        audio.playTabSwitch();
         draftMode = actionEl.dataset.mode === 'upgrade' ? 'upgrade' : 'swap';
         draftOfferCardId = null;
         draftReplaceSlotIdx = null;
@@ -2128,7 +2162,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'pick-upgrade-slot') {
-        audio.playTap();
+        audio.playUpgradeChime();
         const idx = Number.parseInt(actionEl.dataset.battleSlotIndex || '', 10);
         if (!Number.isInteger(idx) || idx < 0 || idx > 5) return;
         draftUpgradeSlotIdx = draftUpgradeSlotIdx === idx ? null : idx;
@@ -2141,7 +2175,7 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
       }
 
       if (action === 'pick-draft-device') {
-        audio.playTap();
+        audio.playDeviceSelect();
         const did = (actionEl.dataset.battleDeviceOffer || '') as DeviceId;
         if (!DEVICES[did]) return;
         if (draftDeviceChoice?.type === 'equip' && draftDeviceChoice.deviceId === did) {

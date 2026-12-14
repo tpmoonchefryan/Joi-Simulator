@@ -1020,7 +1020,7 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
       const clippedTexts = [];
       const textEls = Array.from(
         document.querySelectorAll(
-          '.battle-shell .v5-s0-logo, .battle-shell .v5-s0-sub, .battle-shell .v5-onair-pill, .battle-shell .v5-s3-round-pill, .battle-shell .v5-s3-boss-name, .battle-shell .v5-s3-slot-name, .battle-shell .v5-s3-stat-pill, .battle-shell .v5-s3-dm-pill, .battle-shell .v5-s3-fb-dm, .battle-shell .v5-s3-fb-quote, .battle-shell .v5-s4-offer-btn, .battle-shell .v5-s4-hand-btn, .battle-shell .v5-codex-card, .battle-shell .v5-s2-tcg-effect, .battle-shell .v5-s1-dc-effect, .battle-shell .v5-codex-card-effect'
+          '.battle-shell .v5-s0-logo, .battle-shell .v5-s0-sub, .battle-shell .v5-onair-pill, .battle-shell .v5-s3-round-pill, .battle-shell .v5-s3-boss-name, .battle-shell .v5-s3-slot-name, .battle-shell .v5-s3-stat-pill, .battle-shell .v5-s3-dm-pill, .battle-shell .v5-s3-fb-dm, .battle-shell .v5-s3-fb-quote, .battle-shell .v5-s4-offer-btn, .battle-shell .v5-s4-hand-btn, .battle-shell .v5-codex-card, .battle-shell .v5-codex-list-card, .battle-shell .v5-s1-dock-card, .battle-shell .v5-s1-dc-effect-box, .battle-shell .v5-s2-tcg-card, .battle-shell .v5-s2-tcg-effect, .battle-shell .v5-s1-dc-effect, .battle-shell .v5-codex-card-effect, .battle-shell .v5-luxury-hero-card, .battle-shell .v5-s4-dev-card'
         )
       );
       for (const el of textEls) {
@@ -1037,6 +1037,22 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
             reason: `scroll(${el.scrollWidth}x${el.scrollHeight})>client(${el.clientWidth}x${el.clientHeight})`,
             text: (el.textContent || '').trim().slice(0, 28),
           });
+        }
+        if (el.classList.contains('v5-codex-list-card') || el.classList.contains('v5-s1-dc-effect-box')) {
+          const bBot = parseFloat(st.borderBottomWidth) || 0;
+          const innerBot = r.bottom - bBot;
+          for (const ch of el.children) {
+            const ccs = window.getComputedStyle(ch);
+            if (ccs.position === 'absolute' || ccs.display === 'none') continue;
+            const cr = ch.getBoundingClientRect();
+            if (cr.height > 0 && cr.bottom > innerBot + 1.5) {
+              clippedTexts.push({
+                cls: el.className,
+                reason: `childOverflow(${cr.bottom.toFixed(1)}>${innerBot.toFixed(1)})`,
+                text: (ch.textContent || '').trim().slice(0, 28),
+              });
+            }
+          }
         }
       }
 
@@ -2337,6 +2353,135 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
   for (const requiredSlot of ['avatarSlot', 'bossBannerSlot', 'deviceIconSlot']) {
     assert.ok(seenAssetSlots.has(requiredSlot), `v5 missing data-asset-slot: ${requiredSlot}`);
   }
+
+  // INIT-010: Multi-viewport (729x1024 + 1280x760) token/zero-clipping & 10-scene BGM transition verification
+  const extraCtx729 = await browser.newContext({ viewport: { width: 729, height: 1024 } });
+  const page729 = await extraCtx729.newPage();
+  attachNetworkAndErrorWatchers(page729, watcherState);
+  await page729.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+  await page729.waitForSelector('[data-v5-screen="s0"]');
+  assert.equal(await page729.getAttribute('.battle-shell', 'data-v5-bgm-scene'), 's0_library', 'S0 Library BGM mismatch');
+  await page729.click('[data-v5-action="set-skin"][data-v5-skin-val="flowers"]');
+  assert.equal(await page729.getAttribute('.battle-shell', 'data-v5-bgm-scene'), 's0_flowers', 'S0 Flowers BGM mismatch');
+
+  // 729x1024 Codex Devices (Flowers) + Devices (Library) + Bosses (Library)
+  await page729.click('[data-v5-action="open-codex"]');
+  await page729.waitForSelector('[data-v5-screen="s5_codex"]');
+  assert.equal(await page729.getAttribute('.battle-shell', 'data-v5-bgm-scene'), 'codex_archive', 'Codex BGM mismatch');
+  await page729.click('[data-v5-action="codex-tab"][data-tab="devices"]');
+  await assertV5Clean(page729, { width: 729, height: 1024, shortTag: '729x1024' }, '729x1024:s5_codex_devices_flowers');
+  if (captureDir) {
+    await page729.screenshot({ path: path.join(captureDir, '17b_s5_codex_devices_flowers_729x1024.png'), fullPage: false });
+    capturedStates.push('17b_s5_codex_devices_flowers_729x1024.png');
+  }
+  await page729.click('[data-v5-action="open-settings"]');
+  await page729.click('[data-v5-action="set-skin"][data-v5-skin-val="library"]');
+  await page729.keyboard.press('Escape');
+  await assertV5Clean(page729, { width: 729, height: 1024, shortTag: '729x1024' }, '729x1024:s5_codex_devices_lib');
+  if (captureDir) {
+    await page729.screenshot({ path: path.join(captureDir, '17b_s5_codex_devices_729x1024.png'), fullPage: false });
+    capturedStates.push('17b_s5_codex_devices_729x1024.png');
+  }
+  await page729.click('[data-v5-action="codex-tab"][data-tab="bosses"]');
+  await assertV5Clean(page729, { width: 729, height: 1024, shortTag: '729x1024' }, '729x1024:s5_codex_bosses');
+  if (captureDir) {
+    await page729.screenshot({ path: path.join(captureDir, '17c_s5_codex_bosses_729x1024.png'), fullPage: false });
+    capturedStates.push('17c_s5_codex_bosses_729x1024.png');
+  }
+
+  // 729x1024 S1 Selected Starter Pack
+  await page729.click('[data-v5-action="go-home"]');
+  await page729.waitForSelector('[data-v5-screen="s0"]');
+  await page729.click('[data-v5-action="start-stream"]');
+  await page729.waitForSelector('[data-v5-screen="s1"]');
+  assert.equal(await page729.getAttribute('.battle-shell', 'data-v5-bgm-scene'), 'prep_groove', 'S1 BGM mismatch');
+  await page729.locator('[data-battle-starter]').first().click();
+  await assertV5Clean(page729, { width: 729, height: 1024, shortTag: '729x1024' }, '729x1024:03b_s1_selected');
+  if (captureDir) {
+    await page729.screenshot({ path: path.join(captureDir, '03b_s1_selected_729x1024.png'), fullPage: false });
+    capturedStates.push('03b_s1_selected_729x1024.png');
+  }
+
+  // Check BGM scene mapping on battle_shallow, battle_mid, battle_deep, supply_2200, victory_afterglow, defeat_reflect
+  const phaseBgmChecks = [
+    ['battle', 'boss_1', '[data-v5-screen="s3"]', 'battle_shallow'],
+    ['battle', 'boss_6', '[data-v5-screen="s3"]', 'battle_mid'],
+    ['battle', 'boss_12', '[data-v5-screen="s3"]', 'battle_deep'],
+    ['post_floor_supply', 'boss_3', '[data-v5-screen="s4"]', 'supply_2200'],
+    ['floor_victory', 'boss_3', '[data-v5-screen="s5_victory"]', 'victory_afterglow'],
+    ['defeat', 'boss_3', '[data-v5-screen="s5_defeat"]', 'defeat_reflect'],
+  ];
+  for (const [ph, bId, screenSel, expScene] of phaseBgmChecks) {
+    const run = makeSeededRun({ seed: 202688, floor: ph === 'battle' && bId === 'boss_6' ? 4 : 3, bossId: bId, maxHp: 800, armorThreshold: 520, devices: ['dev_01', 'dev_19'] });
+    run.phase = ph === 'battle' ? 'prep' : ph;
+    if (ph === 'post_floor_supply') {
+      run.draftOffers = { cardOffers: ['story_11', 'story_14', 'story_25'], deviceOffers: ['dev_07', 'dev_15', 'dev_24'] };
+    }
+    if (ph === 'floor_victory' || ph === 'defeat') {
+      const won = ph === 'floor_victory';
+      run.lastResult = { win: won, bossId: bId, floor: 3, maxHp: 800, armorThreshold: 520, remainingHp: won ? 0 : 180, totalDmg: won ? 840 : 620, peakCombo: 2.0, events: [], trace: [], finalState: { mood: 'warm', combo: 1.5, shields: 0, carryDmg: 0, carryCombo: 0, barrageTotal: 2, echoTotal: 0 } };
+    }
+    await seedProfileAndReload(page729, {
+      settings: { skin: 'library', highRefresh: true, reducedMotion: false, flashbackMode: 'highlight', bgmVolume: 70, sfxVolume: 85, muted: false },
+      highestFloor: 4,
+      encounteredCardIds: ['story_08', 'story_04', 'story_02', 'story_01', 'story_09', 'story_10'],
+      recentClears: [{ floor: 1, bossId: 'boss_1', totalDmg: 540 }],
+      savedRun: run,
+    });
+    await page729.click('[data-v5-action="resume-run"]');
+    if (ph === 'battle') {
+      await page729.waitForSelector('[data-v5-screen="s2_lobby"]');
+      assert.equal(await page729.getAttribute('.battle-shell', 'data-v5-bgm-scene'), 'prep_groove', `Prep before ${bId} expected prep_groove`);
+      await page729.click('[data-v5-action="start-battle"]');
+    }
+    await page729.waitForSelector(screenSel);
+    assert.equal(await page729.getAttribute('.battle-shell', 'data-v5-bgm-scene'), expScene, `Phase ${ph} (${bId}) expected BGM ${expScene}`);
+  }
+  await extraCtx729.close();
+
+  // Desktop short window (1280x760) regression check on S1/S2/S3/S4/S5 with 2 equipped devices
+  const extraCtx760 = await browser.newContext({ viewport: { width: 1280, height: 760 } });
+  const page760 = await extraCtx760.newPage();
+  attachNetworkAndErrorWatchers(page760, watcherState);
+  await page760.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+  await page760.click('[data-v5-action="start-stream"]');
+  await page760.locator('[data-battle-starter]').first().click();
+  await assertV5Clean(page760, { width: 1280, height: 760, shortTag: '1280x760' }, '1280x760:s1_selected');
+  const s2Run760 = makeSeededRun({ seed: 202677, floor: 4, bossId: 'boss_4', maxHp: 1070, armorThreshold: 696, devices: ['dev_07', 'dev_19'] });
+  await seedProfileAndReload(page760, {
+    settings: { skin: 'library', highRefresh: true, reducedMotion: false, flashbackMode: 'highlight', bgmVolume: 70, sfxVolume: 85, muted: false },
+    highestFloor: 4,
+    encounteredCardIds: ['story_08', 'story_04', 'story_02', 'story_01', 'story_09', 'story_10'],
+    recentClears: [{ floor: 1, bossId: 'boss_1', totalDmg: 540 }],
+    savedRun: s2Run760,
+  });
+  await page760.click('[data-v5-action="resume-run"]');
+  await page760.waitForSelector('[data-v5-screen="s2_lobby"]');
+  await assertV5Clean(page760, { width: 1280, height: 760, shortTag: '1280x760' }, '1280x760:s2_lobby_2dev');
+  await page760.click('[data-v5-action="start-battle"]');
+  await page760.waitForSelector('[data-v5-screen="s3"]');
+  await page760.click('[data-v5-action="toggle-pause"]');
+  await assertV5Clean(page760, { width: 1280, height: 760, shortTag: '1280x760' }, '1280x760:s3_battle_2dev');
+  await extraCtx760.close();
+
+  // Retina 570x800 (@2x window equivalent of 729x1024 capture) S1 Selected regression check
+  const extraCtx570 = await browser.newContext({ viewport: { width: 570, height: 800 } });
+  const page570 = await extraCtx570.newPage();
+  attachNetworkAndErrorWatchers(page570, watcherState);
+  await page570.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+  await page570.click('[data-v5-action="start-stream"]');
+  await page570.waitForSelector('[data-v5-screen="s1"]');
+  await page570.locator('[data-battle-starter]').first().click();
+  await assertV5Clean(page570, { width: 570, height: 800, shortTag: '570x800' }, '570x800:03b_s1_selected');
+  if (captureDir) {
+    await page570.screenshot({ path: path.join(captureDir, '03b_s1_selected_570x800.png'), fullPage: false });
+    capturedStates.push('03b_s1_selected_570x800.png');
+  }
+  await extraCtx570.close();
+
+  vpSummary.tablet729x1024 = 'ok (Codex Devices/Bosses dual-skin, S1 Selected, 10-scene BGM transitions verified)';
+  vpSummary.desktop1280x760 = 'ok (S1/S2/S3 2-device short-desktop zero clipping verified)';
+  vpSummary.retina570x800 = 'ok (S1 Selected @2x window proportions zero clipping verified)';
 
   return {
     vgate2Svgs: svgFiles.length,

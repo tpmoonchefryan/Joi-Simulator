@@ -24,6 +24,8 @@ import {
   getDefeatCausalDiagnosis,
   simulateBattle,
 } from './battleEngine.ts';
+import { BattleAudioSynth } from './battleAudio.ts';
+import { CARD_VFX_CATALOG } from './v5CardVfxCatalog.ts';
 import {
   applyDraftReward,
   applyPostFloorSupply,
@@ -889,5 +891,120 @@ test('INIT-009 expansion: all 12 Boss SVGs + 24 Device SVGs pure & all 24 device
     const txt = fs.readFileSync(p, 'utf8');
     assert.equal(/<image\b/i.test(txt), false, `Device SVG must contain 0 <image>: ${p}`);
   }
+});
+
+test('INIT-010 Audio: 10-scene BGM + 10-weapon x 186-card differentiated SFX + 3-tier boss cues', () => {
+  const synthLog = [];
+  function createMockCtx() {
+    const mkParam = (v = 0) => ({
+      value: v,
+      setValueAtTime(x) { this.value = x; },
+      linearRampToValueAtTime(x) { this.value = x; },
+      exponentialRampToValueAtTime(x) { this.value = x; },
+    });
+    return {
+      currentTime: 0,
+      sampleRate: 44100,
+      state: 'running',
+      destination: { kind: 'dest' },
+      resume: async () => {},
+      close: async () => {},
+      createOscillator() {
+        const node = {
+          type: 'sine',
+          frequency: mkParam(440),
+          onended: null,
+          connect() {},
+          disconnect() {},
+          start() { synthLog.push({ kind: 'osc', type: this.type, freq: this.frequency.value }); },
+          stop() {},
+        };
+        return node;
+      },
+      createGain() {
+        return { gain: mkParam(1), connect() {}, disconnect() {} };
+      },
+      createBiquadFilter() {
+        const f = {
+          type: 'lowpass',
+          frequency: mkParam(1000),
+          Q: mkParam(1),
+          connect() {},
+          disconnect() {},
+        };
+        synthLog.push({ kind: 'filter', f });
+        return f;
+      },
+      createBuffer(ch, len) {
+        return { getChannelData: () => new Float32Array(len) };
+      },
+      createBufferSource() {
+        return {
+          buffer: null,
+          onended: null,
+          connect() {},
+          disconnect() {},
+          start() { synthLog.push({ kind: 'noise' }); },
+          stop() {},
+        };
+      },
+    };
+  }
+
+  const synth = new BattleAudioSynth({ audioContextFactory: () => createMockCtx() });
+  const scenes = [
+    's0_library',
+    's0_flowers',
+    'prep_groove',
+    'battle_shallow',
+    'battle_mid',
+    'battle_deep',
+    'supply_2200',
+    'codex_archive',
+    'victory_afterglow',
+    'defeat_reflect',
+  ];
+  const sceneSigs = new Set();
+  for (const s of scenes) {
+    const info = synth.getSceneTrackInfo(s);
+    sceneSigs.add(info.signature);
+    synth.setBgmScene(s);
+    assert.equal(synth.getCurrentBgmScene(), s);
+  }
+  assert.equal(sceneSigs.size, 10, 'Expected all 10 BGM scenes to have distinct musical signatures');
+
+  const atkSignatures = new Set();
+  const weaponKinds = new Set();
+  const castSignatures = new Set();
+  const beforeNodes = synthLog.length;
+  for (let i = 0; i < BATTLE_CARDS.length; i += 1) {
+    const card = BATTLE_CARDS[i];
+    const spec = CARD_VFX_CATALOG[card.id];
+    weaponKinds.add(spec.weaponSvgKind);
+    synth.playCardCast(card, i % 6);
+    castSignatures.add(synth.getLastSfxSignature());
+    synth.playCardAttack(card, { dmg: 18 + (i % 70), highlight: card.rarity === 'high', suppressed: i === 0 });
+    atkSignatures.add(synth.getLastSfxSignature());
+  }
+  assert.equal(weaponKinds.size, 10, 'Expected 10 distinct weapon kinds in 186 cards');
+  assert.ok(atkSignatures.size >= 60, `Expected >= 60 distinct attack SFX signatures across 186 cards, got ${atkSignatures.size}`);
+  assert.ok(castSignatures.size >= 24, `Expected >= 24 cast SFX signatures across archetypes x slots, got ${castSignatures.size}`);
+  assert.ok(synthLog.length - beforeNodes >= 500, 'Expected Web Audio synthesis graph nodes to be constructed for attacks/casts');
+
+  synth.playBossSuppress();
+  const supSig = synth.getLastSfxSignature();
+  assert.equal(supSig, 'boss:suppress:boss_1');
+
+  const warnSigs = new Set();
+  const hitSigs = new Set();
+  for (const bid of ['boss_1', 'boss_6', 'boss_3']) {
+    synth.playBossWarning(bid);
+    warnSigs.add(synth.getLastSfxSignature());
+    synth.playBossDisruptionHit(bid);
+    hitSigs.add(synth.getLastSfxSignature());
+  }
+  assert.equal(warnSigs.size, 3, 'Expected 3 distinct boss warning tier signatures');
+  assert.equal(hitSigs.size, 3, 'Expected 3 distinct boss disruption tier signatures');
+  synth.dispose();
 });
 
