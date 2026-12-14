@@ -16,7 +16,8 @@
   <a href="#galerie-pixel-art">Galerie Pixel</a> ·
   <a href="#boucle-de-jeu-et-architecture">Mécaniques</a> ·
   <a href="#paysage-sonore-web-audio-en-10-scènes">Audio Synth</a> ·
-  <a href="#développement-local">Développement</a>
+  <a href="#développement-local">Développement</a> ·
+  <a href="#licence-et-droits">Licences</a>
 </p>
 
 <p>
@@ -211,3 +212,23 @@ npm run check:hygiene
 1. **Œuvre de fans non commerciale** : création gratuite et non officielle dédiée à **Joi (VirtuaReal)**, sans publicité ni achats intégrés.
 2. **Sélection assistée par IA** : les 186 citations et 558 danmaku proviennent d'archives publiques vérifiées par pipeline (*sélection effectuée par IA, des inexactitudes peuvent subsister*) avec liens Bilibili horodatés pour les déclarations de la streameuse.
 3. **Vie privée** : les transcriptions complètes, XML bruts, messages originaux et 411 pseudonymes de spectateurs sont exclus hors ligne et absents du dépôt comme des builds.
+
+---
+
+## Licence et droits
+
+Ce dépôt applique une licence différenciée :
+
+- Le code source, la logique déterministe et Web Audio, la configuration originale du projet et les textes de documentation sont sous [licence MIT](../LICENSE) ;
+- Les contributions visuelles originales de `web/src/battle/assets/` et `docs/assets/` que l'auteur est légalement en droit de licencier (100 % SVG vectoriels pixel : sprites double tenue, Zhouxin, microphone unifié, 186 scènes de cartes, 12 boss, 24 icônes d'équipement, cadres et bannière) sont sous [CC BY-NC-SA 4.0](../LICENSE-ASSETS.md) — attribution, usage non commercial, partage dans les mêmes conditions.
+
+> [!WARNING]
+> Les deux licences ne couvrent que les parties originales que le mainteneur ou les contributeurs peuvent légalement licencier. Elles ne confèrent aucun droit sur le nom, l'apparence, l'univers ou les propos de live de Joi, ni sur les noms, marques, ressources ou références de VirtuaReal, Bilibili ou de tout autre tiers.
+
+Le périmètre complet des droits et des sources est documenté dans [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
+
+---
+
+<p align="center">
+  <sub>Unofficial fan project · Code MIT · Original assets CC BY-NC-SA 4.0 · 🍊</sub>
+</p>

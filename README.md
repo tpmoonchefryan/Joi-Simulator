@@ -16,7 +16,8 @@
   <a href="#像素舞台与角色画廊">像素画廊</a> ·
   <a href="#游戏流程与系统架构">系统机制</a> ·
   <a href="#10-场景-web-audio-合成声景">声景与架构</a> ·
-  <a href="#本地开发与全量门禁">开发与自检</a>
+  <a href="#本地开发与全量门禁">开发与自检</a> ·
+  <a href="#许可与权利声明">开源许可</a>
 </p>
 
 <p>
@@ -214,6 +215,10 @@ flowchart LR
 ```text
 .
 ├── README.md                              # 简体中文主说明（本文件）
+├── LICENSE                                # 代码、配置与文档许可：MIT License
+├── LICENSE-ASSETS.md                      # 原创视觉资产许可：CC BY-NC-SA 4.0
+├── THIRD_PARTY_NOTICES.md                 # 第三方角色、品牌、录播语料与资料权利边界
+├── package.json                           # 包脚本与开源元数据（MIT）
 ├── docs/
 │   ├── README.{en,ja,ko,fr}.md            # 英 / 日 / 韩 / 法四语同步说明
 │   ├── assets/readme_hero_banner.svg      # 纯矢量 SVG 演播间视觉头图
@@ -259,3 +264,23 @@ npm run check:hygiene
 1. **非官方免费二创声明**：《轴伊模拟器》（JOI SIMULATOR）为面向虚拟主播 **轴伊 Joi（VirtuaReal）** 观众与社区的非官方免费同人作品，与官方及所属社团无任何商业关联；无广告、无内购、严禁任何形式的商业化分发或盈利行为。
 2. **AI 辅助策展与原话核对声明**：游戏内 186 张故事卡原话与 558 条弹幕语料均摘自公开直播录播，由自动化流水线辅助筛选校验——`*筛选由AI完成，可能存在不准确的情况`。对于主播本人自述语境的卡片，原话弹窗提供精确到秒的 **B 站原录播跳转核对入口**，最终语义以原直播实况为准。
 3. **观众隐私保护**：原始录播转写全文、弹幕 XML 原文件、提问箱原始投稿与全体观众个人昵称均在离线预处理阶段完成严格脱敏隔离，**绝不进入本代码仓、前端源码或构建产物**。
+
+---
+
+## 许可与权利声明
+
+本仓库采用分类授权（与 `dsh-joi-channel-theme` 保持一致）：
+
+- 源代码、确定性战斗与 Web Audio 逻辑、项目原创配置与文档文字采用 [MIT License](./LICENSE)；
+- `web/src/battle/assets/` 与 `docs/assets/` 中由项目作者创作且依法有权许可的原创视觉贡献（100% 纯矢量像素 SVG：双皮肤立绘、轴芯模型、统一麦克风、186 张独立事件卡面、12 位首领、24 件外设图标、卡框与头图）采用 [CC BY-NC-SA 4.0](./LICENSE-ASSETS.md)，要求署名、非商业性使用及相同方式共享。
+
+> [!WARNING]
+> 两份许可证均只覆盖项目维护者或贡献者依法有权许可的原创部分，不授予轴伊Joi 的姓名、角色形象、设定、直播音视频与原话内容，以及 VirtuaReal、哔哩哔哩或其他第三方名称、商标、素材和参考资料的任何权利。
+
+角色、品牌、语料边界与资料来源的完整说明见 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)。
+
+---
+
+<p align="center">
+  <sub>Unofficial fan project · Code MIT · Original assets CC BY-NC-SA 4.0 · 🍊</sub>
+</p>

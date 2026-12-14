@@ -4,6 +4,16 @@
   "private": true,
   "type": "module",
   "description": "《轴伊模拟器》（JOI SIMULATOR）— 虚拟主播轴伊 Joi 非官方免费同人 22:00 深夜演播间 × 现实随机爬塔游戏",
+  "author": "tpmoonchefryan",
+  "license": "MIT",
+  "homepage": "https://joi-simulator.tcrn-platform.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tpmoonchefryan/Joi-Simulator.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tpmoonchefryan/Joi-Simulator/issues"
+  },
   "scripts": {
     "dev": "vite --config web/vite.config.ts",
     "build": "vite build --config web/vite.config.ts && node scripts/check_public_hygiene.mjs --target web/dist",

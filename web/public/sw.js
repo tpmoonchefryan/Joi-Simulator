@@ -1,4 +1,4 @@
-const CACHE_NAME = 'joi-simulator-v0.5.0-beta.1';
+const CACHE_NAME = 'joi-simulator-v0.5.0-beta.1-r2';
 const PRECACHE_URLS = ['/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {

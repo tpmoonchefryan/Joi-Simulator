@@ -1566,6 +1566,11 @@ export function mountBattleApp(appRoot: HTMLElement): () => void {
         }
       }
 
+      if (target.closest('[data-v5-github-link]')) {
+        audio.playTap();
+        return;
+      }
+
       const actionEl = target.closest<HTMLElement>('[data-v5-action]');
       if (!actionEl) return;
       const action = actionEl.dataset.v5Action || '';

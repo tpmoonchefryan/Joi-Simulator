@@ -2197,11 +2197,20 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
     await page.click('[data-v5-action="toggle-reduced-motion"]');
     assert.equal(await page.getAttribute('.battle-shell', 'data-v5-reduced-motion'), 'true', `${labelBase}: reducedMotion toggle failed`);
     await page.click('[data-v5-action="toggle-reduced-motion"]');
+    await assertV5Clean(page, vp, `${labelBase}:18_s5_settings`);
     const setAudit = await page.evaluate((emojis) => {
       const sheet = document.querySelector('[data-v5-settings-sheet="true"]');
       const txt = sheet?.textContent || '';
       const hitEmojis = emojis.filter((e) => txt.includes(e));
-      const selectors = ['[data-v5-settings-sheet="true"]', '.v5-set-card', '.v5-set-skin-tile', '.v5-switch-track', '.v5-switch-thumb', '.v5-set-action-btn'];
+      const selectors = [
+        '[data-v5-settings-sheet="true"]',
+        '.v5-set-card',
+        '.v5-set-skin-tile',
+        '.v5-switch-track',
+        '.v5-switch-thumb',
+        '.v5-set-action-btn',
+        '.v5-set-github-link',
+      ];
       const nonPixelRadius = selectors
         .map((sel) => {
           const el = document.querySelector(sel);
@@ -2210,16 +2219,32 @@ async function runV5FormalVerification(browser, baseUrl, watcherState) {
         })
         .filter((x) => x.r !== '0px');
       const pipRect = document.querySelector('.v5-set-kicker .v5-px-shield-pip-svg')?.getBoundingClientRect();
+      const ghLink = document.querySelector('[data-v5-github-link="true"]');
+      const ghRect = ghLink?.getBoundingClientRect();
+      const ghSvg = ghLink?.querySelector('.v5-px-github-icon');
       return {
         hitEmojis,
         nonPixelRadius,
         pipHeight: pipRect ? pipRect.height : 0,
+        sheetScrollH: sheet ? sheet.scrollHeight : 0,
+        sheetClientH: sheet ? sheet.clientHeight : 0,
+        ghHref: ghLink?.getAttribute('href') || '',
+        ghTarget: ghLink?.getAttribute('target') || '',
+        ghRel: ghLink?.getAttribute('rel') || '',
+        ghHasSvg: Boolean(ghSvg),
+        ghWidth: ghRect ? ghRect.width : 0,
+        ghHeight: ghRect ? ghRect.height : 0,
       };
     }, s5BannedEmojis);
     assert.equal(setAudit.hitEmojis.length, 0, `${labelBase}: Settings drawer contains unpixelized emojis: ${JSON.stringify(setAudit.hitEmojis)}`);
     assert.equal(setAudit.nonPixelRadius.length, 0, `${labelBase}: Settings drawer elements non-0px borderRadius: ${JSON.stringify(setAudit.nonPixelRadius)}`);
     assert.ok(setAudit.pipHeight > 0 && setAudit.pipHeight <= 18, `${labelBase}: Settings compliance shield pip icon size out of range (${setAudit.pipHeight}px)`);
-    await assertV5Clean(page, vp, `${labelBase}:18_s5_settings`);
+    assert.ok(setAudit.sheetScrollH <= setAudit.sheetClientH + 1, `${labelBase}: Settings drawer vertical overflow ${setAudit.sheetScrollH} > ${setAudit.sheetClientH}`);
+    assert.equal(setAudit.ghHref, 'https://github.com/tpmoonchefryan/Joi-Simulator', `${labelBase}: Settings GitHub href mismatch`);
+    assert.equal(setAudit.ghTarget, '_blank', `${labelBase}: Settings GitHub target must be _blank`);
+    assert.ok(setAudit.ghRel.includes('noopener'), `${labelBase}: Settings GitHub rel must include noopener`);
+    assert.ok(setAudit.ghHasSvg, `${labelBase}: Settings GitHub pixel SVG icon missing`);
+    assert.ok(setAudit.ghWidth >= 43.5 && setAudit.ghHeight >= 43.5, `${labelBase}: Settings GitHub hit target too small (${setAudit.ghWidth}x${setAudit.ghHeight})`);
     await captureState(page, vp, '18_s5_settings');
     if (vp.width === 390) {
       await page.click('[data-v5-action="set-skin"][data-v5-skin-val="flowers"]');

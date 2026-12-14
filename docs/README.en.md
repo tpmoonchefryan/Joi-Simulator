@@ -16,7 +16,8 @@
   <a href="#pixel-stage-and-character-gallery">Pixel Gallery</a> ·
   <a href="#gameplay-loop-and-architecture">Mechanics</a> ·
   <a href="#10-scene-procedural-web-audio-soundscape">Soundscape</a> ·
-  <a href="#local-development-and-verification">Development</a>
+  <a href="#local-development-and-verification">Development</a> ·
+  <a href="#license-and-rights">License</a>
 </p>
 
 <p>
@@ -237,3 +238,23 @@ npm run check:hygiene
 1. **Non-Commercial Fan Project**: Free, unofficial fan creation for VirtuaReal VTuber **Joi**, with zero ads, zero purchases, and zero commercial distribution.
 2. **AI-Assisted Curation Notice**: All 186 story quotes and 558 danmaku come from public livestream VODs curated and verified via automated pipelines (*curation performed with AI assistance; inaccuracies may occur*). Eligible streamer self-statements include timestamped Bilibili VOD verification links.
 3. **Viewer Privacy**: Raw transcripts, full danmaku XMLs, original askbox posts, and all fan nicknames are filtered offline and strictly excluded from this repository and production builds.
+
+---
+
+## License and Rights
+
+This repository uses split licensing:
+
+- Source code, simulation and Web Audio logic, project-authored configuration, and documentation text are licensed under the [MIT License](../LICENSE);
+- Project-authored original visual contributions in `web/src/battle/assets/` and `docs/assets/` (100% hand-crafted pure vector pixel SVGs: dual-skin sprites, Zhouxin models, shared mic, 186 story card scenes, 12 boss sprites, 24 device icons, TCG frames, and banner) are licensed under [CC BY-NC-SA 4.0](../LICENSE-ASSETS.md) — attribution, non-commercial, share-alike.
+
+> [!WARNING]
+> Both licenses cover only original contributions the maintainer or contributors are legally entitled to license. They grant no rights in Joi's name, character design, settings, or livestream voice/quotes, nor in the names, trademarks, materials, or references of VirtuaReal, Bilibili, or any other third party.
+
+The full rights and corpus boundaries are documented in [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
+
+---
+
+<p align="center">
+  <sub>Unofficial fan project · Code MIT · Original assets CC BY-NC-SA 4.0 · 🍊</sub>
+</p>

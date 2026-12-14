@@ -46,6 +46,7 @@ import {
   renderDicePixelIconSvg,
   renderFastForwardPixelIconSvg,
   renderForwardArrowPixelIconSvg,
+  renderGithubPixelIconSvg,
   renderHeadsetPixelIconSvg,
   renderIcePixelPinSvg,
   renderInfoPixelPinSvg,
@@ -2495,6 +2496,22 @@ export function renderSettingsDrawer(profile: V5ProfileState): string {
             <button type="button" class="v5-set-action-btn is-pixel" data-v5-action="toggle-mute">${renderSpeakerPixelIconSvg(!settings.muted)}<span>${settings.muted ? '恢复音频播放' : '静音 / 保留视觉'}</span></button>
             <button type="button" class="v5-set-action-btn is-pixel is-danger" data-v5-action="reset-profile">${renderTrashPixelIconSvg()}<span>重置本地存档</span></button>
           </div>
+          <a
+            class="v5-set-github-link is-pixel"
+            href="https://github.com/tpmoonchefryan/Joi-Simulator"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-v5-github-link="true"
+          >
+            <span class="v5-set-github-lead">
+              ${renderGithubPixelIconSvg(settings.skin)}
+              <span class="v5-set-github-copy">
+                <strong>GitHub 开源仓库 · Joi-Simulator</strong>
+                <span>Code MIT · Original assets CC BY-NC-SA 4.0</span>
+              </span>
+            </span>
+            <span class="v5-set-github-arrow">${renderForwardArrowPixelIconSvg(settings.skin)}</span>
+          </a>
           <div class="v5-set-brand-foot">
             <strong>轴伊模拟器 · JOI SIMULATOR</strong>
             <span>每晚 22:00 · 直播间回忆充电企划</span>
