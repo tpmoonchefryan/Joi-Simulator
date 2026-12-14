@@ -48,12 +48,12 @@
 
 | Pilier de design | Pourquoi ce choix | Traduction en jeu |
 |---|---|---|
-| **La station d'énergie de 22:00** | Le réconfort arrive à l'heure du live nocturne ; la pression du réel commence le lendemain matin | Chaque scène de studio reste ancrée à **22:00** : accueil (`S0`), sélection de cassette (`S1`) et ravitaillement inter-étages (`S4`) |
-| **Posture Pokémon face au réel** | C'est au spectateur lui-même de surmonter ses épreuves : la streameuse ne sert jamais de bouclier permanent | Le combat (`S3`) adopte une vue **45° de dos** : au front, bâton lumineux en main, se tient la mascotte des fans **Zhouxin**, et **non Joi en personne** |
+| **La station d'énergie de 22:00** | Le réconfort arrive à l'heure du live nocturne ; la pression du réel commence le lendemain matin | Chaque scène de studio reste ancrée à **22:00** : accueil du studio, sélection de cassette et ravitaillement inter-étages |
+| **Posture Pokémon face au réel** | C'est au spectateur lui-même de surmonter ses épreuves : la streameuse ne sert jamais de bouclier permanent | Le combat réel adopte une vue **45° de dos** : au front, bâton lumineux en main, se tient la mascotte des fans **Zhouxin**, et **non Joi en personne** |
 | **Flashbacks conditionnels de 22:00** | Une réminiscence n'a d'impact que si elle reste rare ; tout afficher en boucle diluerait l'émotion | Plafonné à **0–3 flashbacks par combat** (sans minimum garanti), déclenchés uniquement lors de coups décisifs, parades ou ruptures d'armure avec atténuation automatique de la BGM |
 | **Tour infinie sur 2 ans d'archives** | Les imprévus du quotidien s'intensifient sans fin ; aucune carte ne doit être enfermée dans un seul live | **186 cartes × 558 danmaku** tirés de 100 rediffusions forment un réservoir aléatoire unique face à **12 boss à 3 paliers** dotés d'une règle anti-répétition |
 | **Une carte, un dessin, un effet** | Réutiliser un portrait unique avec de simples étiquettes aplatirait une collection de 186 cartes | Zéro génération bitmap par IA — **281+ SVG vectoriels purs** ; chaque carte possède son illustration dédiée et des effets **10 armes × 6 emblèmes** |
-| **Citations textuelles & contrôle O6** | Les extraits réels et la vie privée des spectateurs exigent une attribution rigoureuse sans réécriture | Citations continues **`verbatim_quote`** intactes ; permissions **O6** ouvrant le lien horodaté Bilibili uniquement pour les propos de la streameuse, et isolation totale des 411 pseudonymes |
+| **Citations textuelles & traçabilité par contexte** | Les extraits réels et la vie privée des spectateurs exigent une attribution rigoureuse sans réécriture | **Citations continues intactes** ; la **vérification horodatée selon le contexte** n'ouvre le lien Bilibili que pour les propos directs de la streameuse, et les 411 pseudonymes sont isolés hors ligne |
 
 ---
 
@@ -126,12 +126,12 @@ L'ensemble du rendu repose sur du **SVG pixel vectoriel à 100 %** (zéro balise
 
 ```mermaid
 flowchart LR
-    S0["S0 · Scène 22:00<br/>(2 Tenues &amp; Codex 186)"] --> S1["S1 · Cassette de départ 1/3<br/>(4 Archétypes · 0 Présélection)"]
-    S1 -->|"Volets Diagonaux"| S2["S2 · Hall &amp; Atelier de formation<br/>(Infos Boss sur demande · Tri 6 emplacements)"]
-    S2 -->|"Entrée avec souvenirs"| S3["S3 · Combat de Réalité<br/>(2 Tours × 6 Cartes · 0–3 Flashbacks)"]
-    S3 -->|"Armure brisée / Victoire"| S4["S4 · Ravitaillement 22:00<br/>(Échange 1/3 · Amélioration +1 · 24 Objets)"]
+    S0["Scène 22:00<br/>(2 Tenues &amp; Codex 186)"] --> S1["Cassette de départ 1/3<br/>(4 Archétypes · 0 Présélection)"]
+    S1 -->|"Volets Diagonaux"| S2["Hall &amp; Atelier de formation<br/>(Infos Boss sur demande · Tri 6 emplacements)"]
+    S2 -->|"Entrée avec souvenirs"| S3["Combat de Réalité<br/>(2 Tours × 6 Cartes · 0–3 Flashbacks)"]
+    S3 -->|"Armure brisée / Victoire"| S4["Ravitaillement 22:00<br/>(Échange 1/3 · Amélioration +1 · 24 Objets)"]
     S4 -->|"Étages suivants"| S2
-    S3 -->|"Défaite"| S5D["S5 · Diagnostic Causal<br/>(Réessayer ou Retour Atomique)"]
+    S3 -->|"Défaite"| S5D["Diagnostic Causal<br/>(Réessayer ou Retour Atomique)"]
     S5D -->|"Même graine de ravitaillement"| S4
 ```
 
@@ -188,7 +188,7 @@ Les 186 cartes sont rigoureusement équilibrées entre **Library** (`93`) et **F
 
 Aucune ressource audio externe (`.mp3`/`.wav`/`.ogg`) n'est téléchargée : `BattleAudioSynth` génère l'intégralité de la bande-son via la **Web Audio API** native du navigateur :
 
-- **10 thèmes BGM multi-voix** : basculés automatiquement via `[data-v5-bgm-scene]` (`Library` jazz électrique, `Flowers` valse, préparation, 3 paliers de combat, ravitaillement `22:00`, codex, victoire et défaite) avec atténuation automatique pendant les flashbacks.
+- **10 thèmes BGM multi-voix** : basculés automatiquement selon chaque scène (`Library` jazz électrique, `Flowers` valse, préparation, 3 paliers de combat, ravitaillement `22:00`, codex, victoire et défaite) avec atténuation automatique pendant les flashbacks.
 - **10 armes × 6 emblèmes × gammes pentatoniques sur 186 cartes** : chaque carte produit une signature acoustique unique selon son arme visuelle et le hachage de son identifiant.
 
 ---

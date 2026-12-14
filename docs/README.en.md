@@ -48,12 +48,12 @@
 
 | Design Pillar | Why It Exists | How It Plays |
 |---|---|---|
-| **The 22:00 Energy Station** | Companionship belongs to the late-night broadcast hour; real-world pressure arrives tomorrow morning | Every broadcast screen anchors at **22:00**: start in the studio (`S0`), pick a starter cassette (`S1`), and return at `22:00` between floors (`S4`) for letters and upgrades |
-| **Pokémon-Style Reality Stance** | Real-world obstacles have to be overcome by the viewer themselves—the streamer is never a stationary frontline shield | Battles (`S3`) use a **45° over-the-shoulder stance**: standing at the frontline is fan mascot **Zhouxin** holding a cheering lightstick, **not Joi** |
+| **The 22:00 Energy Station** | Companionship belongs to the late-night broadcast hour; real-world pressure arrives tomorrow morning | Every broadcast screen anchors at **22:00**: start on the main studio stage, pick a starter cassette, and return at `22:00` between floors for letters and upgrades |
+| **Pokémon-Style Reality Stance** | Real-world obstacles have to be overcome by the viewer themselves—the streamer is never a stationary frontline shield | Reality battles use a **45° over-the-shoulder stance**: standing at the frontline is fan mascot **Zhouxin** holding a cheering lightstick, **not Joi** |
 | **Conditional 22:00 Flashbacks** | Memories carry weight only when they remain rare; popping up on every card turns emotion into noise | Strictly capped at **0–3 flashbacks per fight** (no pity floor, no forced fill), triggered only on rare highlights, big hits, shield reflects, first armor break, or finishers—with automatic BGM ducking |
 | **Random Tower Over 2 Years of VODs** | Real challenges escalate unpredictably; a run should never lock cards to a single stream replay | Curated **186 story cards × 558 same-window danmaku** drawn from 100 public VODs form a unified random pool across an infinite climbing tower with **12 tiered bosses** and anti-repeat rules |
 | **One Card, One Illustration, One VFX** | Reusing a single character portrait with text tags ruins identity at 186 cards; each memory deserves its own scene | Zero AI bitmap generation—**281+ hand-crafted pure vector SVGs**; every story card has its own scene illustration (Joi & Zhouxin appear only when context fits) and **10 weapon × 6 crest** bespoke combat effects |
-| **Verbatim Quotes & O6 Provenance** | Real stream transcripts and askbox submissions deserve strict attribution boundaries and fan privacy | Uses unedited continuous **`verbatim_quote`** lines; enforces **O6 jump permissions** (timestamped Bilibili VOD links open only for streamer self-statements, never askbox replies), with all 411 fan nicknames stripped offline |
+| **Verbatim Quotes & Context Provenance** | Real stream transcripts and askbox submissions deserve strict attribution boundaries and fan privacy | Uses unedited continuous **verbatim quotes** and same-window danmaku; enforces **context-aware VOD verification** (timestamped Bilibili VOD links open only for streamer self-statements, never askbox replies), with all 411 fan nicknames stripped offline |
 
 ---
 
@@ -126,19 +126,19 @@ Every visual element is rendered via **100% pure vector pixel SVGs** (zero embed
 
 ```mermaid
 flowchart LR
-    S0["S0 · 22:00 Broadcast Stage<br/>(Dual Skins &amp; 186 Codex)"] --> S1["S1 · Starter Cassette 1-of-3<br/>(4 Random Archetypes · 0 Preselect)"]
-    S1 -->|"Diagonal Shutter Wipe"| S2["S2 · Prep Lobby &amp; Order Workshop<br/>(On-Demand Boss Intel · 6-Slot Drag)"]
-    S2 -->|"Enter With Memories"| S3["S3 · Reality Battle<br/>(2 Rounds × 6 Slots · 0–3 Flashbacks)"]
-    S3 -->|"Armor Broken / Victory"| S4["S4 · 22:00 Supply<br/>(3-Pick-1 Swap · +1 Upgrade · 24 Devices)"]
+    S0["22:00 Broadcast Stage<br/>(Dual Skins &amp; 186 Codex)"] --> S1["Starter Cassette 1-of-3<br/>(4 Random Archetypes · 0 Preselect)"]
+    S1 -->|"Diagonal Shutter Wipe"| S2["Prep Lobby &amp; Order Workshop<br/>(On-Demand Boss Intel · 6-Slot Drag)"]
+    S2 -->|"Enter With Memories"| S3["Reality Battle<br/>(2 Rounds × 6 Slots · 0–3 Flashbacks)"]
+    S3 -->|"Armor Broken / Victory"| S4["22:00 Supply<br/>(3-Pick-1 Swap · +1 Upgrade · 24 Devices)"]
     S4 -->|"Climb Higher Floors"| S2
-    S3 -->|"Defeat"| S5D["S5 · Causal Diagnosis<br/>(Re-order Retry or Atomic Rollback)"]
+    S3 -->|"Defeat"| S5D["Causal Diagnosis<br/>(Re-order Retry or Atomic Rollback)"]
     S5D -->|"Same-Seed Supply Re-pick"| S4
 ```
 
 ### Thoughtful Interaction & Replay Integrity
 
-- **Decoupled Reconnaissance & Spacious Decking**: `S2` separates the **Prep Lobby** from the dedicated **Order Workshop**—boss stat panels open on demand rather than crowding the 6-slot drag grid, while the workshop pairs top card-swipe inspection with pointer drag-and-drop and full keyboard reordering.
-- **Centered Shutter Transition & Dual-Layer VFX**: Screen wipes close around a centered status plaque; combat animations blend **L1 archetype trajectories** with **L2 card-specific visual constructs**, extending flashback dwell time so quotes and floating danmaku stay readable.
+- **Decoupled Reconnaissance & Spacious Decking**: Pre-battle prep separates the **Prep Lobby** from the dedicated **Order Workshop**—boss stat panels open on demand rather than crowding the 6-slot drag grid, while the workshop pairs top card-swipe inspection with pointer drag-and-drop and full keyboard reordering.
+- **Centered Shutter Transition & Dual-Layer VFX**: Screen wipes close around a centered status plaque; combat animations blend **archetype trajectories** with **card-specific visual constructs**, extending flashback dwell time so quotes and floating danmaku stay readable.
 - **Causal Diagnosis & Atomic Rollback**: Defeats identify the exact stalled slot and allow instant re-ordering—or lossless **atomic rollback** to the previous floor's `22:00` supply pool with locked PRNG cursor and identical candidates.
 
 ---
@@ -198,7 +198,7 @@ Progression follows **Shallow (Floors 1–2) → Deep Gatekeeper (Floor 3 / 7+) 
 
 To guarantee instant loading with **zero external `.mp3/.wav/.ogg` network requests**, `BattleAudioSynth` synthesizes all music and SFX in real time using browser-native **Web Audio API**:
 
-- **10 Multi-Voice BGM Tracks**: Driven reactively by `[data-v5-bgm-scene]` across `s0_library` (warm electric Rhodes jazz), `s0_flowers` (pastel waltz), `prep_groove`, `battle_shallow`, `battle_mid`, `battle_deep`, `supply_2200`, `codex_archive`, `victory_afterglow`, and `defeat_reflect`, with automatic volume ducking during 22:00 Flashback cut-ins.
+- **10 Multi-Voice BGM Tracks**: Switches seamlessly across 10 scenes—Library midnight Rhodes jazz, Flowers pastel waltz, pre-stream groove, shallow/mid/deep battle themes, `22:00` supply interlude, codex archive, victory afterglow, and defeat reflection—with automatic volume ducking during 22:00 Flashback cut-ins.
 - **10 Weapons × 6 Impact Crests × 186-Card Pentatonic Pitch Hashing**: Every card triggers a distinct synthesis graph matching its bespoke SVG weapon (`prism_hyper_lance`, `orbital_comet_drop`, `zig_volt_lightning`, `glacial_spear_counter`, etc.), plus distinct cast cues, armor-shatter resonances, shield-pierce pops, 3-tier boss alarms, and 7 tactile UI chimes.
 
 ---
@@ -206,7 +206,7 @@ To guarantee instant loading with **zero external `.mp3/.wav/.ogg` network reque
 ## Responsive Tokens & Engineering Highlights
 
 - **CSS Container Queries (`cqi`) & 3-Tier Height Tokens**: `.battle-shell` acts as an `inline-size` containment root paired with three height density tiers (`<=750px`, `<=860px`, `>860px`), `scrollbar-gutter: stable`, and two-zone content stacks—eliminating vertical clipping from `375×667` phones and `729×1024` tablets to `1280×760` short laptop windows.
-- **120fps Zero-Layout-Thrash Playback**: Direct cached DOM updates plus compositor-only `transform`/`opacity` animations keep `forcedSyncLayouts = 0` under high-load 120Hz frame tracing (`V-GATE-5A`).
+- **120fps Zero-Layout-Thrash Playback**: Direct cached DOM updates plus compositor-only `transform`/`opacity` animations keep `forcedSyncLayouts = 0` under high-load 120Hz frame tracing.
 - **Offline Deterministic Engine & PWA**: Pure `Mulberry32` seeded runs verified against offline simulation (`sim/`), paired with single-route `/` normalization and a `network-first` Service Worker deployed cleanly on Cloudflare Workers.
 
 ---
