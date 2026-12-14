@@ -1,8 +1,7 @@
 {
-  // Cloudflare Workers Static Assets configuration for 《困困夜行电台 zzZ》
+  // Cloudflare Workers Static Assets configuration for 《轴伊模拟器》（JOI SIMULATOR）
   // Deployed automatically from GitHub main via Cloudflare Workers Builds.
-  // Custom Domain (RC: joi-simulator.rc.tcrn-platform.com; Prod later: joi-simulator.tcrn-platform.com)
-  // is attached at the Cloudflare Worker Domains layer so RC/Prod bindings stay decoupled from Git.
+  // Custom Domain: joi-simulator.tcrn-platform.com (attached at the Cloudflare Worker Domains layer; RC domain retired).
   "name": "joi-simulator",
   "compatibility_date": "2026-12-11",
   "workers_dev": false,
